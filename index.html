@@ -1,12 +1,348 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tilly Games</title>
-<style>body{font:20px/1.6 Georgia,serif;color:#1F2421;background:#F9F6F0;margin:0}main{max-width:640px;margin:0 auto;padding:64px 20px}a{color:#2F5D3C}h1{font-size:2.2rem}</style></head>
-<body><main>
-<h1>Tilly Games</h1>
-<p>Calm, offline games you can pick up and put down.</p>
-<h2>Letterlift</h2>
-<p>A word puzzle where every row adds one letter. Five rows, no timers, no lives.</p>
-<p><a href="/letterlift/"><strong>Play Letterlift free in your browser</strong></a></p>
-<p><a href="/letterlift/privacy/">Privacy policy</a> &nbsp;·&nbsp; <a href="mailto:support@tillygames.com">support@tillygames.com</a></p>
-</main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilly Games - calm word games to play at your own pace</title>
+<meta name="description" content="Tilly Games makes calm games with no timers and no lives. Play Letterlift, a word pyramid puzzle, free in your browser, or get it on your phone.">
+<meta name="theme-color" content="#2F5D3C">
+<meta property="og:title" content="Tilly Games - calm word games">
+<meta property="og:description" content="Play Letterlift free: add one letter to each row and climb the word pyramid. No timers, no lives.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.tillygames.com/">
+<meta property="og:image" content="https://www.tillygames.com/img/og-letterlift.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-800.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:"Bricolage";src:url(/fonts/bricolage-800.ttf) format("truetype");font-weight:800;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(/fonts/atkinson-400.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(/fonts/atkinson-700.ttf) format("truetype");font-weight:700;font-display:swap}
+:root{
+  --cream:#F9F6F0;--ink:#1F2421;--sage:#2F5D3C;--sage-d:#244A30;--tray:#EFECE4;--amber:#C77700;--muted:#4A524D;--white:#fff;
+  --radius:24px;--max:1120px;
+  --display:"Bricolage","Trebuchet MS",system-ui,sans-serif;--body:"Atkinson","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;font-family:var(--body);font-size:1.125rem;line-height:1.6;color:var(--ink);background:var(--cream)}
+a{color:var(--sage)}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--white);padding:10px 14px;border-radius:10px;z-index:100}
+.skip:focus{left:8px}
+
+/* header */
+header.top{position:sticky;top:0;z-index:50;background:rgba(249,246,240,.92);backdrop-filter:saturate(1.2) blur(10px);-webkit-backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid rgba(31,36,33,.08)}
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--display);font-size:1.45rem}
+.brand img{width:38px;height:38px}
+nav{display:flex;align-items:center;gap:6px}
+nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:700}
+nav a:hover{background:var(--tray)}
+nav a.cta{background:var(--sage);color:var(--white)}
+nav a.cta:hover{background:var(--sage-d)}
+@media (max-width:640px){nav a.hide-sm{display:none}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 26px;border-radius:999px;font:700 1.1rem var(--body);text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{background:var(--amber);color:#fff}
+.btn-primary:hover{background:#A96300}
+.btn-ghost{border-color:rgba(249,246,240,.55);color:var(--cream)}
+.btn-ghost:hover{background:rgba(249,246,240,.12)}
+.btn-sage{background:var(--sage);color:#fff}
+.btn-sage:hover{background:var(--sage-d)}
+.btn-line{border-color:var(--ink);color:var(--ink);background:var(--white)}
+.btn[aria-disabled=true]{opacity:.55;cursor:default;transform:none}
+
+/* hero */
+.hero{background:var(--sage);color:var(--cream);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:auto -10% -40% auto;width:60vw;height:60vw;max-width:760px;max-height:760px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.10),transparent 65%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-top:72px;padding-bottom:84px;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase;color:#F2C14E}
+.eyebrow::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--amber)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2.5rem,6.5vw,4.5rem);line-height:1.04;margin:14px 0 18px;letter-spacing:-.01em}
+.lede{font-size:clamp(1.15rem,2.2vw,1.35rem);max-width:34ch;color:#E7EFE8;margin:0 0 28px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.pyramid{display:flex;flex-direction:column;align-items:center;gap:8px;justify-self:center}
+.prow{display:flex;gap:8px}
+.t{width:clamp(44px,8.2vw,72px);aspect-ratio:1;border-radius:16%;background:var(--cream);color:var(--sage);font:800 clamp(1.4rem,4.2vw,2.4rem)/1 var(--display);display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 8px 0 rgba(0,0,0,.14);animation:rise .7s both}
+.t.solved{background:#3F7550;color:#fff;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.t i{position:absolute;top:7%;right:7%;width:15%;aspect-ratio:1;border-radius:50%;background:var(--amber)}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}}
+.prow:nth-child(1) .t{animation-delay:.05s}.prow:nth-child(2) .t{animation-delay:.2s}.prow:nth-child(3) .t{animation-delay:.35s}.prow:nth-child(4) .t{animation-delay:.5s}
+
+/* promises */
+.promises{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:-36px;position:relative}
+.promise{background:var(--white);border-radius:20px;padding:20px 18px;box-shadow:0 10px 30px rgba(31,36,33,.10)}
+.promise b{display:block;font-family:var(--display);font-weight:800;font-size:1.2rem;margin-bottom:2px}
+.promise span{color:var(--muted);font-size:1rem;line-height:1.4;display:block}
+
+/* sections */
+section{padding:84px 0 0}
+.kicker{font-weight:700;color:var(--amber);letter-spacing:.06em;text-transform:uppercase;font-size:.95rem;margin:0 0 8px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.6vw,3rem);line-height:1.08;margin:0 0 16px;letter-spacing:-.01em}
+h3{font-family:var(--display);font-weight:800;font-size:1.25rem;margin:0 0 6px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:start}
+.game p{max-width:56ch}
+.feature-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:26px 0}
+.feature-cols ul{list-style:none;padding:0;margin:0}
+.feature-cols li{position:relative;padding:4px 0 4px 26px;line-height:1.45}
+.feature-cols li::before{content:"";position:absolute;left:0;top:.7em;width:12px;height:12px;border-radius:4px;background:var(--sage)}
+.feature-cols li:first-child::before{background:var(--amber)}
+.stores{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.soon{font-size:.95rem;color:var(--muted);margin:10px 0 0}
+
+/* carousel */
+.carousel{position:relative}
+.track{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:6px 4px 22px;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 min(68%,270px);scroll-snap-align:center;margin:0}
+.phone{background:#101311;border-radius:34px;padding:9px;box-shadow:0 24px 50px rgba(31,36,33,.22)}
+.phone img{border-radius:26px;width:100%;aspect-ratio:9/16;object-fit:cover;background:var(--cream)}
+.slide figcaption{padding:14px 6px 0;text-align:center}
+.slide figcaption b{display:block;font-family:var(--display);font-weight:800;font-size:1.1rem}
+.slide figcaption span{color:var(--muted);font-size:1rem;line-height:1.4;display:block}
+.controls{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:4px}
+.arrow{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:var(--white);font-size:1.4rem;line-height:1;cursor:pointer;color:var(--ink)}
+.arrow:hover{background:var(--tray)}
+.arrow:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:8px}
+.dot{width:14px;height:14px;border-radius:50%;border:0;background:#C9C5BA;padding:0;cursor:pointer;position:relative}
+.dot::after{content:"";position:absolute;inset:-14px}
+.dot[aria-current=true]{background:var(--sage);width:30px;border-radius:8px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.step{background:var(--white);border-radius:var(--radius);padding:26px;box-shadow:0 8px 24px rgba(31,36,33,.07)}
+.num{width:44px;height:44px;border-radius:14px;background:var(--sage);color:#fff;font:800 1.3rem var(--display);display:flex;align-items:center;justify-content:center;margin-bottom:14px;position:relative}
+.step:nth-child(1) .num::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:var(--amber)}
+.step p{margin:0;color:var(--muted)}
+
+/* more games */
+.more{background:var(--tray);border-radius:32px;padding:44px;display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}
+.more p{margin:0 0 18px;max-width:50ch}
+.ghost-tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ghost-tiles span{width:58px;height:58px;border-radius:14px;border:3px dashed #B9B6AD;display:flex;align-items:center;justify-content:center;font:800 1.6rem var(--display);color:#B9B6AD}
+
+/* footer */
+footer{margin-top:84px;background:var(--ink);color:#D7DAD6}
+footer .wrap{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between;padding-top:36px;padding-bottom:36px}
+footer a{color:#fff}
+footer .brand{color:#fff;font-size:1.25rem}
+footer .brand img{width:32px;height:32px}
+.links{display:flex;flex-wrap:wrap;gap:6px 22px}
+.links a{display:inline-flex;min-height:44px;align-items:center}
+small{display:block;color:#A9AFAA;font-size:.95rem}
+
+/* tablet */
+@media (max-width:960px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr);padding-top:48px;padding-bottom:72px;text-align:left}
+  .pyramid{justify-self:start}
+  .promises{grid-template-columns:repeat(2,1fr)}
+  .game{grid-template-columns:minmax(0,1fr);gap:36px}
+  .carousel{order:-1}
+  .more{grid-template-columns:minmax(0,1fr);padding:32px}
+  .ghost-tiles{justify-content:flex-start}
+}
+/* phone */
+@media (max-width:640px){
+  body{font-size:1.0625rem}
+  .wrap{padding:0 16px}
+  .actions .btn{width:100%}
+  section{padding-top:64px}
+  .steps{grid-template-columns:1fr}
+  .feature-cols{grid-template-columns:1fr;gap:16px}
+  .promises{gap:10px;margin-top:-28px}
+  .promise{padding:16px 14px}
+  .promise b{font-size:1.05rem}
+  .slide{flex-basis:72%}
+  .stores .btn{width:100%}
+  .more{padding:24px;border-radius:24px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="Tilly Games home"><img src="/img/tilly-logo.svg" alt="" width="38" height="38">Tilly Games</a>
+    <nav aria-label="Main">
+      <a class="hide-sm" href="#letterlift">Letterlift</a>
+      <a class="hide-sm" href="#more">More games</a>
+      <a class="cta" href="/letterlift/">Play free</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Calm games, your pace</span>
+      <h1>Games that take their time.</h1>
+      <p class="lede">No timers. No lives. Just thoughtful puzzles you can pick up, put down, and enjoy again tomorrow.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/letterlift/">Play Letterlift free</a>
+        <a class="btn btn-ghost" href="#letterlift">See how it plays</a>
+      </div>
+    </div>
+    <div class="pyramid" aria-hidden="true">
+      <div class="prow"><div class="t solved">S</div><div class="t solved">E</div><div class="t solved">T</div></div>
+      <div class="prow"><div class="t solved">R</div><div class="t solved">E</div><div class="t solved">S</div><div class="t solved">T</div></div>
+      <div class="prow"><div class="t solved">S</div><div class="t solved">T</div><div class="t solved">A</div><div class="t solved">R</div><div class="t">E<i></i></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="promises">
+    <div class="promise"><b>No pressure</b><span>No timers and no lives, ever.</span></div>
+    <div class="promise"><b>Easy to read</b><span>Big tiles, clear type, high contrast.</span></div>
+    <div class="promise"><b>Works offline</b><span>Play anywhere, no signal needed.</span></div>
+    <div class="promise"><b>Free to play</b><span>Play in your browser, no account.</span></div>
+  </div>
+</div>
+
+<section id="letterlift" aria-labelledby="ll-title">
+  <div class="wrap game">
+    <div>
+      <p class="kicker">Our first game</p>
+      <h2 id="ll-title">Letterlift</h2>
+      <p><strong>A calm word puzzle for people who like to take their time.</strong></p>
+      <p>Every puzzle is a five-row pyramid. The first row has three letters. Each row after that gives you the letters from the row above plus one brand-new letter, marked with an orange dot. Rearrange them into a word, and keep climbing until you reach the seven-letter word at the top.</p>
+      <div class="feature-cols">
+        <div>
+          <h3>How it plays</h3>
+          <ul>
+            <li>Tap letters to build a word. It is checked as soon as the row is full.</li>
+            <li>Any real word that uses exactly the letters counts.</li>
+            <li>A short theme is a clue to the final seven-letter word.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>What you get</h3>
+          <ul>
+            <li>A fresh Daily Puzzle every day</li>
+            <li>Thousands of puzzles, each with a different seven-letter word</li>
+            <li>A free hint on every puzzle</li>
+            <li>Share your result as colored squares, no spoilers</li>
+          </ul>
+        </div>
+      </div>
+      <div class="stores">
+        <a class="btn btn-sage" href="/letterlift/">Play free in your browser</a>
+        <span class="btn btn-line" aria-disabled="true">Google Play, coming soon</span>
+        <span class="btn btn-line" aria-disabled="true">App Store, coming soon</span>
+      </div>
+      <p class="soon">The web edition is completely free: every puzzle, no ads. Your progress stays in your browser.</p>
+    </div>
+
+    <div class="carousel" role="region" aria-roledescription="carousel" aria-label="Letterlift screenshots">
+      <div class="track" id="track" tabindex="0" aria-live="polite">
+        <figure class="slide" aria-roledescription="slide" aria-label="1 of 4">
+          <div class="phone"><img src="/img/1-play.webp" width="540" height="960" alt="Letterlift mid-game: the first two rows of the pyramid are solved and the letters for the third row sit in a tray below, with the new letter marked by an orange dot."></div>
+          <figcaption><b>Build a word, row by row</b><span>Each row adds one new letter.</span></figcaption>
+        </figure>
+        <figure class="slide" aria-roledescription="slide" aria-label="2 of 4">
+          <div class="phone"><img src="/img/2-solved.webp" width="540" height="960" alt="A solved pyramid showing the words SET, REST, STARE, ALTERS and STAPLER, with a Solved card and share button." loading="lazy"></div>
+          <figcaption><b>Reach the top</b><span>Share your result with no spoilers.</span></figcaption>
+        </figure>
+        <figure class="slide" aria-roledescription="slide" aria-label="3 of 4">
+          <div class="phone"><img src="/img/3-tutorial.webp" width="540" height="960" alt="The short how-to-play guide explaining that you add one letter to each row." loading="lazy"></div>
+          <figcaption><b>Learn in 30 seconds</b><span>A friendly guide, then you are off.</span></figcaption>
+        </figure>
+        <figure class="slide" aria-roledescription="slide" aria-label="4 of 4">
+          <div class="phone"><img src="/img/4-archive.webp" width="540" height="960" alt="The puzzle archive: a grid of numbered puzzles with a solved count and day streak." loading="lazy"></div>
+          <figcaption><b>Thousands of puzzles</b><span>Pick any puzzle, any time.</span></figcaption>
+        </figure>
+      </div>
+      <div class="controls">
+        <button class="arrow" id="prev" type="button" aria-label="Previous screenshot">&#8592;</button>
+        <div class="dots" id="dots"></div>
+        <button class="arrow" id="next" type="button" aria-label="Next screenshot">&#8594;</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="how-title">
+  <div class="wrap">
+    <p class="kicker">Three steps</p>
+    <h2 id="how-title">Easy to learn. Satisfying to finish.</h2>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Add one letter</h3><p>Every row gives you the letters above plus one new letter, marked with an orange dot.</p></div>
+      <div class="step"><div class="num">2</div><h3>Make a new word</h3><p>Tap the letters to build any word that uses all of them. No timer, no lives.</p></div>
+      <div class="step"><div class="num">3</div><h3>Reach seven letters</h3><p>The theme is a clue to the top word. Stuck? A free hint is always there.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="more" aria-labelledby="more-title">
+  <div class="wrap">
+    <div class="more">
+      <div>
+        <p class="kicker">What is next</p>
+        <h2 id="more-title">More games are on the way.</h2>
+        <p>Tilly Games is a small studio making games that respect your time and your eyes. Have an idea, or a favorite kind of puzzle? We would love to hear it.</p>
+        <a class="btn btn-sage" href="mailto:support@tillygames.com">Say hello</a>
+      </div>
+      <div class="ghost-tiles" aria-hidden="true"><span>?</span><span>?</span><span>?</span><span>?</span></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/"><img src="/img/tilly-logo.svg" alt="" width="32" height="32">Tilly Games</a>
+      <small>&copy; 2026 Tilly Games. Calm games, made to be enjoyed.</small>
+    </div>
+    <div class="links">
+      <a href="/letterlift/">Play Letterlift</a>
+      <a href="/letterlift/privacy/">Privacy policy</a>
+      <a href="mailto:support@tillygames.com">support@tillygames.com</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var track=document.getElementById('track'),dotsEl=document.getElementById('dots');
+  var prev=document.getElementById('prev'),next=document.getElementById('next');
+  var slides=[].slice.call(track.children),dots=[];
+  slides.forEach(function(_,i){
+    var b=document.createElement('button');b.type='button';b.className='dot';b.setAttribute('aria-label','Go to screenshot '+(i+1));
+    b.addEventListener('click',function(){go(i)});dotsEl.appendChild(b);dots.push(b);
+  });
+  function current(){
+    var mid=track.scrollLeft+track.clientWidth/2,best=0,bd=1e9;
+    slides.forEach(function(s,i){var d=Math.abs(s.offsetLeft+s.offsetWidth/2-mid);if(d<bd){bd=d;best=i}});
+    return best;
+  }
+  function go(i){
+    i=Math.max(0,Math.min(slides.length-1,i));var s=slides[i];
+    track.scrollTo({left:s.offsetLeft-(track.clientWidth-s.offsetWidth)/2,behavior:'smooth'});
+  }
+  function update(){
+    var c=current();
+    dots.forEach(function(d,i){if(i===c)d.setAttribute('aria-current','true');else d.removeAttribute('aria-current')});
+    prev.disabled=c===0;next.disabled=c===slides.length-1;
+  }
+  prev.addEventListener('click',function(){go(current()-1)});
+  next.addEventListener('click',function(){go(current()+1)});
+  track.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'){e.preventDefault();go(current()+1)}
+    if(e.key==='ArrowLeft'){e.preventDefault();go(current()-1)}
+  });
+  var t;track.addEventListener('scroll',function(){clearTimeout(t);t=setTimeout(update,60)},{passive:true});
+  window.addEventListener('resize',update);update();
+})();
+</script>
+</body>
+</html>
