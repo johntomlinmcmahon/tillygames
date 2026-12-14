@@ -109,6 +109,65 @@
         "Clear on-screen hints for movement, slurping and the outhouse",
         "Free to play, no ads, no account"
       ]
+    },
+    {
+      "slug": "word-zoo",
+      "title": "Word Zoo",
+      "tagline": "Learn to read by catching words, spelling them and growing a zoo of evolving animals.",
+      "cardBlurb": "Hear, spell and read short words to win stars, then feed your animals and watch them evolve. A friendly reading game for early readers.",
+      "genre": "Reading game",
+      "players": "1 player",
+      "input": "Touch or mouse (keyboard for spelling)",
+      "platform": "Web browser (phone, tablet and desktop)",
+      "price": "Free",
+      "playUrl": "/word-zoo/",
+      "cover": "/img/og-word-zoo.png",
+      "landscape": true,
+      "screenshots": [
+        {
+          "src": "/img/ss-wz-1-home.webp",
+          "alt": "The Word Zoo home screen with colourful letter tiles, a name box showing the player Sam, stars and a daily streak.",
+          "caption": "Pick your name and play"
+        },
+        {
+          "src": "/img/ss-wz-2-worlds.webp",
+          "alt": "A grid of world cards such as Cat Camp, Pig Pond and Bug Bay, each with star ratings.",
+          "caption": "Seven worlds of words"
+        },
+        {
+          "src": "/img/ss-wz-3-sounds.webp",
+          "alt": "A question asking what sound a word starts with, showing a picture of a rat, the word ending at and three letter choices.",
+          "caption": "Sound out the first letter"
+        },
+        {
+          "src": "/img/ss-wz-4-zoo.webp",
+          "alt": "A grassy zoo scene where several evolved animals wander, with a speech bubble from one of them.",
+          "caption": "Your zoo fills with animals"
+        },
+        {
+          "src": "/img/ss-wz-5-evolve.webp",
+          "alt": "A full-screen celebration saying Bambling evolved into Thornbear, a Grass type at stage 2 of 3.",
+          "caption": "Animals evolve as you feed them"
+        },
+        {
+          "src": "/img/ss-wz-6-zoodex.webp",
+          "alt": "The Zoodex page listing numbered animals with their types and the three forms each can grow into.",
+          "caption": "Collect every form in the Zoodex"
+        }
+      ],
+      "description": [
+        "Word Zoo is a free reading game for young children. Zoe the zookeeper reads each question aloud and shows it on screen, with a Replay button so nothing is missed.",
+        "Play through seven worlds of words, from short a words like cat to magic e and vowel teams. Each round mixes picking the first sound, building and spelling words, finding words, catching falling words, matching rhymes and reading short stories, with a boss round at the end of every world. Tricky words come back later so they stick.",
+        "Stars earned in play buy treats and toys for your animals. Feed them enough and they evolve into new forms with new names, and the Zoodex keeps track of every animal and form you have found. Progress is saved on the device, and a grown-ups page shows which words need practice."
+      ],
+      "features": [
+        "Spoken instructions that also appear as text, with a Replay button",
+        "Seven worlds and four game types, plus boss rounds",
+        "Spelling by tapping letters or using the keyboard",
+        "20 animals with 60 evolving forms to collect in the Zoodex",
+        "Tricky words come back for review",
+        "Free to play, no ads, no account"
+      ]
     }
   ]
 }
