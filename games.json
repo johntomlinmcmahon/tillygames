@@ -168,6 +168,56 @@
         "Tricky words come back for review",
         "Free to play, no ads, no account"
       ]
+    },
+    {
+      "slug": "derby-smash",
+      "title": "Derby Smash!",
+      "tagline": "Bump, boost and bash toy cars in a shrinking arena, alone or with friends.",
+      "cardBlurb": "Pick a driver and a toy car, then bump friendly rivals out of a shrinking arena. Silly powerups, five arenas, up to 30 cars. No blood, just bumper-bashing.",
+      "genre": "Arcade derby",
+      "players": "1-10 players",
+      "playersNote": "Solo vs computer cars, or online with a 4-letter room code",
+      "input": "Keyboard and mouse",
+      "platform": "Web browser (desktop)",
+      "price": "Free",
+      "playUrl": "/derby-smash/",
+      "cover": "/img/og-derby-smash.jpg",
+      "landscape": true,
+      "screenshots": [
+        {
+          "src": "/img/ss-ds-1-garage.webp",
+          "alt": "The Derby Smash garage menu with tabs for driver, ride, paint, arena and controls, showing six animal drivers to pick from.",
+          "caption": "Pick your driver and ride"
+        },
+        {
+          "src": "/img/ss-ds-2-dino.webp",
+          "alt": "A crowd of colorful toy cars bumping around a green arena with a rim wall, health bar and boost bar.",
+          "caption": "Bump the other cars"
+        },
+        {
+          "src": "/img/ss-ds-3-yard.webp",
+          "alt": "Cars gathered inside a yellow arena while a giant wrecking ball swings overhead.",
+          "caption": "Dodge the wrecking ball"
+        },
+        {
+          "src": "/img/ss-ds-4-toy.webp",
+          "alt": "A toy car looks across an orange arena with beach balls, powerup pads and rival cars.",
+          "caption": "Grab powerups"
+        }
+      ],
+      "description": [
+        "Derby Smash! is a bright, silly bumper-car battle. Choose an animal driver, a toy vehicle and a paint color, then drive into an arena full of rival cars. Ram them from the front to protect yourself and catch them from the side or back to hurt them most.",
+        "Glowing pads hand out powerups such as a repair wrench, shield, spike bumper, oil slick trail and a shockwave horn. The arena walls slowly shrink, so the fight always finds you. Each of the five arenas has its own tricks, from beach balls and meteors to a swinging wrecking ball and icy slides.",
+        "Play alone against computer cars, with up to 30 cars in a match. Online rooms with a 4-letter code are available when the game is opened through Claude. If you get knocked out, fly the Chaos Drone and keep helping the chaos."
+      ],
+      "features": [
+        "12 toy vehicles and 6 animal drivers",
+        "Five arenas with their own hazards and fun surprises",
+        "Powerups on glowing pads, including a shockwave horn and oil slick trail",
+        "Walls shrink steadily so every match ends with a big showdown",
+        "Sound effects and a different music loop for each arena",
+        "Free to play, no ads, no account"
+      ]
     }
   ]
 }
