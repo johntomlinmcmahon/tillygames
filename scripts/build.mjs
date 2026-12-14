@@ -28,7 +28,9 @@ const head = ({ title, desc, path, image, extra = '' }) => `<!DOCTYPE html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/bricolage-800.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/css/site.css">
-${extra}</head>
+${extra}<script data-goatcounter="https://tillygames.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
@@ -115,7 +117,6 @@ for (const g of games) {
     ['Input', g.input],
     ['Platform', g.platform],
     g.price && ['Price', g.price],
-    g.plays != null && ['Plays', Number(g.plays).toLocaleString('en-US')]
   ].filter(Boolean);
   const others = games.filter(o => o.slug !== g.slug);
   const jsonld = {
@@ -159,6 +160,7 @@ ${g.screenshots.map((s, i) => `      <figure class="slide" aria-roledescription=
 
   <dl class="facts">
 ${facts.map(([k, v, note]) => `    <div class="fact"><dt>${k}</dt><dd>${esc(v)}${note ? `<small>${esc(note)}</small>` : ''}</dd></div>`).join('\n')}
+    <div class="fact" id="plays-fact" data-path="${g.playUrl}" hidden><dt>Plays</dt><dd id="plays-count"></dd></div>
   </dl>
 </div>
 
@@ -189,6 +191,7 @@ ${others.map(card).join('\n')}
 ` : ''}</main>
 
 <script src="/js/carousel.js"></script>
+<script src="/js/plays.js"></script>
 ` + foot(g.privacyUrl ? `      <a href="${g.privacyUrl}">${esc(g.title)} privacy policy</a>\n` : '');
   write(`game/${g.slug}/index.html`, page);
 }
