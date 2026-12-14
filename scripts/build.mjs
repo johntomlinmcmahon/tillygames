@@ -135,10 +135,10 @@ for (const g of games) {
 <div class="wrap">
   <p class="crumbs"><a href="/">${esc(site.name)}</a> / ${esc(g.title)}</p>
 
-  <div class="gallery${g.screenshots.length < 2 ? ' single' : ''}" role="region" aria-roledescription="carousel" aria-label="${esc(g.title)} screenshots">
+  <div class="gallery${g.screenshots.length < 2 ? ' single' : ''}${g.landscape ? ' land' : ''}" role="region" aria-roledescription="carousel" aria-label="${esc(g.title)} screenshots">
     <div class="track" id="track" tabindex="0">
 ${g.screenshots.map((s, i) => `      <figure class="slide" aria-roledescription="slide" aria-label="${i + 1} of ${g.screenshots.length}">
-        <div class="phone"><img src="${s.src}" width="540" height="960" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ''}></div>
+        <div class="phone"><img src="${s.src}" width="${g.landscape ? 960 : 540}" height="${g.landscape ? 540 : 960}" alt="${esc(s.alt)}"${i ? ' loading="lazy"' : ''}></div>
         <figcaption>${esc(s.caption)}</figcaption>
       </figure>`).join('\n')}
     </div>

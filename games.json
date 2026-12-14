@@ -22,10 +22,26 @@
       "privacyUrl": "/letterlift/privacy/",
       "cover": "/img/og-letterlift.png",
       "screenshots": [
-        { "src": "/img/1-play.webp", "alt": "Letterlift mid-game: the first two rows of the pyramid are solved, a clock shows the elapsed time, and the letters for the third row sit in a tray below, with the new letter marked by an orange dot.", "caption": "Build a word, row by row" },
-        { "src": "/img/2-solved.webp", "alt": "A solved pyramid showing the words SET, REST, STARE, ALTERS and STAPLER, with a Solved card, the player's time, and a share button.", "caption": "Beat your best time" },
-        { "src": "/img/3-tutorial.webp", "alt": "The short how-to-play guide explaining that you add one letter to each row.", "caption": "Learn in 30 seconds" },
-        { "src": "/img/4-archive.webp", "alt": "The puzzle archive: a grid of numbered puzzles with a solved count, day streak, and the best time shown on solved puzzles.", "caption": "Thousands of puzzles" }
+        {
+          "src": "/img/1-play.webp",
+          "alt": "Letterlift mid-game: the first two rows of the pyramid are solved, a clock shows the elapsed time, and the letters for the third row sit in a tray below, with the new letter marked by an orange dot.",
+          "caption": "Build a word, row by row"
+        },
+        {
+          "src": "/img/2-solved.webp",
+          "alt": "A solved pyramid showing the words SET, REST, STARE, ALTERS and STAPLER, with a Solved card, the player's time, and a share button.",
+          "caption": "Beat your best time"
+        },
+        {
+          "src": "/img/3-tutorial.webp",
+          "alt": "The short how-to-play guide explaining that you add one letter to each row.",
+          "caption": "Learn in 30 seconds"
+        },
+        {
+          "src": "/img/4-archive.webp",
+          "alt": "The puzzle archive: a grid of numbered puzzles with a solved count, day streak, and the best time shown on solved puzzles.",
+          "caption": "Thousands of puzzles"
+        }
       ],
       "description": [
         "Every Letterlift puzzle is a five-row pyramid. The first row has three letters. Each row after that gives you the letters from the row above plus one brand-new letter, marked with an orange dot. Rearrange them into a word, and keep climbing until you reach the seven-letter word at the top.",
@@ -37,6 +53,60 @@
         "Thousands of puzzles, each with a different seven-letter word",
         "A free hint on every puzzle (each extra hint adds 15 seconds to your time)",
         "Share your time and a link to the same puzzle, with no spoilers",
+        "Free to play, no ads, no account"
+      ]
+    },
+    {
+      "slug": "sweet-sippin",
+      "title": "Sweet Sippin'",
+      "tagline": "Drink a whole lake of chocolate, find sweet treasure, and play together online.",
+      "cardBlurb": "Slurp a giant chocolate lake, dig up candy treasure and upgrade your straw. Play alone or with up to 4 friends.",
+      "genre": "Incremental adventure",
+      "players": "1-4 players",
+      "playersNote": "Online co-op with a 4-letter room code",
+      "input": "Keyboard and mouse",
+      "platform": "Web browser (desktop)",
+      "price": "Free",
+      "playUrl": "/sweet-sippin/",
+      "cover": "/img/og-sweet-sippin.jpg",
+      "landscape": true,
+      "screenshots": [
+        {
+          "src": "/img/ss-1-play.webp",
+          "alt": "A blocky character stands on a grassy island in front of a huge lake of chocolate, with a bladder meter, shop and portal nearby.",
+          "caption": "A whole lake to drink"
+        },
+        {
+          "src": "/img/ss-2-treasure.webp",
+          "alt": "The chocolate has dropped, revealing candy treasure scattered across the lake floor.",
+          "caption": "Treasure appears as the lake drops"
+        },
+        {
+          "src": "/img/ss-3-shop.webp",
+          "alt": "The shop with picture cards for each upgrade, such as a Bendy Straw with +16 Power and a Lunchbox with +6 Bag Space.",
+          "caption": "Upgrade with picture cards"
+        },
+        {
+          "src": "/img/ss-4-outhouse.webp",
+          "alt": "A glowing yellow beam marks the outhouse while a red message says the bladder is full.",
+          "caption": "Full bladder? Follow the beam"
+        },
+        {
+          "src": "/img/ss-5-menu.webp",
+          "alt": "The Sweet Sippin' start menu with Play alone, Create a co-op game and a room code box.",
+          "caption": "Play alone or with friends"
+        }
+      ],
+      "description": [
+        "Sweet Sippin' is a blocky, first-person adventure about drinking an entire lake of chocolate. Hold the left mouse button to slurp, and watch the lake level fall to uncover candy treasure on the floor below.",
+        "Pick up gummy bears, candy canes and other sweets, then press E at the Sweets Shop to sell everything in your bag. Spend the coins on picture upgrades such as stronger straws, bigger bags, speedy shoes and more bladder room. When your bladder fills, follow the glowing beam to the outhouse, then get back to slurping.",
+        "Drain the first lake to unlock bigger, brand-new lakes to explore. Play on your own, or create a co-op game and share the 4-letter room code so friends can join from their own computers and drink the lake together."
+      ],
+      "features": [
+        "Play alone or with up to 4 friends online, with a simple room code",
+        "Picture-based shop with easy upgrades like +16 Power",
+        "Three lakes to drain, each with its own look",
+        "Clear on-screen hints for movement, slurping and the outhouse",
         "Free to play, no ads, no account"
       ]
     }
