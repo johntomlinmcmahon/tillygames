@@ -72,27 +72,32 @@
       "landscape": true,
       "screenshots": [
         {
-          "src": "/img/ss-1-play.webp",
-          "alt": "A blocky character stands on a grassy island in front of a huge lake of chocolate, with a bladder meter, shop and portal nearby.",
-          "caption": "A whole lake to drink"
+          "src": "/img/ss-1-team.webp",
+          "alt": "Three players slurp at the same spot, creating one giant golden whirlpool in the chocolate lake with spray flying around.",
+          "caption": "Team slurp: stick together for a bonus"
         },
         {
-          "src": "/img/ss-2-treasure.webp",
-          "alt": "The chocolate has dropped, revealing candy treasure scattered across the lake floor.",
+          "src": "/img/ss-2-whirlpool.webp",
+          "alt": "A swirling chocolate whirlpool with foam arms forms where the player's straw is sucking the lake.",
+          "caption": "Better straws make bigger whirlpools"
+        },
+        {
+          "src": "/img/ss-3-treasure.webp",
+          "alt": "The chocolate has dropped, revealing glowing candy treasure across the lake floor.",
           "caption": "Treasure appears as the lake drops"
         },
         {
-          "src": "/img/ss-3-shop.webp",
-          "alt": "The shop with picture cards for each upgrade, such as a Bendy Straw with +16 Power and a Lunchbox with +6 Bag Space.",
+          "src": "/img/ss-4-shop.webp",
+          "alt": "The shop with picture cards for each upgrade, such as a Super Straw with +26 Power and a Lunchbox with +6 Bag Space.",
           "caption": "Upgrade with picture cards"
         },
         {
-          "src": "/img/ss-4-outhouse.webp",
+          "src": "/img/ss-5-outhouse.webp",
           "alt": "A glowing yellow beam marks the outhouse while a red message says the bladder is full.",
           "caption": "Full bladder? Follow the beam"
         },
         {
-          "src": "/img/ss-5-menu.webp",
+          "src": "/img/ss-6-menu.webp",
           "alt": "The Sweet Sippin' start menu with Play alone, Create a co-op game and a room code box.",
           "caption": "Play alone or with friends"
         }
@@ -104,9 +109,10 @@
       ],
       "features": [
         "Play alone or with up to 4 friends online, with a simple room code",
-        "Picture-based shop with easy upgrades like +16 Power",
+        "Slurp together for a team bonus and one giant whirlpool",
+        "Picture-based shop with easy upgrades like +26 Power",
         "Three lakes to drain, each with its own look",
-        "Clear on-screen hints for movement, slurping and the outhouse",
+        "Autosaves, so you can continue where you left off",
         "Free to play, no ads, no account"
       ]
     },
