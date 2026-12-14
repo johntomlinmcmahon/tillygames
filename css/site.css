@@ -132,3 +132,9 @@ small.copy{display:block;color:#A9AFAA;font-size:.95rem}
   .actions .btn{width:100%}
   .slide{flex-basis:70%}
 }
+
+/* landscape (desktop) games */
+.gallery.land .slide{flex-basis:min(92%,620px)}
+.gallery.land .phone{border-radius:18px;padding:6px}
+.gallery.land .phone img{border-radius:13px;aspect-ratio:16/9}
+@media (max-width:700px){.gallery.land .slide{flex-basis:90%}}
