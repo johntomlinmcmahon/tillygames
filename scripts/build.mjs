@@ -67,7 +67,7 @@ const card = g => `      <li class="card">
         <img src="${g.cover}" alt="" width="1024" height="500" loading="lazy">
         <div class="body">
           <h3><a href="/game/${g.slug}/">${esc(g.title)}</a></h3>
-          <p class="meta">${esc(meta(g))}</p>
+          <p class="meta">${esc(meta(g))}<span class="plays" data-plays-path="${g.playUrl}" hidden></span></p>
           <p class="blurb">${esc(g.cardBlurb || g.tagline)}</p>
         </div>
       </li>`;
@@ -105,6 +105,7 @@ ${games.map(card).join('\n')}
   </div>
 </section>
 </main>
+<script src="/js/plays.js"></script>
 ` + foot(privacyLinks);
 write('index.html', home);
 
