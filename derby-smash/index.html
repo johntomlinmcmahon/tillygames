@@ -1418,6 +1418,97 @@ function commonUpdate(dt){
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ITEMKEYS=Object.keys(ITEMS);
 const net={mode:'solo',room:null,code:'',order:[],cfg:null,ro:[],ma:0,q:0,qt:{},rtts:{},rtt:0,hostPres:null,unsub:[],iLast:'',iT:0,hc:0,pc:0,dc:0,oc:0,ak:0,seenHost:false,hostGone:0,lastPub:0,me:null};
+/* ---- PeerJS room adapter: same interface as the Claude room service, used when that is unavailable (e.g. on tillygames.com).
+   The host's browser is the hub: it registers the room id with the PeerJS broker and relays presence to everyone. ---- */
+function makePeerRoomNS(){
+ const PFX='derbysmash-',HUB='host';
+ const merge=(old,patch)=>{const o=Object.assign({},old||{});for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete o[k];else o[k]=patch[k];}return o;};
+ function mk(){
+  const R={me:null,st:{},subs:new Set(),conns:new Map(),conn:null,peer:null,hub:false,dead:false,js:{}};
+  const list=()=>Object.keys(R.st).map(id=>({peer:id,isMe:id===R.me,sameTab:id===R.me,kind:'viewer',presence:R.st[id]}));
+  const emit=(j,l,u)=>{const ev={peers:list(),joined:j||[],left:l||[],updated:u||[]};R.subs.forEach(f=>{try{f(ev);}catch(e){}});};
+  const bcast=(m,except)=>{R.conns.forEach((c,id)=>{if(id!==except&&c.open){try{c.send(m);}catch(e){}}});};
+  const api={
+   peers:list,
+   presence(patch){
+    if(R.dead||!R.me)return Promise.resolve();
+    if(R.hub){
+     const diff={};
+     for(const k in patch){const v=patch[k];
+      if(v===null||v===undefined){if(k in R.js){delete R.js[k];diff[k]=null;}}
+      else{const j=JSON.stringify(v);if(R.js[k]!==j){R.js[k]=j;diff[k]=v;}}}
+     R.st[HUB]=merge(R.st[HUB],diff);
+     if(Object.keys(diff).length)bcast({t:'u',id:HUB,d:diff});
+    }else{
+     R.st[R.me]=merge(R.st[R.me],patch);
+     if(R.conn&&R.conn.open){try{R.conn.send({t:'p',d:patch});}catch(e){}}
+    }
+    return Promise.resolve();
+   },
+   onPeers(f){R.subs.add(f);return()=>R.subs.delete(f);},
+   async leave(){R.dead=true;R.subs.clear();try{R.conn&&R.conn.close();}catch(e){}try{R.peer&&R.peer.destroy();}catch(e){}}
+  };
+  return {R,list,emit,bcast,api};
+ }
+ const cfg=()=>window.DERBY_PEER_CFG||{};
+ function hostRoom(code){
+  return new Promise((res,rej)=>{
+   const o=mk(),R=o.R;R.hub=true;R.me=HUB;R.st[HUB]={};
+   const peer=new Peer(PFX+code,cfg());R.peer=peer;let ok=false;
+   const to=setTimeout(()=>{if(!ok){try{peer.destroy();}catch(e){}rej(new Error('timeout'));}},9000);
+   peer.on('open',()=>{ok=true;clearTimeout(to);res(o.api);});
+   peer.on('error',e=>{if(!ok){clearTimeout(to);try{peer.destroy();}catch(x){}const er=new Error(e.type||'error');er.taken=e.type==='unavailable-id';rej(er);}});
+   peer.on('disconnected',()=>{if(!R.dead){try{peer.reconnect();}catch(e){}}});
+   peer.on('connection',conn=>{
+    const drop=()=>{const id=conn.peer;if(R.conns.get(id)!==conn)return;R.conns.delete(id);delete R.st[id];o.bcast({t:'l',id});o.emit([],[id]);};
+    conn.on('open',()=>{
+     if(R.conns.size>=9){try{conn.send({t:'full'});}catch(e){}setTimeout(()=>{try{conn.close();}catch(e){}},400);return;}
+     const id=conn.peer;R.conns.set(id,conn);R.st[id]={};
+     try{conn.send({t:'w',you:id,st:R.st});}catch(e){}
+     o.bcast({t:'j',id},id);o.emit([id]);
+    });
+    conn.on('data',m=>{
+     const id=conn.peer;if(!m||m.t!=='p'||!R.st[id]||typeof m.d!=='object')return;
+     R.st[id]=merge(R.st[id],m.d);
+     const rest={};let any=false;for(const k in m.d)if(k!=='i'){rest[k]=m.d[k];any=true;}
+     if(any)o.bcast({t:'u',id,d:rest},id);
+     o.emit([],[],[id]);
+    });
+    conn.on('close',drop);conn.on('error',drop);
+   });
+  });
+ }
+ function joinRoom(code){
+  return new Promise((res,rej)=>{
+   const o=mk(),R=o.R;const peer=new Peer(cfg());R.peer=peer;let done=false;
+   const fin=(ok)=>{if(done)return;done=true;clearTimeout(to);res(o.api);};
+   const to=setTimeout(()=>{fin(false);},9000);
+   peer.on('error',e=>{if(done)return;if(e.type==='peer-unavailable'){fin(false);}else{done=true;clearTimeout(to);try{peer.destroy();}catch(x){}rej(new Error(e.type||'error'));}});
+   peer.on('open',()=>{
+    const conn=peer.connect(PFX+code,{reliable:true});R.conn=conn;
+    conn.on('data',m=>{
+     if(!m)return;
+     if(m.t==='w'){R.me=m.you;R.st=m.st;fin(true);}
+     else if(m.t==='full'){fin(false);}
+     else if(m.t==='u'){const had=!!R.st[m.id];R.st[m.id]=merge(R.st[m.id],m.d);if(done&&R.me)o.emit(had?[]:[m.id],[],had?[m.id]:[]);}
+     else if(m.t==='j'){R.st[m.id]=R.st[m.id]||{};o.emit([m.id]);}
+     else if(m.t==='l'){delete R.st[m.id];o.emit([],[m.id]);}
+    });
+    const gone=()=>{if(R.dead||!R.me)return;const left=Object.keys(R.st).filter(id=>id!==R.me);left.forEach(id=>delete R.st[id]);o.emit([],left);};
+    conn.on('close',gone);conn.on('error',gone);
+   });
+  });
+ }
+ return {local:true,join(name,opts){const code=String(name).replace(/^derby-/,'');if(!window.Peer)return Promise.reject(new Error('nopeer'));return opts&&opts.host?hostRoom(code):joinRoom(code);}};
+}
+function loadPeerNS(){
+ return new Promise(res=>{
+  if(window.Peer)return res(makePeerRoomNS());
+  const s=document.createElement('script');s.src='peerjs.min.js';
+  s.onload=()=>res(window.Peer?makePeerRoomNS():null);s.onerror=()=>res(null);
+  document.head.appendChild(s);
+ });
+}
 let roomNS=null;
 const isClient=()=>net.mode==='client';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1427,8 +1518,9 @@ function setLandButtons(){const on=!!roomNS&&net.mode==='solo';$('bHost').disabl
 (async()=>{
  $('landMsg').textContent='Checking online play…';
  try{roomNS=(window.claude&&window.claude.use)?await window.claude.use('room'):null;}catch(e){roomNS=null;}
+ if(!roomNS){try{roomNS=await loadPeerNS();}catch(e){roomNS=null;}}
  setLandButtons();
- if(state==='land')$('landMsg').textContent=roomNS?'Host a room or join a friend with a 4-letter code.':'Online rooms need the shared page (signed in with access). Solo works anywhere!';
+ if(state==='land')$('landMsg').textContent=roomNS?'Host a room or join a friend with a 4-letter code.':'Online rooms are not available right now. Solo works anywhere!';
 })();
 function pubProfile(){
  if(!net.room)return;
@@ -1442,8 +1534,9 @@ async function hostGame(){
  try{
   for(let t=0;t<6;t++){
    const code=Array.from({length:4},()=>CODE_CH[Math.floor(Math.random()*CODE_CH.length)]).join('');
-   const r=await roomNS.join('derby-'+code.toLowerCase());
-   await sleep(1500);
+   let r;
+   try{r=await (roomNS.local?roomNS.join('derby-'+code.toLowerCase(),{host:true}):roomNS.join('derby-'+code.toLowerCase()));}catch(e){if(e&&e.taken)continue;throw e;}
+   if(!roomNS.local)await sleep(1500);
    if(r.peers().some(p=>!p.isMe&&p.presence&&p.presence.hh)){await r.leave();continue;}
    enterRoom(r,code,'host');return;
   }
