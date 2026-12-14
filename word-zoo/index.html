@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Zoo</title>
+<meta name="description" content="Word Zoo is a free reading game for young children. Hear and read short words, spell them, catch falling words, match rhymes and read tiny stories to earn stars and grow a zoo of evolving animals.">
+<meta name="theme-color" content="#2fa86b">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/word-zoo/fonts/andika-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Andika';font-style:normal;font-weight:400;font-display:swap;src:url(/word-zoo/fonts/andika-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Andika';font-style:normal;font-weight:700;font-display:swap;src:url(/word-zoo/fonts/andika-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Lilita One';font-style:normal;font-weight:400;font-display:swap;src:url(/word-zoo/fonts/lilita-one-latin-400-normal.woff2) format('woff2')}
+</style>
+<style>
+/* Layout idea: chunky sticker cards with hard ink shadows on a mown-lawn stripe, one screen at a time. */
+:root{--ink:#14213d;--grass:#2fa86b;--sun:#ffc933;--coral:#ef5b6c;--sky:#3fb8f0;--vowel:#e5384a;--cons:#1f6fd1;--gold:#a87000;--display:'Lilita One','Trebuchet MS',sans-serif;--read:'Andika','Comic Sans MS','Trebuchet MS',sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:repeating-linear-gradient(90deg,#35b476 0 90px,#2fa86b 90px 180px);color:var(--ink);font-family:var(--read);-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* shared pieces */
+#app{height:100%;overflow:auto;display:flex;flex-direction:column}
+button{font-family:inherit;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:5px solid #7a3cff;outline-offset:3px}
+.btn{font:28px var(--display);padding:12px 26px;border:4px solid var(--ink);border-radius:18px;background:var(--sun);box-shadow:0 6px 0 var(--ink);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sm{font-size:22px;padding:8px 18px;box-shadow:0 4px 0 var(--ink)}
+.btn.sky{background:var(--sky)}
+.btn.white{background:#fff}
+.btn.red{background:var(--coral);color:#fff}
+.link{background:none;border:none;font:700 18px var(--read);text-decoration:underline;cursor:pointer;padding:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lv{color:var(--vowel)}
+.lc{color:var(--cons)}
+.pill{background:var(--ink);color:#fff;padding:8px 18px;border-radius:999px;font-weight:700;font-size:18px;text-align:center}
+.sec{align-self:flex-start;margin:6px 0 0;background:var(--ink);color:#fff;font:26px var(--display);padding:4px 18px;border-radius:999px}
+.guide{display:flex;align-items:center;gap:10px;width:100%;justify-content:center}
+.zoe{font-size:50px;line-height:1;flex:none}
+.bubble{position:relative;background:#fff3b0;border:3px solid var(--ink);border-radius:18px;padding:8px 16px;font-weight:700;font-size:clamp(17px,2.8vw,22px);text-align:left;max-width:640px}
+.bubble::before{content:'';position:absolute;left:-13px;top:50%;margin-top:-9px;border:9px solid transparent;border-right:13px solid var(--ink);border-left:0}
+.hop{animation:hop .5s}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-16px) rotate(-6deg)}70%{transform:translateY(0) rotate(4deg)}}
+</style>
+<style>
+/* home and grown-ups */
+.home{margin:auto;width:min(960px,100%);padding:24px 16px 32px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.logo{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 34px;margin:0}
+.logo .grp{display:flex;gap:8px}
+.lt{display:grid;place-items:center;width:clamp(48px,9vw,84px);height:clamp(58px,11vw,100px);border:4px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 6px 0 var(--ink);font:clamp(34px,6.5vw,60px) var(--display)}
+.lt.lv{background:var(--vowel);color:#fff}
+.lt:nth-child(odd){transform:rotate(-3deg)}
+.lt:nth-child(even){transform:rotate(2.5deg)}
+.pcard{background:#fff;border:4px solid var(--ink);border-radius:24px;box-shadow:0 8px 0 var(--ink);padding:18px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(420px,100%)}
+.av{font-size:60px;line-height:1;width:104px;height:104px;border-radius:50%;border:4px solid var(--ink);background:var(--sun);cursor:pointer;box-shadow:0 5px 0 var(--ink)}
+.nm{font:30px var(--display);text-align:center;width:100%;border:3px dashed #aab3c9;border-radius:14px;padding:6px;color:var(--ink);background:#fff}
+.nm:focus{border-style:solid;border-color:var(--ink)}
+.meta{display:flex;gap:16px;font-weight:700;font-size:18px;flex-wrap:wrap;justify-content:center}
+.meta b{color:var(--gold)}
+.row2{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.keyhint{font-size:16px;font-weight:700;margin:-4px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%}
+.stat{background:#eaf7ff;border:3px solid var(--ink);border-radius:16px;padding:10px}
+.stat b{display:block;font:34px var(--display)}
+.chip{display:inline-block;background:#eaf7ff;border:2px solid var(--ink);border-radius:12px;padding:2px 10px;margin:3px;font-weight:700}
+.chip.hard{background:#ffe0e4}
+.bars{width:100%;display:grid;gap:8px;text-align:left}
+.vlist{width:100%;display:grid;gap:10px;text-align:left}
+.vrow{display:flex;align-items:center;gap:10px;background:#eaf7ff;border:3px solid var(--ink);border-radius:16px;padding:8px 12px}
+.vrow.on{background:#fff3b0}
+.vname{flex:1;min-width:0}
+.vname b{display:block;overflow-wrap:anywhere}
+.vname small{font-weight:700;color:#4a5570}
+.bars div{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;font-weight:700}
+.bars i{display:block;height:16px;border-radius:999px;background:var(--sky);border:2px solid var(--ink)}
+.bars span{background:#fff;border-radius:999px}
+</style>
+<style>
+/* world picker */
+.worlds{margin:auto;width:min(1000px,100%);padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.who{background:#fff;border:4px solid var(--ink);border-radius:999px;padding:6px 20px;font:28px var(--display);display:flex;gap:10px;align-items:center}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.wcard{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 7px 0 var(--ink);padding:0;overflow:hidden;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.wcard:active{transform:translateY(4px);box-shadow:0 3px 0 var(--ink)}
+.wcard.glow{animation:pulse 1.2s infinite}
+.wcard .band{background:var(--wc);padding:12px 16px;display:flex;gap:10px;font-size:46px;border-bottom:4px solid var(--ink)}
+.wcard .txt{padding:12px 16px 14px}
+.wcard h3{font:30px var(--display);margin:0}
+.wcard p{margin:2px 0 6px;font-size:18px}
+.medals{font-size:26px;letter-spacing:3px;color:var(--gold);min-height:32px}
+</style>
+<style>
+/* play screen */
+.play{display:flex;flex-direction:column;height:100%}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.dots{flex:1;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.dots i{width:18px;height:18px;border-radius:50%;border:3px solid var(--ink);background:#fff}
+.dots i.dn{background:var(--sun)}
+.dots i.now{background:var(--sky);transform:scale(1.3)}
+.dots i.bossdot{border-radius:5px;background:var(--coral)}
+.badge{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:2px 14px;font:24px var(--display)}
+.badge span{font-size:30px}
+.stage{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:6px 16px 28px}
+.qcard{margin:auto 0;width:min(880px,100%);background:#fff;border:4px solid var(--ink);border-top:18px solid var(--wc);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:18px 18px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.prompt{font:clamp(24px,4vw,34px) var(--display);text-wrap:balance}
+.replay{display:inline-flex;align-items:center;gap:8px}
+.replay svg{width:28px;height:28px}
+.pic{font-size:clamp(84px,17vw,140px);line-height:1;background:#eaf7ff;border:4px solid var(--ink);border-radius:28px;padding:8px 26px;cursor:pointer}
+.speak{width:92px;height:92px;border-radius:50%;background:var(--sky);border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);display:grid;place-items:center;cursor:pointer}
+.speak:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.wordline{display:flex;gap:6px;font:700 clamp(54px,10vw,92px) var(--read);line-height:1.1}
+.wordline .gap{display:grid;place-items:center;min-width:1.1em;border:4px dashed var(--ink);border-radius:14px;color:var(--ink);background:#fff3b0}
+.choices{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;width:100%}
+.tile,.wbtn,.pbtn{background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.tile:active:not(:disabled),.wbtn:active:not(:disabled),.pbtn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.tile{width:clamp(78px,16vw,112px);height:clamp(90px,18vw,124px);font:700 clamp(46px,10vw,70px) var(--read)}
+.wbtn{font:700 clamp(36px,7vw,58px) var(--read);padding:10px 26px;min-width:140px;color:var(--ink)}
+.wbtn.rb{display:flex;align-items:center;gap:12px;padding:8px 20px}
+.wbtn.rb .rbe{font-size:1.2em}
+.wbtn.small{font-size:clamp(28px,5vw,44px);min-width:110px;padding:8px 18px}
+.pbtn{font-size:clamp(46px,9vw,72px);padding:8px 18px;line-height:1.1}
+.slots{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.slot{width:clamp(66px,14vw,96px);height:clamp(78px,16vw,112px);border:4px dashed var(--ink);border-radius:18px;display:grid;place-items:center;font:700 clamp(46px,10vw,70px) var(--read);background:#fff3b0}
+.slot.on{border-style:solid;background:#fff}
+.sent{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font:700 clamp(32px,6vw,52px) var(--read)}
+.sent.story{font-size:clamp(24px,4.4vw,38px);gap:4px 10px;max-width:760px}
+.sent button{font:inherit;background:none;border:none;border-bottom:4px dotted var(--ink);border-radius:6px;cursor:pointer;padding:0 2px;color:var(--ink)}
+.sent button.hl{background:#ffe27a}
+.scene{display:flex;gap:14px;font-size:clamp(48px,9vw,76px);line-height:1}
+.scene.alive span{display:inline-block;animation:wiggle .7s ease-in-out infinite alternate}
+.scene.alive span:nth-child(2){animation-delay:.2s}
+.scene.alive span:nth-child(3){animation-delay:.4s}
+.fall{position:relative;width:100%;height:clamp(250px,40vh,340px);border:4px dashed var(--ink);border-radius:20px;overflow:hidden;background:#d9f2ff}
+.fallcard{position:absolute;top:-90px;width:23%;min-width:0!important;padding:8px 6px!important;font-size:clamp(24px,4.6vw,42px)!important}
+.fallcard,.fallcard.right,.fallcard.hint{animation:drop var(--dur,12s) linear var(--dl,0s) forwards}
+.fallcard.hint{outline:6px solid #7a3cff;background:#fff2a8!important}
+.fall.stop .fallcard{animation-play-state:paused}
+.boss{display:flex;align-items:center;gap:16px}
+.bossem{font-size:clamp(70px,14vw,110px);line-height:1}
+.bossem.hit{animation:shake .4s}
+.hearts{font-size:clamp(24px,5vw,38px);letter-spacing:2px}
+.right{background:#b6f2c8!important;animation:pop .5s}
+.out{opacity:.3}
+.hint{animation:pulse .8s infinite;background:#fff2a8!important}
+.shake{animation:shake .4s}
+.plus{position:fixed;left:50%;top:34%;font:60px var(--display);color:var(--sun);text-shadow:-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 3px 0 var(--ink);animation:rise 1.2s ease-out forwards;pointer-events:none;z-index:9}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes rise{0%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-90px);opacity:0}}
+@keyframes drop{from{transform:translateY(0)}to{transform:translateY(calc(var(--h,320px) + 110px))}}
+@keyframes wiggle{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-14px) rotate(8deg)}}
+</style>
+<style>
+/* results and zoo */
+.results,.zoo{margin:auto;width:min(940px,100%);padding:20px 16px 32px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+.panel{width:100%;background:#fff;border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);padding:22px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.panel h2{font:clamp(32px,6vw,52px) var(--display);margin:0;text-wrap:balance}
+.panel h3{font:30px var(--display);margin:0}
+.bigstars{font-size:clamp(40px,8vw,64px);color:var(--gold);letter-spacing:4px}
+.dancer{font-size:96px;line-height:1;animation:wiggle .6s ease-in-out infinite alternate}
+.friend{display:flex;align-items:center;gap:16px;background:#fff3b0;border:4px solid var(--ink);border-radius:20px;padding:10px 20px;font:24px var(--display);animation:pop .8s;text-align:left}
+.friend span{font-size:60px;line-height:1}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-60px;font-style:normal;font-size:34px;animation:fall 3.4s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.prog{width:100%;max-width:520px;height:24px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--sun)}
+.pens{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;width:100%}
+.pen{background:#fff;border:4px solid var(--ink);border-radius:18px;padding:8px 6px;box-shadow:0 5px 0 var(--ink)}
+.pen .an{font-size:52px;line-height:1.1}
+.pen.lock .an{filter:brightness(0) opacity(.22)}
+.pen small{display:block;font-weight:700;font-size:15px}
+[hidden]{display:none!important}
+.dexhow{margin:0;font-size:16px;max-width:620px}
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:100%}
+.dcard{display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff;border:4px solid var(--ink);border-radius:18px;padding:8px 6px 10px;box-shadow:0 5px 0 var(--ink);cursor:pointer}
+.dcard.on{outline:4px solid #7a3cff;outline-offset:2px}
+.dcard.next{border-style:dashed}
+.dno{font:700 13px var(--read);color:#4a5570}
+.dem{font-size:52px;line-height:1.1}
+.dcard.lock .dem,.sil{filter:brightness(0) opacity(.22)}
+.dnm{font:20px var(--display)}
+.dty{font:700 13px var(--read);background:var(--tc,#e8ecf5);border:2px solid var(--ink);border-radius:999px;padding:0 10px}
+.dst{display:flex;gap:8px;font-size:22px}
+.dst i{font-style:normal}
+.ddet{width:100%;background:#eaf7ff;border:3px solid var(--ink);border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.ddet h3{font:28px var(--display);margin:0}
+.dbig{font-size:84px;line-height:1.1}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.step{display:flex;flex-direction:column;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 12px;min-width:112px}
+.step.cur{background:#fff3b0}
+.step .se2{font-size:46px;line-height:1.1}
+.step b{font-size:16px}
+.step small{font-size:13px;font-weight:700;color:#4a5570}
+.arrow{font-size:26px;font-weight:700}
+.zscene{position:relative;width:100%;height:clamp(300px,46vh,410px);border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);overflow:hidden;background:linear-gradient(#bfe9ff 0 34%,#7ad9a2 34% 100%)}
+.zscene::before{content:'';position:absolute;left:0;right:0;top:calc(34% - 28px);height:28px;background:repeating-linear-gradient(90deg,#b0733a 0 8px,transparent 8px 28px);border-bottom:6px solid #b0733a}
+.zempty{position:absolute;inset:0;display:grid;place-items:center;padding:20px;font:26px var(--display)}
+.zan{position:absolute;background:none;border:none;padding:0;font-size:calc(clamp(46px,9vw,70px)*var(--s,1));line-height:1;cursor:pointer;transition:left 3s ease-in-out,bottom 3s ease-in-out,font-size .6s}
+.zan.lv2{filter:drop-shadow(0 0 10px var(--tc,#ffc933))}
+.zan.lv3{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 18px var(--tc,#ff9f1c))}
+.zan.lv3::before{content:'';position:absolute;inset:-28%;border-radius:50%;background:radial-gradient(var(--tc,#ffc933),transparent 68%);opacity:.55;animation:pulse 1.6s ease-in-out infinite;pointer-events:none}
+.zlv,.zlv2{position:absolute;top:-.15em;font-size:.42em;pointer-events:none;z-index:1}
+.zlv{left:-.2em}
+.zlv2{right:-.2em}
+.evo{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 42%,var(--tc,#fff),rgba(20,33,61,.94) 72%);display:grid;place-items:center;text-align:center}
+.evo-in{display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;padding:20px}
+.evo-t{font:clamp(28px,5vw,44px) var(--display);text-shadow:0 3px 0 var(--ink)}
+.evo-e{font-size:clamp(130px,32vw,230px);line-height:1}
+.evo-e.flashing{animation:evoflash .5s ease-in-out infinite alternate}
+.evo-e.reveal{animation:revealpop .8s ease-out;filter:drop-shadow(0 0 30px var(--tc,#fff))}
+.evo-n{font:700 24px var(--read);text-shadow:0 2px 0 var(--ink)}
+@keyframes evoflash{from{filter:brightness(1)}to{filter:brightness(0) invert(1) drop-shadow(0 0 30px #fff)}}
+@keyframes revealpop{0%{transform:scale(.3);filter:brightness(0) invert(1)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.zem{display:block;transform:scaleX(var(--f,1));animation:bob .9s ease-in-out infinite alternate}
+.zhat{position:absolute;left:50%;top:-.3em;transform:translateX(-50%);font-size:.55em;pointer-events:none;z-index:1}
+.zhat.eyes{top:.3em}
+.ztoy{position:absolute;right:-.4em;bottom:-.1em;font-size:.55em;pointer-events:none}
+.ztoy:not(:empty){animation:hop .8s infinite}
+.fx{position:absolute;left:50%;top:-.4em;font-size:.6em;pointer-events:none;animation:fxrise 1.4s ease-out forwards;z-index:2;white-space:nowrap}
+.zan.sel{outline:4px solid #7a3cff;outline-offset:4px;border-radius:16px}
+.zan.sel::after{content:attr(data-n);position:absolute;left:50%;top:100%;transform:translateX(-50%);background:var(--ink);color:#fff;font:700 15px var(--read);padding:1px 10px;border-radius:999px;white-space:nowrap}
+@keyframes bob{from{transform:scaleX(var(--f,1)) translateY(0)}to{transform:scaleX(var(--f,1)) translateY(-6px)}}
+@keyframes fxrise{0%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-70px);opacity:0}}
+.shop{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.shop .btn{display:inline-flex;align-items:center;gap:8px}
+.hatbtn{font-size:36px;width:60px;height:60px;border:3px solid var(--ink);border-radius:14px;background:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.hatbtn:disabled{filter:grayscale(1) opacity(.35);cursor:default;box-shadow:none}
+.hatbtn.on{background:var(--sun)}
+.stk{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 6px;box-shadow:0 4px 0 var(--ink)}
+.stk .se{font-size:44px;line-height:1.1}
+.stk.lock .se{filter:grayscale(1) opacity(.3)}
+.stk b{display:block;font-size:15px}
+.stk small{display:block;font-size:13px}
+@media (max-height:640px){
+.bar{padding:8px 16px}
+.qcard{padding:10px 14px 14px;gap:8px;border-top-width:12px}
+.prompt{font-size:clamp(20px,3.4vw,28px)}
+.pic{font-size:clamp(56px,13vh,92px);padding:4px 18px}
+.wordline{font-size:clamp(44px,9vh,70px)}
+.tile{width:clamp(62px,13vh,92px);height:clamp(70px,15vh,104px);font-size:clamp(36px,8vh,54px)}
+.wbtn{font-size:clamp(28px,6vh,42px);padding:6px 20px}
+.pbtn{font-size:clamp(36px,7vh,56px)}
+.slot{width:clamp(54px,11vh,80px);height:clamp(62px,13vh,92px);font-size:clamp(36px,8vh,54px)}
+.speak{width:64px;height:64px}
+.speak svg{width:38px;height:38px}
+.bubble{font-size:16px;padding:4px 12px}
+.zoe{font-size:34px}
+.sent{font-size:clamp(26px,5vh,40px)}
+.btn.sm.replay{padding:4px 14px}
+}
+@media (max-width:560px){.bar .btn.sm{padding:6px 12px}.badge{padding:2px 10px}.bars div{grid-template-columns:100px 1fr 44px}}
+</style>
+
+<div id="app" role="application" aria-label="Word Zoo reading game"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var app=$('#app');
+var VOW='aeiou';
+var AV=['🦊','🐼','🐸','🦁','🐯','🐨','🐙','🦄'];
+var ANIMALS=[['🐢','Turtle','Slow and steady, that is me!'],['🦊','Fox','Yip yip yip!'],['🐼','Panda','Munch munch munch!'],['🐨','Koala','I love to nap!'],['🦁','Lion','Roar!'],['🐙','Octopus','Splish splash!'],['🦄','Unicorn','Sparkle sparkle!'],['🐬','Dolphin','Eee eee eee!'],['🦖','Dino','Rawr!'],['🐘','Elephant','Toot toot!'],['🦒','Giraffe','I can see far away!'],['🦓','Zebra','Stripes are fun!'],['🐧','Penguin','Waddle waddle!'],['🦉','Owl','Hoo hoo!'],['🦜','Parrot','Hello! Hello!'],['🐯','Tiger','Grrr!'],['🦘','Kangaroo','Boing boing!'],['🦔','Hedgehog','Squeak squeak!'],['🐻','Bear','Growl!'],['🦋','Butterfly','Flap flap flap!']];
+var TIERS={
+1:[['cat','🐱'],['hat','🎩'],['bat','🦇'],['rat','🐀'],['bag','👜'],['can','🥫'],['man','👨'],['pan','🍳'],['map','🗺️'],['cap','🧢'],['van','🚐']],
+2:[['pig','🐷'],['pin','📌'],['lip','👄'],['dog','🐶'],['log','🪵'],['fox','🦊'],['box','📦'],['kid','🧒'],['hot','🔥'],['pot','🍲'],['dot','🔴']],
+3:[['bed','🛏️'],['pen','🖊️'],['hen','🐔'],['leg','🦵'],['web','🕸️'],['jet','✈️'],['sun','☀️'],['bug','🐛'],['bus','🚌'],['nut','🥜'],['tub','🛁'],['ten','🔟']],
+4:[['frog','🐸','fr'],['drum','🥁','dr'],['crab','🦀','cr'],['fish','🐟'],['ship','🚢','sh'],['duck','🦆'],['tree','🌳','tr'],['star','⭐','st'],['moon','🌙'],['milk','🥛'],['bird','🐦'],['cake','🍰'],['book','📖'],['boat','⛵'],['rain','🌧️'],['bell','🔔'],['nest','🪺'],['hand','✋'],['sock','🧦'],['ring','💍']],
+6:[['kite','🪁'],['bone','🦴'],['nose','👃'],['rose','🌹'],['bike','🚲'],['home','🏠'],['snake','🐍','sn'],['game','🎮'],['plane','✈️','pl'],['wave','🌊'],['dice','🎲']],
+7:[['bee','🐝'],['leaf','🍃'],['feet','🦶'],['train','🚂','tr'],['snail','🐌','sn'],['goat','🐐'],['coat','🧥'],['toast','🍞'],['cloud','☁️','cl'],['mouse','🐭'],['spoon','🥄','sp'],['boot','🥾']]
+};
+var SIGHT=['the','and','was','said','you','are','have','they','with','like','look','come','play','what','want','little','here','went','my','for','she','he','go','see','some','your','were','there','when','then','them','do','does','been','would','could','very'];
+var TPL=[function(a,b){return 'I see a '+a+' and a '+b+'.'},function(a,b){return 'Can you see the '+a+' and the '+b+'?'},function(a,b){return 'Look! A '+a+' and a '+b+'.'}];
+var RHYMES=[['cat','hat','bat','rat'],['can','man','pan','van'],['map','cap'],['dog','log'],['pot','dot','hot'],['pen','hen','ten']];
+var STORIES=[
+{lines:['A cat sat on a mat.','The cat had a nap.','Then the cat got up.'],q:'Where did the cat sit?',ans:'mat',ch:['mat','bed','bus'],scene:['🐱','😴']},
+{lines:['A dog ran to a log.','The dog sat on the log.','The sun was hot.'],q:'What was hot?',ans:'sun',ch:['sun','log','dog'],scene:['🐶','🪵','☀️']},
+{lines:['A pig had a hat.','The hat was red.','The pig ran and ran.'],q:'What did the pig have?',ans:'hat',ch:['hat','bat','bag'],scene:['🐷','🎩']},
+{lines:['A bug sat on a pan.','The pan was hot.','The bug hid in a box.'],q:'Where did the bug hide?',ans:'box',ch:['box','bed','tub'],scene:['🐛','🍳','📦']},
+{lines:['A man has a van.','The van is red.','The man can go in it.'],q:'What does the man have?',ans:'van',ch:['van','pan','can'],scene:['👨','🚐']},
+{lines:['A hen sat on a log.','The hen had a bug.','The hen ate it.'],q:'What did the hen eat?',ans:'bug',ch:['bug','log','nut'],scene:['🐔','🪵','🐛']},
+{lines:['A fox ran to a box.','The fox hid in the box.','Then the fox got out.'],q:'Who hid in the box?',ans:'fox',ch:['fox','pig','hen'],scene:['🦊','📦']}
+];
+var WORLDS=[
+{id:1,name:'Cat Camp',sub:'Short a words like cat and hat',em:['🐱','🎩','🦇'],col:'#ef5b6c'},
+{id:2,name:'Pig Pond',sub:'Short i and o words like pig and dog',em:['🐷','🐶','🦊'],col:'#f59e0b'},
+{id:3,name:'Bug Bay',sub:'Short e and u words like hen and sun',em:['🐔','🐛','☀️'],col:'#3fb8f0'},
+{id:4,name:'Big Word Jungle',sub:'Longer words like frog and ship',em:['🐸','🚢','🦆'],col:'#8b5cf6'},
+{id:5,name:'Sentence Safari',sub:'Tricky words and reading sentences',em:['🦒','🦓','🦁'],col:'#22a06b'},
+{id:6,name:'Magic E Mountain',sub:'Words with a silent e like kite and bone',em:['🪁','🦴','🐍'],col:'#ec4899'},
+{id:7,name:'Vowel Valley',sub:'Vowel teams like train, goat and feet',em:['🚂','🐐','🦶'],col:'#0ea5a4'}
+];
+var GAMES=[
+{id:'catch',name:'Word Catch',sub:'Tap the falling word you hear',em:['🪂','🎈','☁️'],col:'#3b82f6'},
+{id:'rhyme',name:'Rhyme Time',sub:'Find the word that rhymes',em:['🎵','🐱','🎩'],col:'#f43f5e'},
+{id:'story',name:'Story Time',sub:'Read a tiny story and answer',em:['📖','🐷','🎩'],col:'#a16207'},
+{id:'review',name:'Tricky Word Review',sub:'Practice the words that fooled you',em:['🔁','🧠','⭐'],col:'#475569'}
+];
+function meta(id){var a=WORLDS.concat(GAMES);for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return WORLDS[0]}
+var WORDINFO={};
+[1,2,3,4,6,7].forEach(function(t){TIERS[t].forEach(function(e){WORDINFO[e[0]]={tier:t,e:e}})});
+SIGHT.forEach(function(w){WORDINFO[w]={tier:5}});
+
+/* ---------- milestones: stickers, some with a hat ---------- */
+function mastered(p){var n=0;for(var k in p.words)if(p.words[k].box>=3)n++;return n}
+function bp(p,id){return p.bestPct[id]||0}
+var STICKERS=[
+{id:'first',e:'🌱',n:'First Round',d:'Finish a round',hat:'🎩',ok:function(p){return p.rounds>=1}},
+{id:'perfect10',e:'⭐',n:'Star Reader',d:'Get 10 answers right on the first try',hat:'🧢',ok:function(p){return p.perfect>=10}},
+{id:'stars100',e:'💯',n:'100 Stars',d:'Earn 100 stars',hat:'🕶️',ok:function(p){return p.stars>=100}},
+{id:'streak3',e:'🔥',n:'Hot Streak',d:'Read 3 days in a row',hat:'👑',ok:function(p){return p.streak.best>=3}},
+{id:'master30',e:'📚',n:'Word Wizard',d:'Master 30 words',hat:'🎓',ok:function(p){return mastered(p)>=30}},
+{id:'w1',e:'🐱',n:'Cat Camp Champ',d:'Score 70% in Cat Camp',hat:'🎀',ok:function(p){return bp(p,1)>=70}},
+{id:'w2',e:'🐷',n:'Pig Pond Pro',d:'Score 70% in Pig Pond',hat:'🤠',ok:function(p){return bp(p,2)>=70}},
+{id:'w3',e:'🐛',n:'Bug Bay Boss',d:'Score 70% in Bug Bay',hat:'👒',ok:function(p){return bp(p,3)>=70}},
+{id:'w4',e:'🐸',n:'Jungle Explorer',d:'Score 70% in Big Word Jungle',hat:'⛑️',ok:function(p){return bp(p,4)>=70}},
+{id:'w5',e:'🦒',n:'Safari Star',d:'Score 70% in Sentence Safari',ok:function(p){return bp(p,5)>=70}},
+{id:'w6',e:'🪄',n:'Magic E Master',d:'Score 70% in Magic E Mountain',ok:function(p){return bp(p,6)>=70}},
+{id:'w7',e:'🌧️',n:'Vowel Valley Pro',d:'Score 70% in Vowel Valley',ok:function(p){return bp(p,7)>=70}},
+{id:'games',e:'🎮',n:'Game Time',d:'Play Word Catch, Rhyme Time and Story Time',ok:function(p){return !!(p.played.catch&&p.played.rhyme&&p.played.story)}},
+{id:'boss',e:'🏆',n:'Boss Beater',d:'Beat a boss challenge',ok:function(p){return p.boss>=1}}
+];
+var HATLIST=STICKERS.filter(function(s){return s.hat}).map(function(s){return {h:s.hat,n:s.n}});
+var LV=[0,6,16],LVS=[0.9,1.3,1.7];
+var TYPES={w:['💧','Water','#3fb8f0'],f:['🔥','Fire','#ff6b3d'],g:['🌿','Grass','#3ecf6e'],e:['⚡','Electric','#ffc933'],i:['❄️','Ice','#8fe3ff'],r:['🪨','Rock','#b08d57'],p:['🔮','Psychic','#c77dff'],d:['🌙','Dark','#8a77c4'],a:['🌪️','Wind','#7fd6d1']};
+/* three forms per animal, in the same order as ANIMALS: [type, baby, grown, mighty] */
+var FORMS=[
+['w',['🐢','Dripple'],['🐊','Torrentail'],['🐉','Tsunadrake']],
+['f',['🦊','Embit'],['🐺','Flamefang'],['🦅','Phoenox']],
+['g',['🐼','Bambling'],['🐻','Thornbear'],['🦍','Jadekong']],
+['p',['🐨','Snoozlet'],['🦥','Dreamsloth'],['🦧','Mindorang']],
+['f',['🦁','Whelpflare'],['🐆','Blazemane'],['🐲','Solardrake']],
+['w',['🐙','Inkette'],['🦑','Squidrip'],['🐋','Leviathoct']],
+['p',['🐴','Sparkfoal'],['🦄','Unistar'],['🐉','Rainbowdrake']],
+['w',['🐬','Flipsy'],['🐳','Tidebreaker'],['🦈','Abyssharko']],
+['r',['🦎','Pebblezard'],['🦖','Fossilrex'],['🦕','Meteodon']],
+['r',['🐘','Trunklet'],['🦣','Mammothorn'],['🦏','Rhinoquake']],
+['a',['🦒','Longlet'],['🦌','Gustantler'],['🐎','Cyclomare']],
+['e',['🦓','Stripey'],['🐎','Bolthoof'],['🦬','Thunderbison']],
+['i',['🐧','Chillet'],['🦢','Frostswan'],['🦭','Glacialord']],
+['d',['🐥','Fluffhoot'],['🦉','Moonhoot'],['🦇','Nightwing']],
+['a',['🐦','Chirpix'],['🦜','Squawkaw'],['🦚','Galecrown']],
+['e',['🐯','Stripekit'],['🐅','Prowlbolt'],['🦁','Stormroar']],
+['a',['🐇','Hoplet'],['🦘','Springaroo'],['🐆','Galepounce']],
+['g',['🦔','Spikelet'],['🐗','Brambleboar'],['🦂','Thornscorp']],
+['r',['🧸','Teddling'],['🐻','Grizzlock'],['🦍','Boulderback']],
+['p',['🐛','Wigglit'],['🦋','Flutterlux'],['🧚','Pixieflare']]
+];
+function form(i,l){var f=FORMS[i][l];return {e:f[0],n:f[1]}}
+function formOf(i){return form(i,lvl(i))}
+function typeOf(i){return TYPES[FORMS[i][0]]}
+function lvl(i){var x=(P[0].xp&&P[0].xp[i])||0;return x>=LV[2]?3:x>=LV[1]?2:1}
+function helperBonus(){var sum=0,n=zooCount(P[0]);for(var i=0;i<n;i++){var l=lvl(i);sum+=l===3?2:l===2?1:0}return Math.min(6,sum)}
+var FOODS=[['🍎','Apple',1,'Yum!'],['🥕','Carrot',1,'Crunch crunch!'],['🍌','Banana',1,'Yummy!'],['⚽','Ball',2,'Wheee!','toy'],['🎈','Balloon',2,'Wheee!','toy'],['🧸','Teddy',2,'So cozy!','toy']];
+
+/* ---------- saved player ---------- */
+function norm(p){
+  p=p||{};
+  var d={name:'',av:'🦊',stars:0,spent:0,xp:{},rounds:0,perfect:0,boss:0,secs:0,bestPct:{},played:{},words:{},stickers:{},hats:[],hatOn:{},streak:{last:'',count:0,best:0}};
+  for(var k in d){if(p[k]===undefined)p[k]=d[k]}
+  return p;
+}
+function load(){
+  try{
+    var j=localStorage.getItem('wordzoo-v2');
+    if(j){var a=JSON.parse(j);if(a&&a.length===1)return [norm(a[0])]}
+    var o=localStorage.getItem('wordzoo-v1');
+    if(o){var b=JSON.parse(o);if(b&&b.length){var f=b[0];return [norm({name:f.name==='Player 1'?'':f.name,av:f.av,stars:f.stars||0})]}}
+  }catch(e){}
+  return null;
+}
+var P=load()||[norm({})];
+function save(){try{localStorage.setItem('wordzoo-v2',JSON.stringify(P))}catch(e){}}
+var VOICE=true;
+try{VOICE=localStorage.getItem('wordzoo-voice')!=='off'}catch(e){}
+function zooCount(p){return Math.min(ANIMALS.length,Math.floor(p.stars/10))}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function pad(n){return n<10?'0'+n:''+n}
+function dstr(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function today(){return dstr(new Date())}
+function yday(){return dstr(new Date(Date.now()-864e5))}
+function streakNow(){var s=P[0].streak;return (s.last===today()||s.last===yday())?s.count:0}
+function reduced(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+
+/* ---------- sound and speech ---------- */
+var synth=window.speechSynthesis,canSpeakRaw=!!synth&&typeof SpeechSynthesisUtterance!=='undefined',voice=null;
+var NOVELTY=/(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|ralph|junior|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy)/i;
+function vScore(v){
+  var n=v.name,sc=0;
+  if(/natural/i.test(n))sc+=100;if(/premium/i.test(n))sc+=90;if(/neural/i.test(n))sc+=80;if(/enhanced/i.test(n))sc+=60;if(/online/i.test(n))sc+=50;
+  if(/\b(aria|jenny|ava|ana|emma|michelle|samantha|allison|zoe|susan|nicky|karen|serena|google us english|google uk english female)\b/i.test(n))sc+=40;
+  if(/^en[-_]US/i.test(v.lang))sc+=20;else if(/^en[-_](GB|AU|CA|IE)/i.test(v.lang))sc+=8;
+  if(!v.localService)sc+=5;
+  return sc;
+}
+function voiceList(){
+  if(!canSpeakRaw)return [];
+  var vs=[];try{vs=synth.getVoices()||[]}catch(e){}
+  return vs.filter(function(v){return /^en/i.test(v.lang)&&!NOVELTY.test(v.name)}).sort(function(a,b){return vScore(b)-vScore(a)});
+}
+var VNAME='',RM=1;
+try{VNAME=localStorage.getItem('wordzoo-voicename')||'';var r0=parseFloat(localStorage.getItem('wordzoo-rate'));if(r0>=0.6&&r0<=1.2)RM=r0}catch(e){}
+function pickVoice(){
+  if(!canSpeakRaw)return;
+  try{var vs=voiceList();voice=vs.filter(function(v){return v.name===VNAME})[0]||vs[0]||null}catch(e){}
+}
+if(canSpeakRaw){pickVoice();try{synth.onvoiceschanged=function(){pickVoice();if(inVoice)voiceScreen()}}catch(e){}}
+function speakOn(){return canSpeakRaw&&VOICE}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function mkUtter(t,rate,v){v=v||voice;var u=new SpeechSynthesisUtterance(t);if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.rate=Math.max(0.5,Math.min(1.3,(rate||0.8)*RM));u.pitch=1;return u}
+var sayTok=0;
+function say(t,rate){
+  if(!speakOn())return Promise.resolve();
+  var tok=++sayTok;
+  return new Promise(function(res){
+    try{
+      synth.cancel();
+      setTimeout(function(){
+        if(tok!==sayTok){res();return}
+        try{synth.resume();var u=mkUtter(t,rate);u.onend=res;u.onerror=res;synth.speak(u)}catch(e){res()}
+      },70);
+    }catch(e){res()}
+  });
+}
+function stopSay(){sayTok++;try{if(canSpeakRaw)synth.cancel()}catch(e){}}
+/* read text aloud and light up each word chip as it is spoken */
+function readAlong(els,text,rate){
+  if(!speakOn())return Promise.resolve();
+  rate=rate||0.75;sayTok++;
+  return new Promise(function(res){
+    try{
+      synth.cancel();synth.resume();
+      var u=mkUtter(text,rate),starts=[],pos=0,gotB=false,timer=null;
+      text.split(' ').forEach(function(w){starts.push(pos);pos+=w.length+1});
+      function hl(i){els.forEach(function(e,j){e.classList.toggle('hl',j===i)})}
+      u.onboundary=function(ev){
+        if(ev.name&&ev.name!=='word')return;
+        gotB=true;var idx=0;for(var j=0;j<starts.length;j++){if(starts[j]<=ev.charIndex)idx=j}hl(idx);
+      };
+      function fin(){clearInterval(timer);hl(-1);res()}
+      u.onend=fin;u.onerror=fin;
+      synth.speak(u);
+      setTimeout(function(){
+        if(gotB)return;
+        var i=0;hl(0);
+        timer=setInterval(function(){i++;if(i>=els.length){clearInterval(timer);return}hl(i)},Math.round(520*0.75/rate));
+      },700);
+    }catch(e){res()}
+  });
+}
+var ac=null;
+function tone(seq,type){
+  try{var AC=window.AudioContext||window.webkitAudioContext;ac=ac||new AC();if(ac.state==='suspended')ac.resume();
+    var t=ac.currentTime;
+    seq.forEach(function(n){var o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=n[0];
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+n[1]);
+      o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+n[1]+0.03);t+=n[1]*0.8});
+  }catch(e){}
+}
+var GOOD=[[523,.1],[659,.1],[784,.1],[1047,.25]],BAD=[[247,.16],[196,.24]];
+var FANFARE=[[523,.12],[659,.12],[784,.12],[659,.12],[784,.12],[1047,.12],[1319,.4]];
+function burst(el){
+  if(reduced()||!el||!el.getBoundingClientRect||!document.body.animate)return;
+  try{
+    var r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,faces=['⭐','✨','🌟','🎉'];
+    for(var i=0;i<12;i++){(function(i){
+      var s=document.createElement('span');s.textContent=faces[i%4];
+      s.style.cssText='position:fixed;left:'+cx+'px;top:'+cy+'px;font-size:28px;pointer-events:none;z-index:9';
+      document.body.appendChild(s);
+      var a=Math.PI*2*i/12,d=90+Math.random()*70;
+      var an=s.animate([{transform:'translate(-50%,-50%) scale(.5)',opacity:1},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+Math.sin(a)*d+'px)) scale(1.3)',opacity:0}],{duration:900,easing:'ease-out'});
+      an.onfinish=function(){s.remove()};
+    })(i)}
+  }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function sample(a,n){return shuffle(a).slice(0,n)}
+function cl(c){return VOW.indexOf(c.toLowerCase())>=0?'lv':'lc'}
+function letters(s){return s.split('').map(function(c){return '<span class="'+cl(c)+'">'+c+'</span>'}).join('')}
+function logoTiles(s){return s.split('').map(function(c){return '<span class="lt '+cl(c)+'">'+c+'</span>'}).join('')}
+var SPK='<svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#14213d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#14213d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+var zooTimer=null,kh=null;
+function setKey(fn){if(kh)document.removeEventListener('keydown',kh);kh=fn;if(fn)document.addEventListener('keydown',fn)}
+var inVoice=false;
+function show(h){inVoice=false;setKey(null);var ov=document.querySelector('.evo');if(ov)ov.remove();if(zooTimer){clearInterval(zooTimer);zooTimer=null}app.innerHTML=h;app.scrollTop=0}
+function guideHtml(text){return '<div class="guide"><span class="zoe" id="zoe" aria-hidden="true">🧑‍🌾</span><div class="bubble" id="bub" aria-live="polite">'+text+'</div></div>'}
+function caption(t){var b=$('#bub');if(b)b.textContent=t}
+function hopZoe(){var z=$('#zoe');if(z){z.classList.remove('hop');void z.offsetWidth;z.classList.add('hop')}}
+function tell(t){caption(t);return say(t)}
+function praise(){return shuffle(['Yes!','Great reading!','You got it!','Awesome!','Super!','Nice one!'])[0]}
+function emo(w){var i=WORDINFO[w];return i&&i.e?i.e[1]:''}
+
+/* ---------- learning record: which words are easy, which are tricky ---------- */
+function rec(word,ok){
+  var p=P[0],w=p.words[word]||(p.words[word]={ok:0,miss:0,box:0});
+  if(ok){w.ok++;w.box=Math.min(3,w.box+1)}else{w.miss++;w.box=0}
+}
+function isTricky(w){var s=P[0].words[w];return !!s&&s.miss>0&&s.box<2}
+function isMastered(w){var s=P[0].words[w];return !!s&&s.box>=3}
+function trickyCount(){var n=0;for(var k in P[0].words)if(isTricky(k))n++;return n}
+/* up to 4 tricky words come back each round; the rest favour words not yet mastered */
+function pickWords(pool,n,key){
+  var tr=pool.filter(function(e){return isTricky(key(e))}),k=Math.min(4,tr.length),pk=sample(tr,k);
+  var rest=pool.filter(function(e){return pk.indexOf(e)<0}).map(function(e){return [e,(isMastered(key(e))?1:0)+Math.random()]}).sort(function(a,b){return a[1]-b[1]}).slice(0,n-k).map(function(x){return x[0]});
+  return {words:shuffle(pk.concat(rest)),review:pk};
+}
+
+/* ---------- building rounds ---------- */
+function onsetOf(w){return w[2]||w[0][0]}
+function simScore(a,b){var s=0;if(a[0]===b[0])s+=2;if(a.slice(-1)===b.slice(-1))s+=1;if(a.length===b.length)s+=1;return s}
+function wordChoices(w,pool,n){
+  var others=pool.filter(function(p){return p[0]!==w[0]}).map(function(p){return [p[0],simScore(w[0],p[0])*0.6+Math.random()*2]}).sort(function(a,b){return b[1]-a[1]}).slice(0,n).map(function(x){return x[0]});
+  return shuffle([w[0]].concat(others));
+}
+function onsetChoices(w,pool){
+  var on=onsetOf(w),seen={};seen[on]=1;
+  var cands=[];pool.forEach(function(p){var o=onsetOf(p);if(!seen[o]&&o.length===on.length){seen[o]=1;cands.push(o)}});
+  if(cands.length<2){pool.forEach(function(p){var o=onsetOf(p);if(!seen[o]){seen[o]=1;cands.push(o)}})}
+  return shuffle([on].concat(sample(cands,2)));
+}
+function scramble(word){var a=word.split(''),t=0;do{a=shuffle(a);t++}while(a.join('')===word&&t<10);return a}
+function qFor(e,tier,t){
+  var pool=TIERS[tier],q={t:t,w:e[0],em:e[1]};
+  if(t==='onset'){q.on=onsetOf(e);q.ans=q.on;q.ch=onsetChoices(e,pool)}
+  else if(t==='build'){q.tiles=scramble(e[0])}
+  else{q.ans=e[0];q.ch=wordChoices(e,pool,2)}
+  return q;
+}
+function sightQ(x,review){
+  return {t:speakOn()?'sight':'sightsee',w:x,ans:x,review:review,ch:shuffle([x].concat(sample(SIGHT.filter(function(s){return s!==x}),2)))};
+}
+function bossQ(targets,others){
+  return {t:'boss',targets:targets,idx:0,ch:shuffle(targets.concat(sample(others.filter(function(o){return targets.indexOf(o)<0}),3)))};
+}
+function makeRound(id){
+  var qs=[],i;
+  if(id===5){
+    var sp=pickWords(SIGHT,5,function(x){return x});
+    sp.words.forEach(function(x){qs.push(sightQ(x,sp.review.indexOf(x)>=0))});
+    var pool=[].concat(TIERS[1],TIERS[2],TIERS[3]).filter(function(x){return x[0]!=='ten'&&x[0]!=='hot'});
+    for(i=0;i<5;i++){
+      var ab=sample(pool,4),A=ab[0],B=ab[1],C=ab[2],D=ab[3],s=TPL[i%TPL.length](A[0],B[0]);
+      qs.push({t:'sentence',say:s,text:s,words:s.split(' '),ans:'ok',ch:shuffle([{id:'ok',a:A[1],b:B[1],n:A[0]+' and '+B[0]},{id:'x1',a:A[1],b:C[1],n:A[0]+' and '+C[0]},{id:'x2',a:D[1],b:B[1],n:D[0]+' and '+B[0]}])});
+    }
+    qs=shuffle(qs);
+    qs.push(bossQ(sp.words,SIGHT));
+    return qs;
+  }
+  var pool2=TIERS[id],pw=pickWords(pool2,10,function(e){return e[0]});
+  var lt=speakOn()?'listen':'find';
+  var types=shuffle(['onset','onset','onset','build','build','build','find','find',lt,lt]);
+  pw.words.forEach(function(e,k){var q=qFor(e,id,types[k]);q.review=pw.review.indexOf(e)>=0;qs.push(q)});
+  qs.push(bossQ(sample(pw.words,5).map(function(e){return e[0]}),pool2.map(function(e){return e[0]})));
+  return qs;
+}
+function makeCatch(){
+  var pool=[].concat(TIERS[1],TIERS[2],TIERS[3],TIERS[4],TIERS[6]);
+  return pickWords(pool,8,function(e){return e[0]}).words.map(function(e){return {t:'catch',w:e[0],em:e[1],ans:e[0],ch:wordChoices(e,pool,3)}});
+}
+function makeRhyme(){
+  var all=[];RHYMES.forEach(function(g,gi){g.forEach(function(w){all.push([w,gi])})});
+  return sample(all,8).map(function(b){
+    var g=RHYMES[b[1]],ans=sample(g.filter(function(w){return w!==b[0]}),1)[0];
+    var other=[];RHYMES.forEach(function(gg,gi){if(gi!==b[1])gg.forEach(function(w){other.push(w)})});
+    return {t:'rhyme',w:b[0],em:emo(b[0]),ans:ans,ch:shuffle([ans].concat(sample(other,2)))};
+  });
+}
+function makeStory(){
+  return sample(STORIES,5).map(function(s){return {t:'story',lines:s.lines,text:s.lines.join(' '),words:s.lines.join(' ').split(' '),q:s.q,ans:s.ans,ch:shuffle(s.ch),scene:s.scene}});
+}
+function makeReview(){
+  var p=P[0],seen=Object.keys(p.words).filter(function(w){return WORDINFO[w]});
+  var tr=seen.filter(isTricky).sort(function(a,b){return p.words[a].box-p.words[b].box+(Math.random()-.5)});
+  var chosen=tr.slice(0,7);
+  var more=shuffle(seen.filter(function(w){return chosen.indexOf(w)<0}));
+  while(chosen.length<10&&more.length)chosen.push(more.shift());
+  var fill=shuffle([].concat(TIERS[1],TIERS[2],TIERS[3]).map(function(e){return e[0]}).filter(function(w){return chosen.indexOf(w)<0}));
+  while(chosen.length<10)chosen.push(fill.shift());
+  var lt=speakOn()?'listen':'find',kinds=['onset','build','find',lt];
+  return shuffle(chosen).map(function(w,i){
+    var info=WORDINFO[w];
+    if(info.tier===5)return sightQ(w,true);
+    var q=qFor(info.e,info.tier,kinds[i%4]);q.review=isTricky(w);return q;
+  });
+}
+
+/* ---------- streak, stickers, time ---------- */
+function touchStreak(){
+  var p=P[0],t=today(),s=p.streak,bonus=0;
+  if(s.last===t)return 0;
+  s.count=(s.last===yday())?s.count+1:1;s.last=t;s.best=Math.max(s.best,s.count);
+  if(s.count===3)bonus=5;else if(s.count===5)bonus=10;else if(s.count>=7&&s.count%7===0)bonus=15;
+  p.stars+=bonus;
+  return bonus;
+}
+function checkStickers(){
+  var p=P[0],got=[];
+  STICKERS.forEach(function(s){if(!p.stickers[s.id]&&s.ok(p)){p.stickers[s.id]=today();if(s.hat&&p.hats.indexOf(s.hat)<0)p.hats.push(s.hat);got.push(s)}});
+  return got;
+}
+function addTime(){if(G&&G.t0){P[0].secs+=Math.min(1800,Math.round((Date.now()-G.t0)/1000));G.t0=0;save()}}
+
+/* ---------- screens ---------- */
+var G=null;
+function cycleAvatar(btn){var k=(AV.indexOf(P[0].av)+1)%AV.length;P[0].av=AV[k];btn.textContent=AV[k];save()}
+function logoHtml(){return '<h1 class="logo" aria-label="Word Zoo"><span class="grp">'+logoTiles('WORD')+'</span><span class="grp">'+logoTiles('ZOO')+'</span></h1>'}
+
+function welcome(){
+  stopSay();
+  show('<section class="home">'+logoHtml()+
+    '<form class="pcard" id="nameform"><div class="prompt">What is your name?</div>'+
+    '<button type="button" class="av" id="av" aria-label="Change animal">'+P[0].av+'</button>'+
+    '<label class="sr" for="nm0">Your name</label><input id="nm0" class="nm" placeholder="Type your name" maxlength="12" autocomplete="off" value="'+esc(P[0].name)+'">'+
+    '<p id="nmsg" class="keyhint" style="min-height:1.4em"></p>'+
+    '<button class="btn" type="submit">Let’s play</button></form>'+
+    '<p class="pill" style="font-size:15px;font-weight:400">Tap the animal to pick a different one.</p></section>');
+  $('#av').onclick=function(){cycleAvatar(this)};
+  var inp=$('#nm0');inp.focus();
+  $('#nameform').onsubmit=function(e){
+    e.preventDefault();
+    var v=inp.value.trim();
+    if(!v){$('#nmsg').textContent='Type your name to start.';inp.focus();return}
+    P[0].name=v;save();home();
+  };
+}
+
+function home(){
+  stopSay();
+  if(!P[0].name){welcome();return}
+  var p=P[0],st=streakNow();
+  show('<section class="home">'+logoHtml()+
+    '<p class="pill">Read words. Win stars. Fill your zoo.</p>'+
+    '<div class="pcard"><button class="av" id="av" aria-label="Change animal">'+p.av+'</button>'+
+    '<label for="nm0" class="keyhint">Your name</label>'+
+    '<input id="nm0" class="nm" value="'+esc(p.name)+'" maxlength="12" autocomplete="off">'+
+    '<div class="meta"><b>★ '+p.stars+'</b><span>'+zooCount(p)+' of '+ANIMALS.length+' animals</span>'+(st?'<span>🔥 '+st+' day'+(st===1?'':'s')+' in a row</span>':'')+'</div>'+
+    '<div class="row2"><button class="btn" id="play">Play</button><button class="btn sky" id="zoo">Zoo</button></div></div>'+
+    guideHtml('Hi '+esc(p.name)+'! I am Zoe. Ready to read with me?')+
+    '<div class="row2"><button class="btn sm white" id="voice" aria-pressed="'+(VOICE?'true':'false')+'">Voice: '+(VOICE?'on':'off')+'</button><button class="btn sm white" id="vset">Voice settings</button><button class="btn sm white" id="grown">For grown-ups</button></div>'+
+    '<p class="pill" style="font-size:15px;font-weight:400">Tap the animal or the name to change them any time.</p>'+
+  '</section>');
+  var inp=$('#nm0');
+  inp.oninput=function(){var v=inp.value.trim();if(v){P[0].name=v;save()}};
+  inp.onblur=function(){inp.value=P[0].name};
+  $('#av').onclick=function(){cycleAvatar(this)};
+  $('#play').onclick=function(){worlds()};
+  $('#zoo').onclick=zoo;
+  $('#grown').onclick=grownups;
+  $('#vset').onclick=voiceScreen;
+  $('#voice').onclick=function(){VOICE=!VOICE;try{localStorage.setItem('wordzoo-voice',VOICE?'on':'off')}catch(e){}home()};
+}
+
+function medals(pct){return pct>=90?'★★★':pct>=70?'★★☆':pct>=40?'★☆☆':'☆☆☆'}
+function card(m,info,glow){
+  return '<button class="wcard'+(glow?' glow':'')+'" data-w="'+m.id+'" style="--wc:'+m.col+'"><div class="band">'+m.em.join(' ')+'</div><div class="txt"><h3>'+m.name+'</h3><p>'+m.sub+'</p><div class="medals">'+info+'</div></div></button>';
+}
+function worlds(){
+  stopSay();
+  var p=P[0],tc=trickyCount();
+  show('<section class="worlds"><div class="top"><button class="btn sm" id="home">Back</button><div class="who">'+p.av+' '+esc(p.name)+'</div></div>'+
+    guideHtml('Where shall we go today, '+esc(p.name)+'?')+
+    '<h2 class="sec">Worlds</h2><div class="wgrid">'+WORLDS.map(function(w){return card(w,medals(bp(p,w.id)))}).join('')+'</div>'+
+    '<h2 class="sec">Games</h2><div class="wgrid">'+GAMES.map(function(g){
+      if(g.id==='review')return card({id:g.id,name:g.name,col:g.col,em:g.em,sub:tc?tc+' tricky word'+(tc===1?'':'s')+' to practice':'Play a few worlds first, then come back here'},'',tc>=5);
+      return card(g,medals(bp(p,g.id)));
+    }).join('')+'</div></section>');
+  $('#home').onclick=home;
+  app.querySelectorAll('[data-w]').forEach(function(b){var v=b.dataset.w;b.onclick=function(){start(/^\d+$/.test(v)?+v:v)}});
+  say('Where shall we go today, '+p.name+'?');
+}
+
+function start(id){
+  var qs=id==='catch'?makeCatch():id==='rhyme'?makeRhyme():id==='story'?makeStory():id==='review'?makeReview():makeRound(id);
+  var scored=qs.filter(function(q){return q.t!=='boss'}).length;
+  G={id:id,qs:qs,i:0,tries:0,lock:false,earned:0,base:0,max:scored*3,run:0,before:zooCount(P[0]),t0:Date.now()};
+  play();
+}
+
+function qText(q){
+  /* with the voice on, the target word is only spoken, so the child has to listen and decode instead of matching letters */
+  if(q.t==='onset')return speakOn()?'What sound does this word start with?':'What does “'+q.w+'” start with?';
+  if(q.t==='find')return speakOn()?'Find the word that matches this picture.':'Find the word “'+q.w+'”.';
+  if(q.t==='sightsee')return 'Find the word “'+q.w+'”.';
+  if(q.t==='listen')return 'Which word did you hear?';
+  if(q.t==='sight')return 'Tap the word you hear.';
+  if(q.t==='build')return speakOn()?'Spell the word for this picture.':'Spell “'+q.w+'”.';
+  if(q.t==='catch')return speakOn()?'Catch the word you hear!':'Catch the word “'+q.w+'”!';
+  if(q.t==='rhyme')return 'Which word rhymes with “'+q.w+'”?';
+  if(q.t==='story')return q.q;
+  if(q.t==='boss')return speakOn()?'Boss round! Tap the word you hear.':'Boss round! Tap the word “'+q.targets[q.idx]+'”.';
+  return 'Read the sentence. Then tap the picture.';
+}
+function qSpeech(q){
+  if(q.t==='onset')return 'What does '+q.w+' start with?';
+  if(q.t==='find'||q.t==='sightsee')return 'Find the word '+q.w+'.';
+  if(q.t==='listen')return 'Which word did you hear? '+q.w+'.';
+  if(q.t==='sight')return 'Tap the word you hear. '+q.w+'.';
+  if(q.t==='build')return 'Spell '+q.w+'.';
+  if(q.t==='catch')return 'Catch the word '+q.w+'!';
+  if(q.t==='rhyme')return 'Which word rhymes with '+q.w+'?';
+  if(q.t==='story')return 'Read the story. Then answer. '+q.q;
+  if(q.t==='boss')return 'Boss round! Tap the word '+q.targets[q.idx]+'.';
+  return 'Read the sentence. Then tap the picture.';
+}
+function speaker(attrs,label){return '<button class="speak" '+attrs+' aria-label="'+label+'">'+SPK+'</button>'}
+function qBody(q){
+  var h='';
+  if(q.t==='onset'){
+    h='<button class="pic" data-say="'+q.w+'" aria-label="Hear the word">'+q.em+'</button>'+
+      '<div class="wordline"><span class="gap">?</span>'+letters(q.w.slice(q.on.length))+'</div>'+
+      '<div class="choices">'+q.ch.map(function(c){return '<button class="tile lc" data-c="'+c+'">'+c+'</button>'}).join('')+'</div>';
+  }else if(q.t==='find'){
+    h='<button class="pic" data-say="'+q.w+'" aria-label="Hear the word">'+q.em+'</button>'+
+      '<div class="choices">'+q.ch.map(function(c){return '<button class="wbtn" data-c="'+c+'">'+c+'</button>'}).join('')+'</div>';
+  }else if(q.t==='listen'||q.t==='sight'){
+    h=speaker('data-say="'+q.w+'"','Hear the word again')+
+      '<div class="choices">'+q.ch.map(function(c){return '<button class="wbtn" data-c="'+c+'">'+c+'</button>'}).join('')+'</div>';
+  }else if(q.t==='sightsee'){
+    h='<div class="choices">'+q.ch.map(function(c){return '<button class="wbtn" data-c="'+c+'">'+c+'</button>'}).join('')+'</div>';
+  }else if(q.t==='build'){
+    h='<button class="pic" data-say="'+q.w+'" aria-label="Hear the word">'+q.em+'</button>'+
+      '<div class="slots">'+q.w.split('').map(function(){return '<div class="slot"></div>'}).join('')+'</div>'+
+      '<div class="choices">'+q.tiles.map(function(c,i){return '<button class="tile '+cl(c)+'" data-i="'+i+'" data-l="'+c+'">'+c+'</button>'}).join('')+'</div>';
+  }else if(q.t==='catch'){
+    h=(speakOn()?speaker('data-say="'+q.w+'"','Hear the word again'):'')+
+      '<div class="fall" id="fall">'+q.ch.map(function(c,k){
+        return '<button class="wbtn fallcard" data-c="'+c+'" style="left:'+(2+k*24.5)+'%;--dur:'+(11+Math.random()*3).toFixed(1)+'s;--dl:'+(k*1.1).toFixed(1)+'s">'+c+'</button>';
+      }).join('')+'</div>';
+  }else if(q.t==='rhyme'){
+    h='<button class="pic" data-say="'+q.w+'" aria-label="Hear the word">'+q.em+'<div style="font:700 36px var(--read)">'+q.w+'</div></button>'+
+      '<div class="choices">'+q.ch.map(function(c){return '<button class="wbtn rb" data-c="'+c+'"><span class="rbe">'+emo(c)+'</span><span>'+c+'</span></button>'}).join('')+'</div>';
+  }else if(q.t==='story'){
+    h='<div class="scene" id="scene" aria-hidden="true">'+q.scene.map(function(e){return '<span>'+e+'</span>'}).join('')+'</div>'+
+      '<div class="sent story">'+q.words.map(function(w){return '<button data-say="'+esc(w.replace(/[^A-Za-z]/g,''))+'">'+esc(w)+'</button>'}).join('')+'</div>'+
+      '<button class="btn sm sky replay" id="readstory">'+SPK.replace('width="52" height="52"','width="28" height="28"')+'Read to me</button>'+
+      '<div class="choices">'+q.ch.map(function(c){return '<button class="wbtn" data-c="'+c+'">'+c+'</button>'}).join('')+'</div>';
+  }else if(q.t==='boss'){
+    h='<div class="boss"><span class="bossem" id="bossem" aria-hidden="true">🐲</span><span class="hearts" id="hearts" role="img" aria-label="Boss health"></span></div>'+
+      (speakOn()?speaker('id="bossspeak"','Hear the word again'):'')+
+      '<div class="choices">'+q.ch.map(function(c){return '<button class="wbtn small" data-c="'+c+'">'+c+'</button>'}).join('')+'</div>';
+  }else if(q.t==='sentence'){
+    h='<div class="sent">'+q.words.map(function(w){return '<button data-say="'+esc(w.replace(/[^A-Za-z]/g,''))+'">'+esc(w)+'</button>'}).join('')+'</div>'+
+      speaker('id="readsent"','Hear the sentence')+
+      '<div class="choices">'+q.ch.map(function(c){return '<button class="pbtn" data-c="'+c.id+'" aria-label="'+esc(c.n)+'">'+c.a+' '+c.b+'</button>'}).join('')+'</div>';
+  }
+  return h;
+}
+
+function play(){
+  var q=G.qs[G.i],m=meta(G.id),p=P[0];
+  G.tries=0;G.lock=false;
+  var dots=G.qs.map(function(x,k){return '<i class="'+(x.t==='boss'?'bossdot ':'')+(k<G.i?'dn':k===G.i?'now':'')+'"></i>'}).join('');
+  show('<section class="play" style="--wc:'+m.col+'"><header class="bar"><button class="btn sm" id="quit">Back</button>'+
+    '<div class="dots" role="img" aria-label="Question '+(G.i+1)+' of '+G.qs.length+'">'+dots+'</div>'+
+    '<div class="badge"><span>'+p.av+'</span><b id="stars">★ '+p.stars+'</b></div></header>'+
+    '<main class="stage"><div class="qcard"><div class="prompt" id="prompt"></div><div id="rpw"></div>'+qBody(q)+
+    guideHtml(q.review?'This is a tricky word. Let’s try it again!':q.t==='boss'?'A boss! Tap every word to win.':'Take your time. You can do it!')+'</div></main></section>');
+  $('#quit').onclick=function(){addTime();stopSay();worlds()};
+  $('#prompt').textContent=qText(q);
+  if(speakOn()){
+    $('#rpw').innerHTML='<button class="btn sm sky replay" id="replay" aria-label="Hear the instructions again"><svg viewBox="0 0 24 24" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#14213d"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>Replay</button>';
+    $('#replay').onclick=function(){say(qSpeech(q))};
+  }
+  app.querySelectorAll('[data-say]').forEach(function(b){b.onclick=function(){say(b.dataset.say)}});
+  var sentEls=function(){return [].slice.call(app.querySelectorAll('.sent button'))};
+  if(q.t==='sentence'){$('#readsent').onclick=function(){readAlong(sentEls(),q.say,0.75)}}
+  if(q.t==='story'){$('#readstory').onclick=function(){readAlong(sentEls(),q.text,0.75)}}
+  if(q.t==='build')bindBuild(q);
+  else if(q.t==='boss')bindBoss(q);
+  else app.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){choose(q,b)}});
+  if(q.t==='catch')bindCatch(q);
+  setTimeout(function(){if(G.qs[G.i]===q)say(qSpeech(q))},350);
+}
+
+function award(n,bonus){
+  var p=P[0];p.stars+=n;G.earned+=n;if(!bonus){G.base+=n;if(n===3)p.perfect++}save();
+  var s=$('#stars');if(s)s.textContent='★ '+p.stars;
+  var f=document.createElement('div');f.className='plus';f.textContent='+'+n+' ★';document.body.appendChild(f);
+  setTimeout(function(){f.remove()},1300);
+}
+function recWord(q){return q.t==='rhyme'?q.ans:(q.t==='sentence'||q.t==='story'||q.t==='boss')?null:q.w}
+function lineFor(q){
+  if(q.t==='onset')return praise()+' '+q.w+' starts with '+q.on.split('').join(' ')+'.';
+  if(q.t==='sentence')return q.say;
+  if(q.t==='rhyme')return praise()+' '+q.w+' and '+q.ans+' rhyme!';
+  if(q.t==='story')return praise()+' '+q.ans+'.';
+  return praise()+' '+q.w;
+}
+function hintFor(q){
+  if(q.t==='onset')return 'Not quite. Say the word slowly. What sound do you hear first?';
+  if(q.t==='build')return 'Not that one. Think about the first sound.';
+  if(q.t==='rhyme')return 'Rhymes sound the same at the end. Try again!';
+  if(q.t==='story')return 'Look back at the story and try again.';
+  if(q.t==='sentence')return 'Read each word. Tap a word to hear it.';
+  return 'Not quite. Read each word slowly and try again!';
+}
+async function celebrate(q,line,el){
+  G.lock=true;
+  award(3-Math.min(G.tries,2));
+  var rw=recWord(q);if(rw&&G.tries===0)rec(rw,true);
+  G.run=G.tries===0?G.run+1:0;
+  var extra=G.run===3?' Three in a row!':G.run===5?' Five in a row! You are on fire!':G.run===8?' Eight in a row! Amazing!':'';
+  tone(GOOD);burst(el);hopZoe();
+  caption(line+extra);
+  if(q.t==='catch'){var f=$('#fall');if(f)f.classList.add('stop')}
+  await Promise.race([say(line+extra),wait(7000)]);
+  if(q.t==='story'){
+    var sc=$('#scene');if(sc)sc.classList.add('alive');
+    await Promise.race([readAlong([].slice.call(app.querySelectorAll('.sent button')),q.text,0.75),wait(20000)]);
+  }
+  await wait(speakOn()?500:1300);
+  G.i++;
+  if(G.i>=G.qs.length)results();else play();
+}
+function choose(q,b){
+  if(G.lock)return;
+  if(b.dataset.c===q.ans){b.classList.add('right');celebrate(q,lineFor(q),b);return}
+  G.tries++;tone(BAD,'sine');
+  var rw=recWord(q);if(rw&&G.tries===1)rec(rw,false);
+  G.run=0;
+  if(b.classList.contains('fallcard')){b.classList.add('out');b.disabled=true}
+  else{b.classList.add('shake');setTimeout(function(){b.classList.remove('shake');b.classList.add('out');b.disabled=true},380)}
+  if(G.tries>=2){var r=app.querySelector('[data-c="'+q.ans+'"]');if(r)r.classList.add('hint');tell('Here is a clue. Look at the glowing one.')}
+  else tell(hintFor(q));
+}
+function bindCatch(q){
+  var f=$('#fall');if(!f)return;
+  f.style.setProperty('--h',f.clientHeight+'px');
+  f.addEventListener('animationend',function(e){
+    if(G.lock||!e.target.dataset||e.target.dataset.c!==q.ans)return;
+    G.tries++;
+    f.querySelectorAll('.fallcard').forEach(function(c){c.style.animation='none';void c.offsetWidth;c.style.animation=''});
+    tell('Oops, it fell! Let’s try again.').then(function(){});
+    say(q.w);
+  });
+}
+function bindBuild(q){
+  var fill=0,slots=[].slice.call(app.querySelectorAll('.slot')),tiles=[].slice.call(app.querySelectorAll('.tile[data-i]'));
+  var box=app.querySelector('.slots');
+  function hint(){tiles.forEach(function(t){t.classList.remove('hint')});
+    if(G.tries>=2){var h=tiles.filter(function(t){return !t.disabled&&t.dataset.l===q.w[fill]})[0];if(h)h.classList.add('hint')}}
+  function wrong(el){
+    G.tries++;tone(BAD,'sine');G.run=0;
+    if(G.tries===1)rec(q.w,false);
+    el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    setTimeout(function(){el.classList.remove('shake')},400);hint();
+    tell(G.tries>=2?'Here is a clue. Look at the glowing letter.':hintFor(q));
+  }
+  function press(l,t){
+    if(G.lock)return;
+    if(l===q.w[fill]){
+      t=t||tiles.filter(function(x){return !x.disabled&&x.dataset.l===l})[0];
+      slots[fill].textContent=l;slots[fill].className='slot on '+cl(l);
+      if(t){t.disabled=true;t.classList.remove('hint');t.classList.add('out')}
+      fill++;tone([[500+fill*70,.1]]);
+      if(fill===q.w.length){setKey(null);celebrate(q,q.w+'. '+praise(),slots[slots.length-1])}else hint();
+    }else{
+      var tt=t||tiles.filter(function(x){return !x.disabled&&x.dataset.l===l})[0];
+      wrong(tt||box);
+    }
+  }
+  tiles.forEach(function(t){t.onclick=function(){press(t.dataset.l,t)}});
+  setKey(function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey||!/^[a-z]$/i.test(e.key))return;
+    e.preventDefault();press(e.key.toLowerCase());
+  });
+  box.insertAdjacentHTML('afterend','<p class="keyhint">Tap the letters, or type them on the keyboard.</p>');
+}
+function bindBoss(q){
+  var btns=[].slice.call(app.querySelectorAll('[data-c]')),wrongRun=0,boss=$('#bossem'),hearts=$('#hearts');
+  function target(){return q.targets[q.idx]}
+  function refresh(){
+    $('#prompt').textContent=qText(q);
+    var left=q.targets.length-q.idx;hearts.textContent=new Array(left+1).join('❤️');hearts.setAttribute('aria-label',left+' hearts left');
+  }
+  refresh();
+  var sp=$('#bossspeak');if(sp)sp.onclick=function(){say(target())};
+  btns.forEach(function(b){b.onclick=async function(){
+    if(G.lock)return;
+    if(b.dataset.c===target()){
+      b.classList.add('right');b.disabled=true;tone(GOOD);burst(b);
+      boss.classList.remove('shake');void boss.offsetWidth;boss.classList.add('shake');
+      q.idx++;wrongRun=0;
+      btns.forEach(function(x){x.classList.remove('hint')});
+      if(q.idx>=q.targets.length){
+        G.lock=true;hearts.textContent='';
+        award(5,true);P[0].boss++;save();
+        tone(GOOD);hopZoe();boss.textContent='💥';
+        var line='You beat the boss! Bonus stars!';caption(line);
+        await Promise.race([say(line),wait(5000)]);await wait(speakOn()?400:1500);
+        G.i++;results();
+      }else{
+        refresh();caption('Good! Next word.');
+        await Promise.race([say(speakOn()?'Good! Tap the word '+target()+'.':''),wait(4000)]);
+      }
+    }else{
+      wrongRun++;tone(BAD,'sine');b.classList.add('shake');setTimeout(function(){b.classList.remove('shake')},400);
+      if(wrongRun>=2){var t=btns.filter(function(x){return !x.disabled&&x.dataset.c===target()})[0];if(t)t.classList.add('hint');caption('Here is a clue. Look at the glowing word.')}
+      else{caption('Not that one. Try again, there is no rush!');say('Not that one. Tap the word '+target()+'.')}
+    }
+  }});
+}
+
+function results(){
+  if(G.done)return;G.done=true;
+  var p=P[0],m=meta(G.id);
+  addTime();
+  p.rounds++;p.played[G.id]=(p.played[G.id]||0)+1;
+  var pct=G.max?Math.round(100*G.base/G.max):0;
+  if(G.id!=='review')p.bestPct[G.id]=Math.max(p.bestPct[G.id]||0,pct);
+  var sb=touchStreak();
+  var hb=helperBonus();if(hb)p.stars+=hb;
+  var newS=checkStickers();
+  save();
+  var after=zooCount(p),reveal='',j;
+  for(j=G.before;j<after;j++)reveal+='<div class="friend"><span>'+FORMS[j][1][0]+'</span><div>'+esc(p.name)+' met a new friend: '+FORMS[j][1][1]+' the '+ANIMALS[j][1]+'!</div></div>';
+  newS.forEach(function(s){reveal+='<div class="friend"><span>'+s.e+'</span><div>New sticker: '+s.n+'!'+(s.hat?'<br><small>You won a '+s.hat+' hat for your animals.</small>':'')+'</div></div>'});
+  if(hb)reveal+='<div class="friend"><span>\uD83D\uDC3E</span><div>Your evolved animals helped! Bonus +'+hb+' \u2605</div></div>';
+  if(sb)reveal+='<div class="friend"><span>🔥</span><div>'+streakNow()+' days in a row! Bonus +'+sb+' ★</div></div>';
+  var conf='';for(var c=0;c<30;c++){conf+='<i style="left:'+Math.round(Math.random()*96)+'%;animation-delay:'+(Math.random()*1.8).toFixed(2)+'s">'+['⭐','🌟','✨','🎉'][c%4]+'</i>'}
+  var msg='Wonderful reading, '+p.name+'!';
+  show('<section class="results"><div class="confetti" aria-hidden="true">'+conf+'</div><div class="panel"><div class="dancer" aria-hidden="true">'+p.av+'</div><h2>'+esc(msg)+'</h2>'+
+    '<div class="bigstars" aria-hidden="true">'+medals(pct)+'</div>'+
+    '<div class="meta" style="font-size:26px"><b>+'+G.earned+' ★ this round</b><span>'+pct+'% on the first try</span></div>'+reveal+
+    guideHtml(after>G.before?'A new friend moved into your zoo!':'Every word you read makes you stronger.')+'</div>'+
+    '<div class="row2"><button class="btn" id="again">Play again</button><button class="btn sky" id="pick">Pick a world</button><button class="btn white" id="zoo">My zoo</button></div></section>');
+  tone(FANFARE);
+  setTimeout(function(){say(msg+(after>G.before?' You have a new animal friend!':''))},450);
+  var id=G.id;
+  $('#again').onclick=function(){start(id)};
+  $('#pick').onclick=worlds;
+  $('#zoo').onclick=zoo;
+}
+
+/* ---------- zoo ---------- */
+function evolveShow(i,lb,la){
+  var from=form(i,lb),to=form(i,la),T=typeOf(i);
+  var d=document.createElement('div');d.className='evo';d.style.setProperty('--tc',T[2]);d.setAttribute('role','dialog');d.setAttribute('aria-label','Evolution');
+  d.innerHTML='<div class="evo-in"><div class="evo-t" id="evot">What? '+from.n+' is evolving!</div><div class="evo-e flashing" id="evoe">'+from.e+'</div><div class="evo-n" id="evon"></div><button class="btn" id="evook" hidden>Awesome!</button></div>';
+  document.body.appendChild(d);
+  tone([[330,.2],[392,.2],[440,.2],[523,.3]]);say('What? '+from.n+' is evolving!');
+  setTimeout(function(){
+    if(!d.parentNode)return;
+    var e=d.querySelector('#evoe');e.textContent=to.e;e.className='evo-e reveal';
+    d.querySelector('#evot').textContent=from.n+' evolved into '+to.n+'!';
+    d.querySelector('#evon').textContent=T[0]+' '+T[1]+' type \u00B7 Stage '+la+' of 3';
+    tone(FANFARE);burst(e);say(from.n+' evolved into '+to.n+'!');
+    var ok=d.querySelector('#evook');ok.hidden=false;ok.focus();ok.onclick=function(){d.remove()};
+  },2600);
+}
+function dno(i){return 'No. '+('00'+(i+1)).slice(-3)}
+function dexHtml(){
+  var p=P[0],n=zooCount(p),forms=0,i,h;
+  for(i=0;i<n;i++)forms+=lvl(i);
+  var nextAt=(n+1)*10,more=nextAt-p.stars;
+  h='<div class="panel" id="dex"><h3>Zoodex</h3>'+
+    '<div class="meta" style="font-size:20px"><b>Animals '+n+' of '+ANIMALS.length+'</b><b>Forms '+forms+' of '+(ANIMALS.length*3)+'</b></div>'+
+    '<p class="dexhow"><b>New animals:</b> every 10 \u2605 you earn playing brings a new animal. <b>Evolving:</b> feed an animal. It becomes Stage 2 at '+LV[1]+' growth and Stage 3 at '+LV[2]+'. Tap a card to see its forms.</p>';
+  if(n<ANIMALS.length){
+    h+='<div class="prog" role="progressbar" aria-label="Progress to the next animal" aria-valuemin="0" aria-valuemax="10" aria-valuenow="'+(10-(p.stars%10||10))+'"><i style="width:'+(p.stars%10)*10+'%"></i></div>'+
+       '<div style="font-weight:700">Next animal at '+nextAt+' \u2605 \u00B7 '+more+' more to go</div>';
+  }else h+='<div style="font-weight:700">Every animal has moved in!</div>';
+  h+='<div class="ddet" id="dexdet" hidden></div><div class="dex">';
+  for(i=0;i<ANIMALS.length;i++){
+    var T=typeOf(i),open=i<n,l=open?lvl(i):0,f=open?formOf(i):null;
+    h+='<button class="dcard'+(open?'':' lock')+(i===n?' next':'')+'" data-dex="'+i+'" aria-label="'+dno(i)+' '+(open?f.n+', stage '+l+' of 3':'not discovered yet')+'">'+
+      '<span class="dno">'+dno(i)+'</span><span class="dem">'+(open?f.e:FORMS[i][1][0])+'</span><span class="dnm">'+(open?f.n:'???')+'</span>';
+    if(open){
+      h+='<span class="dty" style="--tc:'+T[2]+'">'+T[0]+' '+T[1]+'</span><span class="dst">'+[1,2,3].map(function(st){return '<i class="'+(st<=l?'':'sil')+'">'+form(i,st).e+'</i>'}).join('')+'</span>';
+    }else{
+      h+='<span class="dty">'+(i===n?'Next: ':'')+((i+1)*10)+' \u2605</span>';
+    }
+    h+='</button>';
+  }
+  return h+'</div></div>';
+}
+function dexDetail(i){
+  var p=P[0],n=zooCount(p);
+  if(i>=n){
+    var more=(i+1)*10-p.stars;
+    return '<div class="dbig sil">'+FORMS[i][1][0]+'</div><h3>'+dno(i)+' \u00B7 ???</h3><div>Not discovered yet. Earn '+more+' more \u2605 playing to meet this animal.</div>';
+  }
+  var l=lvl(i),f=formOf(i),T=typeOf(i),x=p.xp[i]||0;
+  var chain=[1,2,3].map(function(st){
+    var fm=form(i,st),seen=st<=l;
+    return '<div class="step'+(st===l?' cur':'')+'"><span class="se2'+(seen?'':' sil')+'">'+fm.e+'</span><b>'+(seen?fm.n:'???')+'</b><small>Stage '+st+'</small><small>'+(st===1?'Starting form':seen?'Evolved':LV[st-1]+' growth needed')+'</small></div>';
+  }).join('<span class="arrow" aria-hidden="true">\u2192</span>');
+  return '<div class="dbig">'+f.e+'</div><h3>'+dno(i)+' \u00B7 '+f.n+'</h3><div>'+T[0]+' '+T[1]+' type \u00B7 the '+ANIMALS[i][1]+' \u00B7 Stage '+l+' of 3</div>'+
+    '<div>\u201C'+ANIMALS[i][2]+'\u201D</div><div class="chain">'+chain+'</div>'+
+    '<div style="font-weight:700">Growth '+x+(l<3?' \u00B7 '+(LV[l]-x)+' more to evolve into '+form(i,l+1).n:' \u00B7 fully evolved!')+'</div>'+
+    '<button class="btn sm" data-visit="'+i+'">Visit in the zoo</button>';
+}
+function zoo(){
+  stopSay();
+  var p=P[0],n=zooCount(p),sel=-1;
+  var cols=Math.max(1,Math.ceil(n/3)),cells=[];
+  for(var cc=0;cc<cols;cc++)for(var rr=0;rr<3;rr++)cells.push([cc,rr]);
+  cells=shuffle(cells);
+  var homes=ANIMALS.slice(0,n).map(function(_,i){var c=cells[i];return {x:4+(c[0]+0.5)/cols*80,y:3+(c[1]+0.5)/3*44,dx:40/cols}});
+  var animals=ANIMALS.slice(0,n).map(function(a,i){
+    return '<button class="zan" data-i="'+i+'" data-n="'+a[1]+'" style="left:'+(homes[i].x+(Math.random()-.5)*4).toFixed(1)+'%;bottom:'+(homes[i].y+(Math.random()-.5)*4).toFixed(1)+'%" aria-label="'+a[1]+'"><span class="zhat"></span><span class="zem">'+a[0]+'</span><span class="ztoy"></span><span class="zlv"></span><span class="zlv2"></span></button>';
+  }).join('');
+  var need=10-(p.stars%10);
+  show('<section class="zoo"><div class="top" style="width:100%"><button class="btn sm" id="home">Home</button><div class="pill" id="balpill"></div></div>'+
+    guideHtml(n?'Tap an animal, then feed it. Each animal evolves twice! Your Zoodex is below.':'Earn 10 stars to meet your first animal.')+
+    '<div class="zscene" id="zscene">'+(n?animals:'<div class="zempty">Your zoo is waiting for its first animal.</div>')+'</div>'+
+    '<div class="panel"><h3 id="selname">Tap an animal to pick it</h3><div class="prog" id="xpbar" hidden><i id="xpfill" style="width:0"></i></div><div id="xpnote" style="font-weight:700"></div>'+
+    '<div class="shop" id="foods">'+FOODS.map(function(f,i){return '<button class="btn sm white" data-f="'+i+'" aria-label="'+f[1]+', '+f[2]+' stars">'+f[0]+' <span>★'+f[2]+'</span></button>'}).join('')+'</div>'+
+    '<div class="shop" id="hats">'+HATLIST.map(function(h){var own=p.hats.indexOf(h.h)>=0;return '<button class="hatbtn" data-h="'+h.h+'" '+(own?'':'disabled')+' title="'+(own?h.n:'Earn the '+h.n+' sticker to win this hat')+'" aria-label="Hat from '+h.n+(own?'':' (locked)')+'">'+h.h+'</button>'}).join('')+'</div></div>'+
+    dexHtml()+
+    '<div class="panel"><h3>Sticker book</h3><div class="pens">'+STICKERS.map(function(s){var got=!!p.stickers[s.id];return '<div class="stk'+(got?'':' lock')+'"><div class="se">'+s.e+'</div><b>'+(got?s.n:'?')+'</b><small>'+s.d+'</small>'+(s.hat?'<small>'+(got?'Hat '+s.hat+' won':'Wins a hat')+'</small>':'')+'</div>'}).join('')+'</div></div></section>');
+  $('#home').onclick=home;
+  var els=[].slice.call(app.querySelectorAll('.zan'));
+  function bal(){return p.stars-p.spent}
+  function updHat(i){var el=els[i],h=p.hatOn[i]||'',s=el.querySelector('.zhat');s.textContent=h;s.className='zhat'+(h==='🕶️'?' eyes':'')}
+  function updLv(i){
+    var el=els[i],l=lvl(i),f=formOf(i),T=typeOf(i);
+    el.classList.remove('lv2','lv3');if(l>1)el.classList.add('lv'+l);
+    el.style.setProperty('--s',LVS[l-1]);el.style.setProperty('--tc',T[2]);
+    el.querySelector('.zem').textContent=f.e;el.dataset.n=f.n;el.setAttribute('aria-label',f.n);
+    el.querySelector('.zlv').textContent=l>=2?T[0]:'';el.querySelector('.zlv2').textContent=l===3?T[0]:'';
+  }
+  function selInfo(){
+    if(sel<0)return;
+    var l=lvl(sel),x=p.xp[sel]||0,bar=$('#xpbar'),f=formOf(sel),T=typeOf(sel);
+    $('#selname').textContent=f.e+' '+f.n+' \u00B7 '+T[0]+' '+T[1]+' \u00B7 Stage '+l+' of 3';
+    $('#xpnote').textContent=l<3?(LV[l]-x)+' more to evolve into '+form(sel,l+1).n:'Fully evolved!';
+    bar.hidden=false;$('#xpfill').style.width=(l<3?Math.round(100*(x-LV[l-1])/(LV[l]-LV[l-1])):100)+'%';
+  }
+  function refresh(){
+    $('#balpill').textContent='★ '+bal()+' to spend';
+    app.querySelectorAll('[data-f]').forEach(function(b){b.disabled=FOODS[+b.dataset.f][2]>bal()});
+    app.querySelectorAll('.hatbtn').forEach(function(b){b.classList.toggle('on',sel>=0&&p.hatOn[sel]===b.dataset.h)});
+  }
+  els.forEach(function(el,i){updHat(i);updLv(i);el.onclick=function(){
+    els.forEach(function(x){x.classList.remove('sel')});el.classList.add('sel');sel=i;
+    selInfo();
+    var fn=formOf(i).n;hopZoe();caption(fn+' says: '+ANIMALS[i][2]);say(fn+'. '+ANIMALS[i][2]);refresh();
+  }});
+  app.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){
+    var f=FOODS[+b.dataset.f];
+    if(sel<0){tell('Tap an animal first!');return}
+    if(f[2]>bal())return;
+    p.spent+=f[2];var lb=lvl(sel);p.xp[sel]=(p.xp[sel]||0)+f[2];save();var la=lvl(sel);updLv(sel);selInfo();
+    var el=els[sel],fx=document.createElement('span');fx.className='fx';fx.textContent=f[0]+'❤️';el.appendChild(fx);setTimeout(function(){fx.remove()},1500);
+    if(f[4]){var t=el.querySelector('.ztoy');t.textContent=f[0];setTimeout(function(){t.textContent=''},5000)}
+    if(la>lb){evolveShow(sel,lb,la);refreshDex()}
+    else{tone(GOOD);burst(el);say(formOf(sel).n+' says '+f[3]);caption(formOf(sel).n+' says: '+f[3])}
+    refresh();
+  }});
+  app.querySelectorAll('.hatbtn').forEach(function(b){b.onclick=function(){
+    if(sel<0){tell('Tap an animal first!');return}
+    p.hatOn[sel]=(p.hatOn[sel]===b.dataset.h)?'':b.dataset.h;save();updHat(sel);refresh();tone([[660,.1],[880,.15]]);
+  }});
+  function bindDex(){
+    app.querySelectorAll('[data-dex]').forEach(function(b){b.onclick=function(){
+      var i=+b.dataset.dex,d=$('#dexdet');
+      d.innerHTML=dexDetail(i);d.hidden=false;
+      app.querySelectorAll('.dcard').forEach(function(x){x.classList.toggle('on',x===b)});
+      var v=d.querySelector('[data-visit]');
+      if(v)v.onclick=function(){els[i].click();$('#zscene').scrollIntoView({behavior:reduced()?'auto':'smooth',block:'center'})};
+      d.scrollIntoView({block:'nearest'});
+    }});
+  }
+  function refreshDex(){var d=$('#dex');if(d){d.outerHTML=dexHtml();bindDex()}}
+  bindDex();
+  refresh();
+  if(n&&!reduced()){
+    zooTimer=setInterval(function(){
+      els.forEach(function(el){
+        if(Math.random()<0.5){
+          var k=els.indexOf(el),h=homes[k],cur=parseFloat(el.style.left),x=Math.max(3,Math.min(88,h.x+(Math.random()-.5)*h.dx)),y=Math.max(3,Math.min(52,h.y+(Math.random()-.5)*8));
+          el.style.setProperty('--f',x<cur?-1:1);el.style.left=x.toFixed(1)+'%';el.style.bottom=y.toFixed(1)+'%';
+        }
+      });
+    },2600);
+  }
+}
+
+/* ---------- voice settings ---------- */
+var SAMPLE='Hi! I am Zoe. Let\u2019s read some words together!';
+function voiceScreen(){
+  stopSay();
+  var vs=voiceList(),cur=voice?voice.name:'';
+  var rows=vs.slice(0,14).map(function(v,k){
+    var good=/natural|premium|neural|enhanced|online/i.test(v.name);
+    return '<div class="vrow'+(v.name===cur?' on':'')+'"><div class="vname"><b>'+esc(v.name)+'</b><small>'+esc(v.lang)+(good?' \u00B7 higher quality':'')+(k===0?' \u00B7 best guess':'')+'</small></div>'+
+      '<button class="btn sm sky" data-hear="'+k+'">Hear</button><button class="btn sm'+(v.name===cur?'':' white')+'" data-use="'+k+'" aria-pressed="'+(v.name===cur)+'">'+(v.name===cur?'In use':'Use')+'</button></div>';
+  }).join('');
+  show('<section class="zoo"><div class="top" style="width:100%"><button class="btn sm" id="home">Back</button></div>'+
+    '<div class="panel"><h2>Voice settings</h2>'+
+    (canSpeakRaw?'<p style="margin:0;max-width:640px">Word Zoo uses the voices that come with your browser and device, so the choices depend on what you have. Names with <b>Natural</b>, <b>Neural</b>, <b>Premium</b> or <b>Enhanced</b> usually sound the most human. Many devices let you add better voices in their accessibility or speech settings, and they show up here after a refresh.</p>'+
+      '<label for="rate" style="font-weight:700">Speed: <span id="rateval">'+RM.toFixed(2)+'</span></label><input id="rate" type="range" min="0.6" max="1.2" step="0.05" value="'+RM+'" style="width:min(360px,100%)">'+
+      (rows?'<div class="vlist">'+rows+'</div>':'<p style="margin:0;font-weight:700">No English voices were offered yet. Wait a moment, or try Chrome, Edge or Safari.</p>')
+     :'<p style="margin:0">This browser cannot read aloud. Try Chrome, Edge or Safari.</p>')+
+    '</div></section>');
+  inVoice=true;
+  $('#home').onclick=home;
+  if(!canSpeakRaw)return;
+  function hear(v){try{synth.cancel();sayTok++;var u=mkUtter(SAMPLE,0.8,v);synth.speak(u)}catch(e){}}
+  var r=$('#rate');
+  r.oninput=function(){RM=parseFloat(r.value);$('#rateval').textContent=RM.toFixed(2);try{localStorage.setItem('wordzoo-rate',String(RM))}catch(e){}};
+  r.onchange=function(){hear(voice)};
+  app.querySelectorAll('[data-hear]').forEach(function(b){b.onclick=function(){hear(vs[+b.dataset.hear])}});
+  app.querySelectorAll('[data-use]').forEach(function(b){b.onclick=function(){
+    var v=vs[+b.dataset.use];VNAME=v.name;voice=v;try{localStorage.setItem('wordzoo-voicename',VNAME)}catch(e){}
+    hear(v);voiceScreen();
+  }});
+}
+
+/* ---------- for grown-ups ---------- */
+function grownups(){
+  stopSay();
+  var p=P[0],words=Object.keys(p.words).filter(function(w){return p.words[w].ok+p.words[w].miss>0});
+  var mast=words.filter(isMastered).sort(),hard=words.filter(isTricky).sort();
+  var mins=Math.round(p.secs/60),armed=false;
+  show('<section class="zoo"><div class="top" style="width:100%"><button class="btn sm" id="home">Home</button></div>'+
+    '<div class="panel"><h2>For grown-ups</h2><p style="margin:0">Progress for '+esc(p.name)+'. It is saved in this browser on this device.</p>'+
+    '<div class="stats"><div class="stat"><b>'+mins+'</b>minutes played</div><div class="stat"><b>'+p.rounds+'</b>rounds finished</div><div class="stat"><b>'+p.stars+'</b>stars earned</div><div class="stat"><b>'+mast.length+'</b>words mastered</div><div class="stat"><b>'+hard.length+'</b>tricky words</div><div class="stat"><b>'+streakNow()+'</b>day streak (best '+p.streak.best+')</div></div></div>'+
+    '<div class="panel"><h3>Words to practice</h3><div>'+(hard.length?hard.map(function(w){return '<span class="chip hard">'+w+'</span>'}).join(''):'None right now.')+'</div>'+
+    '<p style="margin:0;font-size:15px">A word is tricky after a miss and stays tricky until it is answered right on the first try twice in a row. Tricky words return in later rounds and in Tricky Word Review.</p></div>'+
+    '<div class="panel"><h3>Words mastered</h3><div>'+(mast.length?mast.map(function(w){return '<span class="chip">'+w+'</span>'}).join(''):'Words appear here after three first-try answers in a row.')+'</div></div>'+
+    '<div class="panel"><h3>Best scores</h3><div class="bars">'+WORLDS.concat(GAMES.filter(function(g){return g.id!=='review'})).map(function(w){var v=bp(p,w.id);return '<div><span style="background:none">'+w.name+'</span><span><i style="width:'+v+'%"></i></span><b>'+v+'%</b></div>'}).join('')+'</div></div>'+
+    '<div class="panel"><h3>Reset</h3><p style="margin:0">Erase this player’s name, stars, zoo and word history.</p><button class="btn red sm" id="reset">Reset all progress</button></div></section>');
+  $('#home').onclick=home;
+  $('#reset').onclick=function(){
+    if(!armed){armed=true;this.textContent='Tap again to erase everything';return}
+    P=[norm({})];save();welcome();
+  };
+}
+
+home();
+})();
+</script>
+</body>
+</html>
