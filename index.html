@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tilly Games - calm word games to play at your own pace</title>
-<meta name="description" content="Tilly Games makes calm games with no time limits and no lives. Play Letterlift, a word pyramid puzzle, free in your browser, or get it on your phone.">
+<title>Tilly Games - word games worth sharing</title>
+<meta name="description" content="Climb the Letterlift word pyramid, then share your time with friends and see if they can beat it. Free to play in your browser, no account needed.">
 <meta name="theme-color" content="#2F5D3C">
-<meta property="og:title" content="Tilly Games - calm word games">
-<meta property="og:description" content="Play Letterlift free: add one letter to each row and climb the word pyramid. No time limits, no lives.">
+<meta property="og:title" content="Tilly Games - word games worth sharing">
+<meta property="og:description" content="Play Letterlift free: climb the word pyramid, then share your time and see if a friend can beat it.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.tillygames.com/">
 <meta property="og:image" content="https://www.tillygames.com/img/og-letterlift.png">
@@ -82,7 +82,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(2.5rem,6.5vw,4.5re
 .promise span{color:var(--muted);font-size:1rem;line-height:1.4;display:block}
 
 /* sections */
-section{padding:84px 0 0}
+section{padding:84px 0 0;scroll-margin-top:68px}
 .kicker{font-weight:700;color:var(--amber);letter-spacing:.06em;text-transform:uppercase;font-size:.95rem;margin:0 0 8px}
 h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,4.6vw,3rem);line-height:1.08;margin:0 0 16px;letter-spacing:-.01em}
 h3{font-family:var(--display);font-weight:800;font-size:1.25rem;margin:0 0 6px}
@@ -127,6 +127,21 @@ h3{font-family:var(--display);font-weight:800;font-size:1.25rem;margin:0 0 6px}
 .more p{margin:0 0 18px;max-width:50ch}
 .ghost-tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .ghost-tiles span{width:58px;height:58px;border-radius:14px;border:3px dashed #B9B6AD;display:flex;align-items:center;justify-content:center;font:800 1.6rem var(--display);color:#B9B6AD}
+
+
+/* sharing */
+.sharegrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center}
+.checks{list-style:none;padding:0;margin:18px 0 26px}
+.checks li{position:relative;padding:5px 0 5px 30px}
+.checks li::before{content:"";position:absolute;left:0;top:.75em;width:14px;height:14px;border-radius:5px;background:var(--sage)}
+.bubbles{display:flex;flex-direction:column;gap:14px;background:var(--tray);border-radius:28px;padding:22px}
+.bubble{background:var(--white);border-radius:20px 20px 20px 6px;padding:14px 18px;box-shadow:0 6px 18px rgba(31,36,33,.08);max-width:92%}
+.bubble.reply{align-self:flex-end;background:var(--sage);color:#fff;border-radius:20px 20px 6px 20px}
+.bubble .who{display:block;font-weight:700;font-size:.85rem;letter-spacing:.05em;text-transform:uppercase;color:var(--amber);margin-bottom:4px}
+.bubble.reply .who{color:#F2C14E}
+.bubble pre{margin:0;font:400 .95rem/1.35 var(--body);white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:960px){.sharegrid{grid-template-columns:minmax(0,1fr);gap:28px}}
+@media (max-width:640px){.bubbles{padding:14px}.bubble{max-width:100%}}
 
 /* footer */
 footer{margin-top:84px;background:var(--ink);color:#D7DAD6}
@@ -183,12 +198,12 @@ small{display:block;color:#A9AFAA;font-size:.95rem}
 <div class="hero">
   <div class="wrap">
     <div>
-      <span class="eyebrow">Calm games, your pace</span>
-      <h1>Games that take their time.</h1>
-      <p class="lede">No time limits. No lives. Just thoughtful puzzles you can pick up, put down, and enjoy again tomorrow.</p>
+      <span class="eyebrow">Word puzzles for friendly rivals</span>
+      <h1>Solve it. Share your time.</h1>
+      <p class="lede">Climb the word pyramid, then send a friend your time and a link to the same puzzle. Can they beat it?</p>
       <div class="actions">
         <a class="btn btn-primary" href="/letterlift/">Play Letterlift free</a>
-        <a class="btn btn-ghost" href="#letterlift">See how it plays</a>
+        <a class="btn btn-ghost" href="#share">See how sharing works</a>
       </div>
     </div>
     <div class="pyramid" aria-hidden="true">
@@ -201,7 +216,7 @@ small{display:block;color:#A9AFAA;font-size:.95rem}
 
 <div class="wrap">
   <div class="promises">
-    <div class="promise"><b>No pressure</b><span>No time limits and no lives, ever.</span></div>
+    <div class="promise"><b>Share your time</b><span>One tap sends a link to the same puzzle.</span></div>
     <div class="promise"><b>Easy to read</b><span>Big tiles, clear type, high contrast.</span></div>
     <div class="promise"><b>Works offline</b><span>Play anywhere, no signal needed.</span></div>
     <div class="promise"><b>Free to play</b><span>Play in your browser, no account.</span></div>
@@ -213,7 +228,7 @@ small{display:block;color:#A9AFAA;font-size:.95rem}
     <div>
       <p class="kicker">Our first game</p>
       <h2 id="ll-title">Letterlift</h2>
-      <p><strong>A calm word puzzle for people who like to take their time.</strong></p>
+      <p><strong>A word pyramid you can race your friends on.</strong></p>
       <p>Every puzzle is a five-row pyramid. The first row has three letters. Each row after that gives you the letters from the row above plus one brand-new letter, marked with an orange dot. Rearrange them into a word, and keep climbing until you reach the seven-letter word at the top.</p>
       <div class="feature-cols">
         <div>
@@ -278,6 +293,43 @@ small{display:block;color:#A9AFAA;font-size:.95rem}
       <div class="step"><div class="num">1</div><h3>Add one letter</h3><p>Every row gives you the letters above plus one new letter, marked with an orange dot.</p></div>
       <div class="step"><div class="num">2</div><h3>Make a new word</h3><p>Tap the letters to build any word that uses all of them. No time limit, no lives.</p></div>
       <div class="step"><div class="num">3</div><h3>Reach seven letters</h3><p>The theme is a clue to the top word. Stuck? A free hint is always there.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="share" aria-labelledby="share-title">
+  <div class="wrap">
+    <div class="sharegrid">
+      <div>
+        <p class="kicker">Challenge a friend</p>
+        <h2 id="share-title">Post your time. Let them try to beat it.</h2>
+        <p>Finish a puzzle and tap <strong>Share result</strong>. Your message carries your time, your colored squares, and a link that opens the exact same puzzle, in any browser, on any phone.</p>
+        <ul class="checks">
+          <li>The clock only runs while you are actively playing, so pausing is never a penalty.</li>
+          <li>Every hint adds 15 seconds, so times stay fair.</li>
+          <li>Your best time for each puzzle is saved in the archive.</li>
+          <li>Colored squares show your result with no spoilers.</li>
+        </ul>
+        <a class="btn btn-sage" href="/letterlift/">Set a time to beat</a>
+      </div>
+      <div class="bubbles" aria-label="Example of a shared result">
+        <div class="bubble"><span class="who">You</span><pre>Letterlift #7: On the Open Road  &#9201; 1:48
+&#129001;&#129001;&#129001;
+&#129001;&#129001;&#129001;&#129001;
+&#129001;&#129001;&#129001;&#129001;&#129001;
+&#129001;&#129001;&#129001;&#129001;&#129001;&#129001;
+&#129001;&#129001;&#129001;&#129001;&#129001;&#129001;&#129001;
+Hints used: 0
+tillygames.com/letterlift/?p=7</pre></div>
+        <div class="bubble reply"><span class="who">Your friend</span><pre>Letterlift #7: On the Open Road  &#9201; 1:31
+&#129001;&#129001;&#129001;
+&#129001;&#129001;&#129001;&#129001;
+&#129001;&#129001;&#129001;&#129001;&#129001;
+&#129001;&#129001;&#129001;&#129001;&#129001;&#129001;
+&#129001;&#129001;&#129001;&#129001;&#129001;&#129001;&#129001;
+Hints used: 0
+tillygames.com/letterlift/?p=7</pre></div>
+      </div>
     </div>
   </div>
 </section>
