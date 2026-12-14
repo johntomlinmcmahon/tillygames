@@ -1,0 +1,44 @@
+{
+  "site": {
+    "name": "Tilly Games",
+    "url": "https://www.tillygames.com",
+    "tagline": "Calm games, made to be enjoyed.",
+    "email": "support@tillygames.com"
+  },
+  "games": [
+    {
+      "slug": "letterlift",
+      "title": "Letterlift",
+      "featured": true,
+      "tagline": "Climb a word pyramid, then challenge a friend to beat your time.",
+      "cardBlurb": "Add one letter to each row and climb from three letters to seven. No time limits, no lives.",
+      "genre": "Word puzzle",
+      "players": "1 player",
+      "playersNote": "Share your time to race friends",
+      "input": "Touch or mouse",
+      "platform": "Web browser (phone and desktop)",
+      "price": "Free",
+      "playUrl": "/letterlift/",
+      "privacyUrl": "/letterlift/privacy/",
+      "cover": "/img/og-letterlift.png",
+      "screenshots": [
+        { "src": "/img/1-play.webp", "alt": "Letterlift mid-game: the first two rows of the pyramid are solved, a clock shows the elapsed time, and the letters for the third row sit in a tray below, with the new letter marked by an orange dot.", "caption": "Build a word, row by row" },
+        { "src": "/img/2-solved.webp", "alt": "A solved pyramid showing the words SET, REST, STARE, ALTERS and STAPLER, with a Solved card, the player's time, and a share button.", "caption": "Beat your best time" },
+        { "src": "/img/3-tutorial.webp", "alt": "The short how-to-play guide explaining that you add one letter to each row.", "caption": "Learn in 30 seconds" },
+        { "src": "/img/4-archive.webp", "alt": "The puzzle archive: a grid of numbered puzzles with a solved count, day streak, and the best time shown on solved puzzles.", "caption": "Thousands of puzzles" }
+      ],
+      "description": [
+        "Every Letterlift puzzle is a five-row pyramid. The first row has three letters. Each row after that gives you the letters from the row above plus one brand-new letter, marked with an orange dot. Rearrange them into a word, and keep climbing until you reach the seven-letter word at the top.",
+        "Any real word that uses exactly the letters counts, and a short theme is a clue to the final word. Stuck? A free hint is always there. There is no time limit and there are no lives, but a clock runs for friendly races: finish a puzzle, tap Share result, and send a friend your time along with a link to the exact same puzzle.",
+        "Big tiles, clear type and high contrast keep it easy on the eyes. It works offline once loaded, and your progress stays in your browser."
+      ],
+      "features": [
+        "A fresh Daily Puzzle every day",
+        "Thousands of puzzles, each with a different seven-letter word",
+        "A free hint on every puzzle (each extra hint adds 15 seconds to your time)",
+        "Share your time and a link to the same puzzle, with no spoilers",
+        "Free to play, no ads, no account"
+      ]
+    }
+  ]
+}
