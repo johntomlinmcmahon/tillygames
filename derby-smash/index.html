@@ -219,7 +219,7 @@ const EXTRA=['🐸','🦄','🐙','🐼'];
 const ALLB=BADGES.map(b=>b[0]).concat(EXTRA);
 const COLORS=['#ff3b3b','#ff9f1c','#ffd93d','#2ecc71','#1fb6ff','#7b61ff','#ff5fb7','#f4f4f4'];
 const ARMOR=[0,.03,.08,.12,.17,.22];let SFREF=12,SFCAP=2.4; // tuned by 3000+ bot-vs-bot sim matches (all 12 vehicles within ~8-12% win rate)
-const KOPTS=50;
+const KOPTS=100,DMGPTS=1;
 const PLACE=[1000,800,650,500,400,320,250,200,150,100];
 /* place points stretch over any field size: 1st always 1000, last always 100 */
 function placePts(p,N){if(N<=1)return PLACE[0];const t=Math.min(9,Math.max(0,(p-1)/(N-1)*9)),i=Math.floor(t),f=t-i;return Math.round(PLACE[i]+((PLACE[Math.min(9,i+1)]-PLACE[i])*f));}
@@ -943,7 +943,7 @@ function spawnPos(i){const rr=R-4.5,a=i/spawnN*TAU+.3;return [Math.sin(a)*rr,Mat
 function makeCar(i,vi,col,badge,isHuman,ai){
  const def=VEHICLES[vi],b=buildCar(def,col,badge);
  const sp=spawnPos(i),x=sp[0],z=sp[1];
- const c={id:i,def,color:col,badge,human:isHuman,ai,x,z,y:0,vy:0,h:Math.atan2(-x,-z),s:0,kx:0,kz:0,hp:def.hp,max:def.hp,alive:true,ko:0,inv:0,boost:100,boosting:false,
+ const c={id:i,def,color:col,badge,human:isHuman,ai,x,z,y:0,vy:0,h:Math.atan2(-x,-z),s:0,kx:0,kz:0,hp:def.hp,max:def.hp,alive:true,ko:0,dmg:0,inv:0,boost:100,boosting:false,
   input:{thr:0,steer:0,boost:false,horn:false},shield:0,shieldHits:0,spike:0,trail:0,trailT:0,lightT:0,shockUses:0,shockT:0,spin:0,
   mass:1+0.15*(def.life+def.arm),rad:def.rad,stuckT:0,revT:0,revSteer:1,aiT:0,boostT:0,tgt:{x:0,z:0,car:null},lastAtk:null,lastAtkT:-99,place:0,smokeT:0,
   hum:ai===null,peer:null,net:null,netT:0,drone:null,flipT:0,flipA:0,tumble:0,tumRate:0,wreckAt:0,lights:b.lights,group:b.group,vis:b.vis,bodyMat:b.bodyMat,wheels:b.wheels,baseCol:new THREE.Color(col),hornT:0};
@@ -1040,6 +1040,7 @@ function applyDamage(c,dmg,src,lethal){
  if(!c.alive||dmg<=0)return;
  let nh=c.hp-dmg;
  if(nh<=0){if(lethal===false||c.hp>0.2*c.max)nh=1;}
+ if(src&&src!==c)src.dmg+=Math.max(0,c.hp-Math.max(0,nh));
  c.hp=nh;c.inv=0.75;if(src){c.lastAtk=src;c.lastAtkT=gt;}
  if(c.human)shake=Math.max(shake,Math.min(1,dmg/25));
  if(c.hp<=0)eliminate(c,src);
@@ -1078,7 +1079,7 @@ function crashDamage(a,b,nx,nz,rel,sa){
 function eliminate(c,src){
  c.alive=false;c.hp=0;c.place=aliveList().length+1;
  let k=src;if(!k&&gt-c.lastAtkT<6)k=c.lastAtk;
- if(k&&k!==c){k.ko++;if(k.human){banner('SMASH! +150');sfx.smash();}}
+ if(k&&k!==c){k.ko++;if(k.human){banner('SMASH! +'+KOPTS);sfx.smash();}}
  if(!k&&c.lastAtk&&gt-c.lastAtkT<6&&c.lastAtk!==c){}
  c.group.visible=false;c.shadow.visible=false;
  explode(c);
@@ -1298,10 +1299,10 @@ function trapsUpdate(dt){
 /* ---------- match flow ---------- */
 function buildResults(){
  const al=cars.filter(c=>c.alive);
- const rows=cars.map(c=>({c,pp:placePts(Math.max(1,c.place),cars.length),kp:c.ko*KOPTS}));
- rows.forEach(r=>r.tot=r.pp+r.kp);
- /* the final standing (last car running wins) decides the podium; points are shown alongside */
- rows.sort((a,b)=>Math.max(1,a.c.place)-Math.max(1,b.c.place)||b.tot-a.tot||b.c.ko-a.c.ko);
+ const rows=cars.map(c=>({c,pp:placePts(Math.max(1,c.place),cars.length),kp:c.ko*KOPTS,dp:Math.round(c.dmg*DMGPTS)}));
+ rows.forEach(r=>r.tot=r.pp+r.kp+r.dp);
+ /* final ranking = total points: damage dealt + KOs + finishing place */
+ rows.sort((a,b)=>b.tot-a.tot||Math.max(1,a.c.place)-Math.max(1,b.c.place)||b.c.ko-a.c.ko);
  let crown=null,mk=0;cars.forEach(c=>{if(c.ko>mk){mk=c.ko;crown=c;}});
  results={rows,crown};
  $('pu').hidden=true;$('drone').hidden=true;$('dtitle').hidden=true;
@@ -1318,10 +1319,10 @@ function showResults(){
  const r=results,t=r.rows;
  {const ix=t.findIndex(x=>x.c.human);sfx.result(ix===0?'win':ix>=0&&ix<3?'ok':'lose');}
  const pod=[1,0,2].map(i=>{const x=t[i];if(!x)return '';const b=x.c.human?'(you)':'';return `<div class="pc p${i+1}"><span class="crown">${x.c===r.crown?'👑':''}</span><span class="em">${x.c.badge}</span>${['🥇','🥈','🥉'][i]} ${x.tot}<span class="pn">${x.c.name} ${b}</span><small>${x.c.def.name}</small><small>💥 ${x.c.ko}</small></div>`;}).join('');
- const rowsH=t.map((x,i)=>`<tr class="${x.c.human?'me':''}"><td>${i+1}</td><td>${x.c.badge}${x.c===r.crown?'👑':''}</td><td>${x.c.name}${x.c.human?' (you)':''}</td><td>${x.c.def.name}</td><td>💥${x.c.ko}</td><td>${x.pp}</td><td>+${x.kp}</td><td><b>${x.tot}</b></td></tr>`).join('');
+ const rowsH=t.map((x,i)=>`<tr class="${x.c.human?'me':''}"><td>${i+1}</td><td>${x.c.badge}${x.c===r.crown?'👑':''}</td><td>${x.c.name}${x.c.human?' (you)':''}</td><td>${x.c.def.name}</td><td>💥${x.c.ko}</td><td>${x.dp}</td><td>${x.kp}</td><td>${x.pp}</td><td><b>${x.tot}</b></td></tr>`).join('');
  const foot=net.mode==='client'?'<p class="hint">⏳ Waiting for the host to go back to the garage…</p>':'<button id="back">🔧 Back to Garage</button>';
  $('res').innerHTML=`<div class="card"><h1>🏆 Podium</h1><div class="pod">${pod}</div>
- <div class="tw"><table><tr><th>#</th><th></th><th>Driver</th><th>Ride</th><th>KOs</th><th>Place pts</th><th>Smash pts</th><th>Total</th></tr>${rowsH}</table></div>${foot}</div>`;
+ <div class="tw"><table><tr><th>#</th><th></th><th>Driver</th><th>Ride</th><th>KOs</th><th>Damage pts</th><th>KO pts</th><th>Place pts</th><th>Total</th></tr>${rowsH}</table></div>${foot}</div>`;
  $('res').hidden=false;$('hud').hidden=true;
  if($('back'))$('back').onclick=toMenu;
 }
@@ -1620,9 +1621,9 @@ function netPublish(force){
  if(!force&&now-net.lastPub<(live?50:300))return;net.lastPub=now;
  const me=myPeerLabel();
  const p={hh:1,ph,ar:sel.arena,tp:sel.total,p:[sel.badge,sel.vehicle,sel.color,sel.name]};
- if(!live){p.ro=[me].concat(net.order.slice(0,9));p.m=null;p.s=null;p.pd=null;p.tr=null;p.dr=null;}
+ if(!live){p.ro=[me].concat(net.order.slice(0,9));p.m=null;p.dm=null;p.s=null;p.pd=null;p.tr=null;p.dr=null;}
  else{
-  p.ro=net.ro;p.m=net.cfg.map(e=>e.v.toString(36)+e.c.toString(36)+e.b.toString(36)+e.a).join('');p.ma=net.ma;p.nm=net.cfg.filter(e=>e.a===0).map(e=>e.n||'').join('|');
+  p.ro=net.ro;p.m=net.cfg.map(e=>e.v.toString(36)+e.c.toString(36)+e.b.toString(36)+e.a).join('');p.ma=net.ma;p.dm=cars.map(c=>Math.round(c.dmg)).join(',');p.nm=net.cfg.filter(e=>e.a===0).map(e=>e.n||'').join('|');
   p.s=cars.map(carRec);p.bl=A.balls.filter(b=>b.on).map(b=>[r1(b.x),r1(b.z),r1(b.vx),r1(b.vz),b.last]);p.mt=A.meteors.map(m=>[m.id,r1(m.x),r1(m.z),r2(m.t)]);p.pd=pads.map(a=>[a.active?1:0,ITEMKEYS.indexOf(a.item)]);
   p.tr=traps.map(t=>[t.id,t.kind==='slick'?0:t.kind==='bump'?1:2,r1(t.x),r1(t.z),r2(Math.max(0,t.fall))]);
   p.dr=cars.filter(c=>c.drone).map(c=>[c.id,r1(c.drone.x),r1(c.drone.z),r1(c.drone.cdTrap),r1(c.drone.cdOrb),c.drone.next==='slick'?0:1]);
@@ -1661,6 +1662,7 @@ function startClientMatch(d){
 function applySnapshot(d,now){
  timeLeft=d.tl;if(d.at!==undefined)animT+=(d.at-animT)*.5;
  net.ak=d.q;
+ if(d.dm){const dm=String(d.dm).split(',');cars.forEach((c,i)=>{c.dmg=+dm[i]||0;});}
  const rt=(d.rt||[]).find(r=>r[0]===net.me);if(rt)net.rtt=rt[1];
  d.s.forEach((a,i)=>{
   const c=cars[i];if(!c)return;for(let k=a.length;k<19;k++)a[k]=0;
@@ -1677,7 +1679,7 @@ function applySnapshot(d,now){
    const lost=prev.hp-c.hp;
    if(lost>.5){sparks(c,Math.min(12,3+lost/3));if(c.human){shake=Math.max(shake,Math.min(1,lost/25));sfx.crash(Math.min(1,lost/25));}else if(lost>10&&Math.random()<.5)sfx.crash(.3,c.x,c.z);}
    if(c.human){
-    if(c.ko>prev.ko){banner('SMASH! +150');sfx.smash();}
+    if(c.ko>prev.ko){banner('SMASH! +'+KOPTS);sfx.smash();}
     const pu=k=>{banner(ITEMS[k].e+' '+ITEMS[k].n+'!');sfx.power(k);};
     if(c.trail>0&&prev.trail<=0)pu('oil');else if(c.shield>0&&prev.shield<=0)pu('shield');else if(c.spike>0&&prev.spike<=0)pu('spike');
     else if(c.shockUses>prev.su)pu('shock');else if(c.lightT>0&&prev.lightT<=0)pu('bolt');else if(c.hp-prev.hp>=.25*c.max)pu('wrench');
