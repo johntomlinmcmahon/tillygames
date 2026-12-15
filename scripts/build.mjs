@@ -58,7 +58,7 @@ ${extraLinks}      <a href="mailto:${site.email}">${site.email}</a>
 </footer>
 `;
 
-const meta = g => [g.genre, g.players].filter(Boolean).join(' · ');
+const meta = g => [g.genre, g.players, g.version && `v${g.version}`].filter(Boolean).join(' · ');
 const privacyLinks = games.filter(g => g.privacyUrl).map(g => `      <a href="${g.privacyUrl}">${esc(g.title)} privacy policy</a>\n`).join('');
 
 // ---------- home ----------
@@ -118,6 +118,7 @@ for (const g of games) {
     ['Input', g.input],
     ['Platform', g.platform],
     g.price && ['Price', g.price],
+    g.version && ['Version', g.version],
   ].filter(Boolean);
   const others = games.filter(o => o.slug !== g.slug);
   const jsonld = {
