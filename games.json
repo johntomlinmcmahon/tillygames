@@ -114,7 +114,8 @@
         "Three lakes to drain, each with its own look",
         "Autosaves, so you can continue where you left off",
         "Free to play, no ads, no account"
-      ]
+      ],
+      "version": "1.4"
     },
     {
       "slug": "word-zoo",
