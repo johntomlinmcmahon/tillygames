@@ -205,6 +205,21 @@ button:focus-visible,input:focus-visible{outline:5px solid #7a3cff;outline-offse
 .zscene{position:relative;width:100%;height:clamp(300px,46vh,410px);border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);overflow:hidden;background:linear-gradient(#bfe9ff 0 34%,#7ad9a2 34% 100%)}
 .zscene::before{content:'';position:absolute;left:0;right:0;top:calc(34% - 28px);height:28px;background:repeating-linear-gradient(90deg,#b0733a 0 8px,transparent 8px 28px);border-bottom:6px solid #b0733a}
 .zempty{position:absolute;inset:0;display:grid;place-items:center;padding:20px;font:26px var(--display)}
+.zstage{height:clamp(230px,36vh,310px);display:grid;place-items:center}
+.zbig{position:relative;font-size:calc(clamp(64px,12vw,92px)*var(--s,1));line-height:1;margin-top:2vh;transition:font-size .5s}
+.zbig.pop{animation:revealpop .5s ease-out}
+.zbig.lv2{filter:drop-shadow(0 0 12px var(--tc,#ffc933))}
+.zbig.lv3{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 22px var(--tc,#ff9f1c))}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;width:100%}
+.rt{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;background:#fff;border:4px solid var(--ink);border-radius:18px;padding:8px 4px 6px;box-shadow:0 5px 0 var(--ink);cursor:pointer;font-family:inherit;color:var(--ink);transition:transform .08s}
+.rt:active{transform:translateY(3px)}
+.rtem{font-size:44px;line-height:1.1}
+.rtnm{font:700 14px var(--read);line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.rtdots{font-size:12px;letter-spacing:1px;color:var(--gold)}
+.rthat{position:absolute;top:-.2em;left:50%;transform:translateX(-50%);font-size:22px;pointer-events:none}
+.rt.lv2{background:linear-gradient(#fff,color-mix(in srgb,var(--tc) 22%,#fff))}
+.rt.lv3{background:linear-gradient(#fff,color-mix(in srgb,var(--tc) 40%,#fff))}
+.rt.sel{outline:4px solid #7a3cff;outline-offset:2px;background:#f1e8ff}
 .zan{position:absolute;background:none;border:none;padding:0;font-size:calc(clamp(46px,9vw,70px)*var(--s,1));line-height:1;cursor:pointer;transition:left 3s ease-in-out,bottom 3s ease-in-out,font-size .6s}
 .zan.lv2{filter:drop-shadow(0 0 10px var(--tc,#ffc933))}
 .zan.lv3{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 18px var(--tc,#ff9f1c))}
@@ -383,7 +398,9 @@ var P=load()||[norm({})];
 function save(){try{localStorage.setItem('wordzoo-v2',JSON.stringify(P))}catch(e){}}
 var VOICE=true;
 try{VOICE=localStorage.getItem('wordzoo-voice')!=='off'}catch(e){}
-function zooCount(p){return Math.min(ANIMALS.length,Math.floor(p.stars/10))}
+/* animal number k (0 is the first) moves in at this many stars: 15, 32, 51, 72, 95 ... 680 */
+function unlockAt(k){return 15*(k+1)+k*(k+1)}
+function zooCount(p){var n=0;while(n<ANIMALS.length&&p.stars>=unlockAt(n))n++;return n}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pad(n){return n<10?'0'+n:''+n}
 function dstr(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
@@ -989,12 +1006,12 @@ function dno(i){return 'No. '+('00'+(i+1)).slice(-3)}
 function dexHtml(){
   var p=P[0],n=zooCount(p),forms=0,i,h;
   for(i=0;i<n;i++)forms+=lvl(i);
-  var nextAt=(n+1)*10,more=nextAt-p.stars;
+  var nextAt=n<ANIMALS.length?unlockAt(n):0,prevAt=n?unlockAt(n-1):0,more=nextAt-p.stars;
   h='<div class="panel" id="dex"><h3>Zoodex</h3>'+
     '<div class="meta" style="font-size:20px"><b>Animals '+n+' of '+ANIMALS.length+'</b><b>Forms '+forms+' of '+(ANIMALS.length*3)+'</b></div>'+
-    '<p class="dexhow"><b>New animals:</b> every 10 \u2605 you earn playing brings a new animal. <b>Evolving:</b> feed an animal. It becomes Stage 2 at '+LV[1]+' growth and Stage 3 at '+LV[2]+'. Tap a card to see its forms.</p>';
+    '<p class="dexhow"><b>New animals:</b> stars you earn playing bring new animals. Each new animal costs a few more stars than the one before. <b>Evolving:</b> feed an animal. It becomes Stage 2 at '+LV[1]+' growth and Stage 3 at '+LV[2]+'. Tap a card to see its forms.</p>';
   if(n<ANIMALS.length){
-    h+='<div class="prog" role="progressbar" aria-label="Progress to the next animal" aria-valuemin="0" aria-valuemax="10" aria-valuenow="'+(10-(p.stars%10||10))+'"><i style="width:'+(p.stars%10)*10+'%"></i></div>'+
+    h+='<div class="prog" role="progressbar" aria-label="Progress to the next animal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(100*(p.stars-prevAt)/(nextAt-prevAt))+'"><i style="width:'+Math.round(100*(p.stars-prevAt)/(nextAt-prevAt))+'%"></i></div>'+
        '<div style="font-weight:700">Next animal at '+nextAt+' \u2605 \u00B7 '+more+' more to go</div>';
   }else h+='<div style="font-weight:700">Every animal has moved in!</div>';
   h+='<div class="ddet" id="dexdet" hidden></div><div class="dex">';
@@ -1005,7 +1022,7 @@ function dexHtml(){
     if(open){
       h+='<span class="dty" style="--tc:'+T[2]+'">'+T[0]+' '+T[1]+'</span><span class="dst">'+[1,2,3].map(function(st){return '<i class="'+(st<=l?'':'sil')+'">'+form(i,st).e+'</i>'}).join('')+'</span>';
     }else{
-      h+='<span class="dty">'+(i===n?'Next: ':'')+((i+1)*10)+' \u2605</span>';
+      h+='<span class="dty">'+(i===n?'Next: ':'')+unlockAt(i)+' \u2605</span>';
     }
     h+='</button>';
   }
@@ -1014,7 +1031,7 @@ function dexHtml(){
 function dexDetail(i){
   var p=P[0],n=zooCount(p);
   if(i>=n){
-    var more=(i+1)*10-p.stars;
+    var more=unlockAt(i)-p.stars;
     return '<div class="dbig sil">'+FORMS[i][1][0]+'</div><h3>'+dno(i)+' \u00B7 ???</h3><div>Not discovered yet. Earn '+more+' more \u2605 playing to meet this animal.</div>';
   }
   var l=lvl(i),f=formOf(i),T=typeOf(i),x=p.xp[i]||0;
@@ -1030,32 +1047,36 @@ function dexDetail(i){
 function zoo(){
   stopSay();
   var p=P[0],n=zooCount(p),sel=-1;
-  var cols=Math.max(1,Math.ceil(n/3)),cells=[];
-  for(var cc=0;cc<cols;cc++)for(var rr=0;rr<3;rr++)cells.push([cc,rr]);
-  cells=shuffle(cells);
-  var homes=ANIMALS.slice(0,n).map(function(_,i){var c=cells[i];return {x:4+(c[0]+0.5)/cols*80,y:3+(c[1]+0.5)/3*44,dx:40/cols}});
-  var animals=ANIMALS.slice(0,n).map(function(a,i){
-    return '<button class="zan" data-i="'+i+'" data-n="'+a[1]+'" style="left:'+(homes[i].x+(Math.random()-.5)*4).toFixed(1)+'%;bottom:'+(homes[i].y+(Math.random()-.5)*4).toFixed(1)+'%" aria-label="'+a[1]+'"><span class="zhat"></span><span class="zem">'+a[0]+'</span><span class="ztoy"></span><span class="zlv"></span><span class="zlv2"></span></button>';
+  var tiles=ANIMALS.slice(0,n).map(function(a,i){
+    return '<button class="rt" data-i="'+i+'" aria-label="'+a[1]+'"><span class="rthat"></span><span class="rtem">'+a[0]+'</span><b class="rtnm"></b><span class="rtdots"></span></button>'
   }).join('');
-  var need=10-(p.stars%10);
   show('<section class="zoo"><div class="top" style="width:100%"><button class="btn sm" id="home">Home</button><div class="pill" id="balpill"></div></div>'+
-    guideHtml(n?'Tap an animal, then feed it. Each animal evolves twice! Your Zoodex is below.':'Earn 10 stars to meet your first animal.')+
-    '<div class="zscene" id="zscene">'+(n?animals:'<div class="zempty">Your zoo is waiting for its first animal.</div>')+'</div>'+
+    guideHtml(n?'Tap an animal to pick it, then feed it. Each animal evolves twice! Your Zoodex is below.':'Earn 10 stars to meet your first animal.')+
+    '<div class="zscene zstage" id="zscene">'+(n?'<div class="zbig" id="zbig"><span class="zhat"></span><span class="zem"></span><span class="ztoy"></span><span class="zlv"></span><span class="zlv2"></span></div>':'<div class="zempty">Your zoo is waiting for its first animal.</div>')+'</div>'+
+    (n?'<div class="panel roster"><h3>Your animals \u00B7 '+n+' of '+ANIMALS.length+'</h3><div class="rgrid" id="rgrid">'+tiles+'</div></div>':'')+
     '<div class="panel"><h3 id="selname">Tap an animal to pick it</h3><div class="prog" id="xpbar" hidden><i id="xpfill" style="width:0"></i></div><div id="xpnote" style="font-weight:700"></div>'+
     '<div class="shop" id="foods">'+FOODS.map(function(f,i){return '<button class="btn sm white" data-f="'+i+'" aria-label="'+f[1]+', '+f[2]+' stars">'+f[0]+' <span>★'+f[2]+'</span></button>'}).join('')+'</div>'+
     '<div class="shop" id="hats">'+HATLIST.map(function(h){var own=p.hats.indexOf(h.h)>=0;return '<button class="hatbtn" data-h="'+h.h+'" '+(own?'':'disabled')+' title="'+(own?h.n:'Earn the '+h.n+' sticker to win this hat')+'" aria-label="Hat from '+h.n+(own?'':' (locked)')+'">'+h.h+'</button>'}).join('')+'</div></div>'+
     dexHtml()+
     '<div class="panel"><h3>Sticker book</h3><div class="pens">'+STICKERS.map(function(s){var got=!!p.stickers[s.id];return '<div class="stk'+(got?'':' lock')+'"><div class="se">'+s.e+'</div><b>'+(got?s.n:'?')+'</b><small>'+s.d+'</small>'+(s.hat?'<small>'+(got?'Hat '+s.hat+' won':'Wins a hat')+'</small>':'')+'</div>'}).join('')+'</div></div></section>');
   $('#home').onclick=home;
-  var els=[].slice.call(app.querySelectorAll('.zan'));
+  var els=[].slice.call(app.querySelectorAll('.rt')),big=$('#zbig');
   function bal(){return p.stars-p.spent}
-  function updHat(i){var el=els[i],h=p.hatOn[i]||'',s=el.querySelector('.zhat');s.textContent=h;s.className='zhat'+(h==='🕶️'?' eyes':'')}
+  function updHat(i){
+    var h=p.hatOn[i]||'',cls='zhat'+(h==='\uD83D\uDD76\uFE0F'?' eyes':''),t=els[i].querySelector('.rthat');
+    t.textContent=h;
+    if(i===sel&&big){var s2=big.querySelector('.zhat');s2.textContent=h;s2.className=cls}
+  }
   function updLv(i){
     var el=els[i],l=lvl(i),f=formOf(i),T=typeOf(i);
-    el.classList.remove('lv2','lv3');if(l>1)el.classList.add('lv'+l);
-    el.style.setProperty('--s',LVS[l-1]);el.style.setProperty('--tc',T[2]);
-    el.querySelector('.zem').textContent=f.e;el.dataset.n=f.n;el.setAttribute('aria-label',f.n);
-    el.querySelector('.zlv').textContent=l>=2?T[0]:'';el.querySelector('.zlv2').textContent=l===3?T[0]:'';
+    el.querySelector('.rtem').textContent=f.e;el.querySelector('.rtnm').textContent=f.n;
+    el.querySelector('.rtdots').textContent=[1,2,3].map(function(k){return k<=l?'\u25CF':'\u25CB'}).join(' ');
+    el.style.setProperty('--tc',T[2]);el.classList.toggle('lv3',l===3);el.classList.toggle('lv2',l===2);el.setAttribute('aria-label',f.n+', stage '+l+' of 3');
+    if(i===sel&&big){
+      big.className='zbig'+(l>1?' lv'+l:'');big.style.setProperty('--s',LVS[l-1]);big.style.setProperty('--tc',T[2]);
+      big.querySelector('.zem').textContent=f.e;
+      big.querySelector('.zlv').textContent=l>=2?T[0]:'';big.querySelector('.zlv2').textContent=l===3?T[0]:'';
+    }
   }
   function selInfo(){
     if(sel<0)return;
@@ -1069,17 +1090,22 @@ function zoo(){
     app.querySelectorAll('[data-f]').forEach(function(b){b.disabled=FOODS[+b.dataset.f][2]>bal()});
     app.querySelectorAll('.hatbtn').forEach(function(b){b.classList.toggle('on',sel>=0&&p.hatOn[sel]===b.dataset.h)});
   }
-  els.forEach(function(el,i){updHat(i);updLv(i);el.onclick=function(){
-    els.forEach(function(x){x.classList.remove('sel')});el.classList.add('sel');sel=i;
-    selInfo();
-    var fn=formOf(i).n;hopZoe();caption(fn+' says: '+ANIMALS[i][2]);say(fn+'. '+ANIMALS[i][2]);refresh();
-  }});
+  function pick(i,quiet){
+    els.forEach(function(x){x.classList.remove('sel')});els[i].classList.add('sel');sel=i;
+    updLv(i);updHat(i);selInfo();
+    if(big){big.classList.remove('pop');void big.offsetWidth;big.classList.add('pop')}
+    var fn=formOf(i).n;
+    if(!quiet){hopZoe();caption(fn+' says: '+ANIMALS[i][2]);say(fn+'. '+ANIMALS[i][2])}
+    refresh();
+  }
+  els.forEach(function(el,i){updHat(i);updLv(i);el.onclick=function(){pick(i)}});
+  if(n)pick(0,true);
   app.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){
     var f=FOODS[+b.dataset.f];
     if(sel<0){tell('Tap an animal first!');return}
     if(f[2]>bal())return;
     p.spent+=f[2];var lb=lvl(sel);p.xp[sel]=(p.xp[sel]||0)+f[2];save();var la=lvl(sel);updLv(sel);selInfo();
-    var el=els[sel],fx=document.createElement('span');fx.className='fx';fx.textContent=f[0]+'❤️';el.appendChild(fx);setTimeout(function(){fx.remove()},1500);
+    var el=big,fx=document.createElement('span');fx.className='fx';fx.textContent=f[0]+'❤️';el.appendChild(fx);setTimeout(function(){fx.remove()},1500);
     if(f[4]){var t=el.querySelector('.ztoy');t.textContent=f[0];setTimeout(function(){t.textContent=''},5000)}
     if(la>lb){evolveShow(sel,lb,la);refreshDex()}
     else{tone(GOOD);burst(el);say(formOf(sel).n+' says '+f[3]);caption(formOf(sel).n+' says: '+f[3])}
@@ -1102,16 +1128,6 @@ function zoo(){
   function refreshDex(){var d=$('#dex');if(d){d.outerHTML=dexHtml();bindDex()}}
   bindDex();
   refresh();
-  if(n&&!reduced()){
-    zooTimer=setInterval(function(){
-      els.forEach(function(el){
-        if(Math.random()<0.5){
-          var k=els.indexOf(el),h=homes[k],cur=parseFloat(el.style.left),x=Math.max(3,Math.min(88,h.x+(Math.random()-.5)*h.dx)),y=Math.max(3,Math.min(52,h.y+(Math.random()-.5)*8));
-          el.style.setProperty('--f',x<cur?-1:1);el.style.left=x.toFixed(1)+'%';el.style.bottom=y.toFixed(1)+'%';
-        }
-      });
-    },2600);
-  }
 }
 
 /* ---------- voice settings ---------- */
