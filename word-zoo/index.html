@@ -21,8 +21,6 @@ html,body{height:100%;margin:0}
 body{background:repeating-linear-gradient(90deg,#35b476 0 90px,#2fa86b 90px 180px);color:var(--ink);font-family:var(--read);-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script data-goatcounter="https://tillygames.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <style>
@@ -88,6 +86,7 @@ button:focus-visible,input:focus-visible{outline:5px solid #7a3cff;outline-offse
 .worlds{margin:auto;width:min(1000px,100%);padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .who{background:#fff;border:4px solid var(--ink);border-radius:999px;padding:6px 20px;font:28px var(--display);display:flex;gap:10px;align-items:center}
+.sec .lvl{color:var(--sun);letter-spacing:2px;margin-left:6px}
 .wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
 .wcard{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:left;background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 7px 0 var(--ink);padding:0;overflow:hidden;cursor:pointer;transition:transform .08s,box-shadow .08s}
 .wcard:active{transform:translateY(4px);box-shadow:0 3px 0 var(--ink)}
@@ -271,7 +270,7 @@ var $=function(s){return document.querySelector(s)};
 var app=$('#app');
 var VOW='aeiou';
 var AV=['🦊','🐼','🐸','🦁','🐯','🐨','🐙','🦄'];
-var ANIMALS=[['🐢','Turtle','Slow and steady, that is me!'],['🦊','Fox','Yip yip yip!'],['🐼','Panda','Munch munch munch!'],['🐨','Koala','I love to nap!'],['🦁','Lion','Roar!'],['🐙','Octopus','Splish splash!'],['🦄','Unicorn','Sparkle sparkle!'],['🐬','Dolphin','Eee eee eee!'],['🦖','Dino','Rawr!'],['🐘','Elephant','Toot toot!'],['🦒','Giraffe','I can see far away!'],['🦓','Zebra','Stripes are fun!'],['🐧','Penguin','Waddle waddle!'],['🦉','Owl','Hoo hoo!'],['🦜','Parrot','Hello! Hello!'],['🐯','Tiger','Grrr!'],['🦘','Kangaroo','Boing boing!'],['🦔','Hedgehog','Squeak squeak!'],['🐻','Bear','Growl!'],['🦋','Butterfly','Flap flap flap!']];
+var ANIMALS=[['🐢','Turtle','Slow and steady, that is me!'],['🐶','Puppy','Woof woof woof!'],['🌱','Sprout','Grow grow grow!'],['🐨','Koala','I love to nap!'],['🐱','Kitten','Meow meow!'],['🦐','Shrimp','Splish splash!'],['🐴','Pony','Neigh neigh!'],['🐬','Dolphin','Eee eee eee!'],['🦎','Lizard','Sss sss sss!'],['🦛','Hippo','Hippo hooray!'],['🐐','Goat','Maa maa maa!'],['🐄','Calf','Moo moo!'],['🐧','Penguin','Waddle waddle!'],['🐥','Chick','Peep peep!'],['🐦','Little bird','Tweet tweet!'],['🐈‍⬛','Black cat','Purr purr!'],['🐰','Bunny','Boing boing!'],['🐿️','Squirrel','Chitter chatter!'],['🐵','Monkey','Ooh ooh ah ah!'],['🐛','Caterpillar','Wiggle wiggle!']];
 var TIERS={
 1:[['cat','🐱'],['hat','🎩'],['bat','🦇'],['rat','🐀'],['bag','👜'],['can','🥫'],['man','👨'],['pan','🍳'],['map','🗺️'],['cap','🧢'],['van','🚐']],
 2:[['pig','🐷'],['pin','📌'],['lip','👄'],['dog','🐶'],['log','🪵'],['fox','🦊'],['box','📦'],['kid','🧒'],['hot','🔥'],['pot','🍲'],['dot','🔴']],
@@ -332,29 +331,29 @@ var STICKERS=[
 {id:'boss',e:'🏆',n:'Boss Beater',d:'Beat a boss challenge',ok:function(p){return p.boss>=1}}
 ];
 var HATLIST=STICKERS.filter(function(s){return s.hat}).map(function(s){return {h:s.hat,n:s.n}});
-var LV=[0,6,16],LVS=[0.9,1.3,1.7];
+var LV=[0,30,80],LVS=[0.9,1.3,1.7];
 var TYPES={w:['💧','Water','#3fb8f0'],f:['🔥','Fire','#ff6b3d'],g:['🌿','Grass','#3ecf6e'],e:['⚡','Electric','#ffc933'],i:['❄️','Ice','#8fe3ff'],r:['🪨','Rock','#b08d57'],p:['🔮','Psychic','#c77dff'],d:['🌙','Dark','#8a77c4'],a:['🌪️','Wind','#7fd6d1']};
 /* three forms per animal, in the same order as ANIMALS: [type, baby, grown, mighty] */
 var FORMS=[
 ['w',['🐢','Dripple'],['🐊','Torrentail'],['🐉','Tsunadrake']],
-['f',['🦊','Embit'],['🐺','Flamefang'],['🦅','Phoenox']],
-['g',['🐼','Bambling'],['🐻','Thornbear'],['🦍','Jadekong']],
+['f',['🐶','Embit'],['🦊','Flamefang'],['🐺','Hellhowl']],
+['g',['🌱','Sproutle'],['🌿','Leafwing'],['🌳','Oakoloss']],
 ['p',['🐨','Snoozlet'],['🦥','Dreamsloth'],['🦧','Mindorang']],
-['f',['🦁','Whelpflare'],['🐆','Blazemane'],['🐲','Solardrake']],
-['w',['🐙','Inkette'],['🦑','Squidrip'],['🐋','Leviathoct']],
-['p',['🐴','Sparkfoal'],['🦄','Unistar'],['🐉','Rainbowdrake']],
-['w',['🐬','Flipsy'],['🐳','Tidebreaker'],['🦈','Abyssharko']],
+['f',['🐱','Whelpflare'],['🐆','Blazepard'],['🦁','Blazemane']],
+['w',['🦐','Inkette'],['🦑','Squidrip'],['🐙','Leviathoct']],
+['p',['🐴','Sparkfoal'],['🐎','Starmare'],['🦄','Unistar']],
+['w',['🐬','Flipsy'],['🐳','Tidebreaker'],['🐋','Abyssorca']],
 ['r',['🦎','Pebblezard'],['🦖','Fossilrex'],['🦕','Meteodon']],
-['r',['🐘','Trunklet'],['🦣','Mammothorn'],['🦏','Rhinoquake']],
-['a',['🦒','Longlet'],['🦌','Gustantler'],['🐎','Cyclomare']],
-['e',['🦓','Stripey'],['🐎','Bolthoof'],['🦬','Thunderbison']],
-['i',['🐧','Chillet'],['🦢','Frostswan'],['🦭','Glacialord']],
-['d',['🐥','Fluffhoot'],['🦉','Moonhoot'],['🦇','Nightwing']],
+['r',['🦛','Pebblepot'],['🦏','Rhinoquake'],['🐘','Titanphant']],
+['a',['🐐','Gustkid'],['🦌','Gustantler'],['🦒','Cyclegiraffe']],
+['e',['🐄','Sparkcalf'],['🐂','Boltbull'],['🦬','Thunderbison']],
+['i',['🐧','Chillet'],['🦆','Frostquack'],['🦢','Glacierswan']],
+['d',['🐥','Fluffhoot'],['🦉','Moonhoot'],['🦅','Duskraptor']],
 ['a',['🐦','Chirpix'],['🦜','Squawkaw'],['🦚','Galecrown']],
-['e',['🐯','Stripekit'],['🐅','Prowlbolt'],['🦁','Stormroar']],
-['a',['🐇','Hoplet'],['🦘','Springaroo'],['🐆','Galepounce']],
-['g',['🦔','Spikelet'],['🐗','Brambleboar'],['🦂','Thornscorp']],
-['r',['🧸','Teddling'],['🐻','Grizzlock'],['🦍','Boulderback']],
+['e',['🐈‍⬛','Zapkit'],['🐯','Prowlbolt'],['🐅','Stormroar']],
+['a',['🐰','Hoplet'],['🐇','Springhare'],['🦘','Galeroo']],
+['g',['🐿️','Acornit'],['🦔','Brambleburr'],['🐗','Thornboar']],
+['r',['🐵','Pebblemonk'],['🐒','Cragmonkey'],['🦍','Boulderback']],
 ['p',['🐛','Wigglit'],['🦋','Flutterlux'],['🧚','Pixieflare']]
 ];
 function form(i,l){var f=FORMS[i][l];return {e:f[0],n:f[1]}}
@@ -441,21 +440,39 @@ function readAlong(els,text,rate){
   return new Promise(function(res){
     try{
       synth.cancel();synth.resume();
-      var u=mkUtter(text,rate),starts=[],pos=0,gotB=false,timer=null;
-      text.split(' ').forEach(function(w){starts.push(pos);pos+=w.length+1});
-      function hl(i){els.forEach(function(e,j){e.classList.toggle('hl',j===i)})}
+      var words=text.split(' '),u=mkUtter(text,rate),starts=[],pos=0,gotB=false,timers=[],t0=0,cur=-2;
+      var key='wordzoo-pace-'+(VNAME||'auto')+'-'+rate,mpw=0;
+      try{mpw=parseFloat(localStorage.getItem(key))||0}catch(e){}
+      if(!mpw)mpw=300*0.75/rate;
+      words.forEach(function(w){starts.push(pos);pos+=w.length+1});
+      /* a word takes about as long as it has syllables; a comma or full stop adds a pause */
+      var wt=words.map(function(w){var m=w.replace(/[^a-z]/gi,'').toLowerCase().match(/[aeiouy]+/g);var n=Math.max(1,m?m.length:1);if(/e$/.test(w.replace(/[^a-z]/gi,''))&&n>1&&!/le$/.test(w.replace(/[^a-z]/gi,'')))n--;return n+(/[,;:]$/.test(w)?0.5:/[.!?]$/.test(w)?0.9:0)});
+      var cum=[],tot=0;wt.forEach(function(w){cum.push(tot);tot+=w});
+      function hl(i){if(i===cur)return;cur=i;els.forEach(function(e,j){e.classList.toggle('hl',j===i)})}
+      function clearT(){timers.forEach(clearTimeout);timers=[]}
+      function schedule(){
+        clearT();
+        words.forEach(function(_,i){timers.push(setTimeout(function(){if(!gotB)hl(i)},Math.max(0,t0+cum[i]*mpw-Date.now())))});
+      }
+      u.onstart=function(){
+        t0=Date.now();
+        /* if the voice sends word boundaries we follow those; otherwise the timed guess runs from the moment speech began */
+        timers.push(setTimeout(function(){if(!gotB){hl(0);schedule()}},180));
+      };
       u.onboundary=function(ev){
         if(ev.name&&ev.name!=='word')return;
-        gotB=true;var idx=0;for(var j=0;j<starts.length;j++){if(starts[j]<=ev.charIndex)idx=j}hl(idx);
+        if(!gotB){gotB=true;clearT()}
+        var idx=0;for(var j=0;j<starts.length;j++){if(starts[j]<=ev.charIndex)idx=j}hl(idx);
       };
-      function fin(){clearInterval(timer);hl(-1);res()}
+      function fin(){
+        clearT();
+        if(!gotB&&t0){var el=Date.now()-t0;if(el>400){var n=el/tot;mpw=mpw*0.4+n*0.6;try{localStorage.setItem(key,String(Math.round(mpw)))}catch(e){}}}
+        hl(-1);res()
+      }
       u.onend=fin;u.onerror=fin;
       synth.speak(u);
-      setTimeout(function(){
-        if(gotB)return;
-        var i=0;hl(0);
-        timer=setInterval(function(){i++;if(i>=els.length){clearInterval(timer);return}hl(i)},Math.round(520*0.75/rate));
-      },700);
+      /* some browsers never send a start event */
+      timers.push(setTimeout(function(){if(!t0){t0=Date.now();hl(0);schedule()}},900));
     }catch(e){res()}
   });
 }
@@ -667,16 +684,23 @@ function medals(pct){return pct>=90?'★★★':pct>=70?'★★☆':pct>=40?'★
 function card(m,info,glow){
   return '<button class="wcard'+(glow?' glow':'')+'" data-w="'+m.id+'" style="--wc:'+m.col+'"><div class="band">'+m.em.join(' ')+'</div><div class="txt"><h3>'+m.name+'</h3><p>'+m.sub+'</p><div class="medals">'+info+'</div></div></button>';
 }
+var TIERS_MENU=[
+{name:'Easy',stars:'\u2605',ids:[1,2,3,'catch']},
+{name:'Medium',stars:'\u2605\u2605',ids:[4,5,'rhyme']},
+{name:'Hard',stars:'\u2605\u2605\u2605',ids:[6,7,'story']},
+{name:'Practice',stars:'',ids:['review']}
+];
 function worlds(){
   stopSay();
   var p=P[0],tc=trickyCount();
   show('<section class="worlds"><div class="top"><button class="btn sm" id="home">Back</button><div class="who">'+p.av+' '+esc(p.name)+'</div></div>'+
     guideHtml('Where shall we go today, '+esc(p.name)+'?')+
-    '<h2 class="sec">Worlds</h2><div class="wgrid">'+WORLDS.map(function(w){return card(w,medals(bp(p,w.id)))}).join('')+'</div>'+
-    '<h2 class="sec">Games</h2><div class="wgrid">'+GAMES.map(function(g){
-      if(g.id==='review')return card({id:g.id,name:g.name,col:g.col,em:g.em,sub:tc?tc+' tricky word'+(tc===1?'':'s')+' to practice':'Play a few worlds first, then come back here'},'',tc>=5);
-      return card(g,medals(bp(p,g.id)));
-    }).join('')+'</div></section>');
+    TIERS_MENU.map(function(t){
+      return '<h2 class="sec">'+t.name+' <span class="lvl">'+t.stars+'</span></h2><div class="wgrid">'+t.ids.map(function(id){
+        if(id==='review')return card({id:id,name:meta(id).name,col:meta(id).col,em:meta(id).em,sub:tc?tc+' tricky word'+(tc===1?'':'s')+' to practice':'Play a few worlds first, then come back here'},'',tc>=5);
+        return card(meta(id),medals(bp(p,id)));
+      }).join('')+'</div>';
+    }).join('')+'</section>');
   $('#home').onclick=home;
   app.querySelectorAll('[data-w]').forEach(function(b){var v=b.dataset.w;b.onclick=function(){start(/^\d+$/.test(v)?+v:v)}});
   say('Where shall we go today, '+p.name+'?');
