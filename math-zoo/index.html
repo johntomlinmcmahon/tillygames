@@ -1211,7 +1211,8 @@ function home(){
     '<div class="meta"><b>★ '+p.stars+'</b><span>'+zooCount(p)+' of '+ANIMALS.length+' animals</span>'+(st?'<span>🔥 '+st+' day'+(st===1?'':'s')+' in a row</span>':'')+'</div>'+
     '<div class="row2"><button class="btn" id="play">Play</button><button class="btn sky" id="zoo">Zoo</button></div></div>'+
     guideHtml('Hi '+esc(p.name)+'! I am Zoe. Ready to do math with me?')+
-    '<div class="row2"><button class="btn sm white" id="voice" aria-pressed="'+(VOICE?'true':'false')+'">Voice: '+(VOICE?'on':'off')+'</button><button class="btn sm white" id="vset">Voice settings</button><button class="btn sm white" id="grown">For grown-ups</button></div>'+
+    '<div class="row2"><button class="btn sm white" id="voice" aria-pressed="'+(VOICE&&canSpeakRaw?'true':'false')+'">Voice: '+(VOICE&&canSpeakRaw?'on':canSpeakRaw?'off':'not available')+'</button><button class="btn sm white" id="vset">Voice settings</button><button class="btn sm white" id="grown">For grown-ups</button></div>'+
+    (canSpeakRaw?'':'<p class="pill" style="font-size:15px;font-weight:400;background:#b45309">This screen cannot read aloud, so numbers are shown on screen. Open Math Zoo in Safari or Chrome to hear Zoe.</p>')+
     '<p class="pill" style="font-size:15px;font-weight:400">Tap the animal or the name to change them any time.</p>'+
   '</section>');
   var inp=$('#nm0');
@@ -1332,6 +1333,10 @@ function play(){
   if(speakOn()){
     $('#rpw').innerHTML='<button class="btn sm sky replay" id="replay" aria-label="Hear the instructions again"><svg viewBox="0 0 24 24" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#14213d"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>Replay</button>';
     $('#replay').onclick=function(){if(q.t==='boss')bossSay();else speakQ(q)};
+  }
+  if(!canSpeakRaw){
+    $('#rpw').innerHTML='<button class="btn sm white replay" id="replay" aria-label="Voice not available">\uD83D\uDD07 No voice here</button>';
+    $('#replay').onclick=function(){tell('This screen cannot read aloud. Open Math Zoo in Safari or Chrome to hear me!')};
   }
   app.querySelectorAll('[data-say]').forEach(function(b){b.onclick=function(){say(b.dataset.say)}});
   if(q.t==='story'){$('#readstory').onclick=function(){speakStory(q)}}
