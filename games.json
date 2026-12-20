@@ -177,6 +177,66 @@
       ]
     },
     {
+      "slug": "math-zoo",
+      "title": "Math Zoo",
+      "tagline": "Learn math by counting, adding and solving puzzles, then grow a zoo of evolving animals.",
+      "cardBlurb": "Count, add, subtract, tell time, count coins and learn times tables to win stars, then feed your animals and watch them evolve. A friendly math game for early learners.",
+      "genre": "Math game",
+      "players": "1 player",
+      "input": "Touch or mouse (keyboard for typing answers)",
+      "platform": "Web browser (phone, tablet and desktop)",
+      "price": "Free",
+      "playUrl": "/math-zoo/",
+      "cover": "/img/og-math-zoo.png",
+      "landscape": true,
+      "screenshots": [
+        {
+          "src": "/img/ss-mz-1-home.webp",
+          "alt": "The Math Zoo home screen with colourful letter tiles, a name box showing the player Sam, stars and Play and Zoo buttons.",
+          "caption": "Pick your name and play"
+        },
+        {
+          "src": "/img/ss-mz-2-levels.webp",
+          "alt": "The level picker with Kindergarten, 1st, 2nd and 3rd grade tabs and game cards such as Count the Critters and Number Safari, each with star ratings.",
+          "caption": "Four levels, nine games each"
+        },
+        {
+          "src": "/img/ss-mz-3-count.webp",
+          "alt": "A counting question showing nine apples and four number choices, with a Replay button that reads the question aloud.",
+          "caption": "Count and tap the answer"
+        },
+        {
+          "src": "/img/ss-mz-4-times.webp",
+          "alt": "A times-table question, 8 times 4, with empty answer boxes and a keypad of digits.",
+          "caption": "Type answers on the keypad"
+        },
+        {
+          "src": "/img/ss-mz-5-zoo.webp",
+          "alt": "The zoo screen showing one large evolved mouse wearing a crown above a roster of unlocked animals such as a bear, a pig, a fish and an ant.",
+          "caption": "Your zoo fills with animals"
+        },
+        {
+          "src": "/img/ss-mz-6-evolve.webp",
+          "alt": "A full-screen celebration saying Frostpaw evolved into Bamboozer, a Grass type at stage 3 of 3.",
+          "caption": "Animals evolve as you feed them"
+        }
+      ],
+      "description": [
+        "Math Zoo is a free math game for young children. Zoe the zookeeper reads each question aloud and shows it on screen, with a Replay button so nothing is missed.",
+        "Choose Kindergarten, 1st, 2nd or 3rd grade, then pick from Easy, Medium and Hard games. Count objects, match numbers, add and subtract, read clocks, count coins, learn place value, fractions and times tables, and solve short story problems. Every game ends with a boss round, and facts that fool you come back later so they stick.",
+        "Stars earned in play buy treats and toys for your animals. Feed them enough and they evolve into new forms with new names, and the Zoodex keeps track of every animal and form you have found. Progress is saved on the device, and a grown-ups page shows which facts need practice."
+      ],
+      "features": [
+        "Spoken questions that also appear as text, with a Replay button",
+        "Four levels from Kindergarten to 3rd grade, with 36 games",
+        "Counting, adding, subtracting, clocks, coins, place value, fractions and times tables",
+        "Short story problems that read along as they are spoken",
+        "20 animals with 60 evolving forms to collect in the Zoodex",
+        "Tricky facts come back for review",
+        "Free to play, no ads, no account"
+      ]
+    },
+    {
       "slug": "derby-smash",
       "title": "Derby Smash!",
       "tagline": "Bump, boost and bash toy cars in a shrinking arena, alone or with friends.",
