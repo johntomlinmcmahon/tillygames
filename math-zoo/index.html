@@ -296,7 +296,8 @@ button:focus-visible,input:focus-visible{outline:5px solid #7a3cff;outline-offse
 .eqt.q{border:4px dashed var(--ink);background:#fff3b0;min-width:1.1em;padding:0 8px}
 .eqt.q.filled{border-style:solid;background:#c9f7d8}
 .eqt.qs{display:inline-flex;gap:6px;padding:0}
-.eq .slot{width:clamp(44px,9vw,72px);height:clamp(56px,11vw,88px);font-size:inherit}
+.slot{line-height:1}
+.eq .slot{width:clamp(44px,9vw,72px);height:clamp(58px,11.5vw,92px);font-size:clamp(40px,8vw,70px);line-height:1}
 .objs{display:flex;flex-direction:column;gap:2px;align-items:center;background:#eaf7ff;border:4px solid var(--ink);border-radius:24px;padding:8px 18px}
 .orow{display:flex;gap:4px;justify-content:center}
 .obj{font-size:clamp(30px,min(11vw,8vh),60px);line-height:1.15;position:relative}
@@ -318,8 +319,8 @@ button:focus-visible,input:focus-visible{outline:5px solid #7a3cff;outline-offse
 .cube{aspect-ratio:1;border:2px solid var(--ink);border-radius:3px;background:var(--sun)}
 .coins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;background:#eaf7ff;border:4px solid var(--ink);border-radius:20px;padding:10px;max-width:640px}
 .coin{flex:none;width:clamp(50px,13vw,76px);height:auto}
-.clock{width:clamp(150px,34vh,230px);height:auto}
-.pie{width:clamp(130px,28vh,200px);height:auto}
+.clock{width:clamp(140px,28vh,220px);height:auto}
+.pie{width:clamp(120px,24vh,190px);height:auto}
 .bar2{width:min(300px,80vw);height:auto}
 .fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;font-size:.95em}
 .fr i{font-style:normal;padding:0 10px}
@@ -344,6 +345,71 @@ button:focus-visible,input:focus-visible{outline:5px solid #7a3cff;outline-offse
 .clock{width:clamp(120px,32vh,170px)}
 .pie{width:clamp(110px,28vh,150px)}
 .wbtn small{font-size:13px}
+}
+</style>
+<style>
+/* keep every question inside a phone screen, and stop the page from sliding */
+html,body{overscroll-behavior:none}
+#app{height:100dvh;overscroll-behavior:none}
+.stage{overscroll-behavior:contain}
+@media (max-height:830px){
+.bar{padding:8px 14px}
+.qcard{padding:12px 14px 14px;gap:9px;border-top-width:12px}
+.prompt{font-size:clamp(21px,3.6vw,30px)}
+.wbtn{font-size:clamp(30px,5.6vh,48px);padding:6px 20px;min-width:110px}
+.tile{width:clamp(62px,12vh,100px);height:clamp(70px,13vh,110px)}
+.speak{width:68px;height:68px}.speak svg{width:40px;height:40px}
+.bubble{font-size:16px;padding:4px 12px}.zoe{font-size:36px}
+.eq{font-size:clamp(40px,7.6vh,70px)}
+.eq.sm{font-size:clamp(26px,5.4vh,50px)}
+.objs{padding:6px 14px}
+.obj{font-size:clamp(28px,min(10vw,6.5vh),54px)}
+.obj.sm{font-size:clamp(20px,min(6vw,4.6vh),32px)}
+.plate{min-height:clamp(48px,7.6vh,70px);width:clamp(68px,14vw,96px);padding:4px}
+.choices{gap:10px}
+.blocks,.coins,.arr{padding:6px 12px}
+.sent.story{font-size:clamp(20px,3.3vh,30px)}
+.clock{width:clamp(120px,22vh,190px)}
+.pie{width:clamp(110px,20vh,170px)}
+.scene{font-size:clamp(40px,6.5vh,64px)}
+.bignum{font-size:clamp(46px,8vh,80px)}
+.dot{width:clamp(20px,min(5vw,4.2vh),30px)}
+.fall{height:clamp(200px,31vh,290px)}
+.stage{padding:4px 14px 12px}
+}
+</style>
+<style>
+@media (max-height:740px){
+.guide,.keyhint{display:none}
+}
+@media (max-height:830px){
+.choices{gap:8px}
+.wbtn{font-size:clamp(24px,4.6vh,36px);padding:4px 14px;min-width:96px}
+.wbtn small{font-size:12px}
+.tile.kp{width:clamp(44px,10vw,60px);height:clamp(46px,7.2vh,58px);font-size:clamp(28px,5vh,38px)}
+.pad{gap:6px}
+.objs{padding:4px 10px}
+.obj{font-size:clamp(24px,min(9vw,5.4vh),44px)}
+.plate{min-height:clamp(44px,7vh,64px);width:clamp(64px,14vw,92px);padding:3px}
+.grps{gap:6px}
+.scene{font-size:clamp(32px,5.2vh,48px)}
+.sent.story{font-size:clamp(19px,3.2vh,28px)}
+.qcard{gap:6px}
+}
+@media (max-height:660px){
+.stage{padding:2px 10px 6px}
+.prompt{font-size:clamp(18px,3.2vh,24px)}
+.speak,.btn.sm{transform-origin:center}
+.wbtn{font-size:clamp(20px,4.2vh,28px)}
+.eq{font-size:clamp(30px,6.4vh,50px)}
+.obj{font-size:clamp(20px,min(8vw,4.6vh),34px)}
+}
+</style>
+<style>
+@media (max-height:660px){
+.grps .plate{width:clamp(52px,11vw,70px);min-height:40px;font-size:.8em}
+.clock{width:clamp(100px,24vh,150px)}.pie{width:clamp(96px,22vh,130px)}
+.eq.sm{font-size:clamp(22px,4.6vh,36px)}
 }
 </style>
 
