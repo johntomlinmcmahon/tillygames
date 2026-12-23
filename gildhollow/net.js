@@ -52,11 +52,15 @@ const Net = (() => {
   return api;
 })();
 
-// Saved games stay in this browser.
+// Saved games stay in this browser. Each character has a slot of its own; the first keeps the original key, so older saves carry on.
 const Save = (() => {
-  const KEY = 'gildhollow-save';
+  const SLOTS = 4, key = i => 'gildhollow-save' + (i ? '-' + (i + 1) : ''); let slot = 0;
+  const read = i => { try { const d = JSON.parse(localStorage.getItem(key(i))); return d && d.P && d.P.v ? d : null; } catch (e) { return null; } };
   return {
-    load() { try { const d = JSON.parse(localStorage.getItem(KEY)); return d && d.P && d.P.v ? d : null; } catch (e) { return null; } },
-    put(P, R) { P.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify({ P, R })); } catch (e) { } },
+    all: () => Array.from({ length: SLOTS }, (_, i) => read(i)), read,
+    last() { try { const n = +localStorage.getItem('gildhollow-last'); return n >= 0 && n < SLOTS ? n | 0 : 0; } catch (e) { return 0; } },
+    use(i) { slot = i; try { localStorage.setItem('gildhollow-last', i); } catch (e) { } },
+    remove(i) { try { localStorage.removeItem(key(i)); } catch (e) { } },
+    put(P, R) { P.t = Date.now(); try { localStorage.setItem(key(slot), JSON.stringify({ P, R })); } catch (e) { } },
   };
 })();
