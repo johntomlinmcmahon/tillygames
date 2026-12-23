@@ -286,6 +286,62 @@
         "Sound effects and a different music loop for each arena",
         "Free to play, no ads, no account"
       ]
+    },
+    {
+      "slug": "gildhollow",
+      "title": "Gildhollow",
+      "tagline": "Explore a deep cave with friends, and get back out with the gold.",
+      "cardBlurb": "Go down a 50-floor cave, battle monsters, find golden treasure and fly out before you fall. Play alone or with up to 7 friends.",
+      "genre": "Cave adventure",
+      "players": "1-8 players",
+      "playersNote": "Online co-op with a 5-letter room code",
+      "input": "Touch, keyboard or mouse",
+      "platform": "Web browser (phone, tablet and desktop)",
+      "price": "Free",
+      "playUrl": "/gildhollow/",
+      "cover": "/img/og-gildhollow.jpg",
+      "landscape": true,
+      "screenshots": [
+        {
+          "src": "/img/ss-gh-1-camp.webp",
+          "alt": "Four explorers in colored cloaks stand around a campfire in front of a huge cave with a glowing entrance, with tents on both sides.",
+          "caption": "Meet your friends at camp"
+        },
+        {
+          "src": "/img/ss-gh-2-room.webp",
+          "alt": "The Invite friends screen with a large five-letter room code, buttons to copy the link or the code, and a list of four players.",
+          "caption": "Share one code to play together"
+        },
+        {
+          "src": "/img/ss-gh-3-boss.webp",
+          "alt": "Explorers surround a giant pink spider called The Broodqueen, with a health bar for the boss and one for each player.",
+          "caption": "Team up on bosses"
+        },
+        {
+          "src": "/img/ss-gh-4-vaults.webp",
+          "alt": "Four explorers with lanterns in a room of red stone, one of them saying Going down.",
+          "caption": "Five areas to explore"
+        },
+        {
+          "src": "/img/ss-gh-5-relics.webp",
+          "alt": "A grid of golden relics such as Lamplighter's Cap and Beekeeper's Coat, with dark outlines for the ones not found yet.",
+          "caption": "Collect 25 golden relics"
+        }
+      ],
+      "description": [
+        "Gildhollow is a cave adventure for one to eight players. Each floor is new, dark and full of surprises. Tap or use the arrow keys to walk, and bump into a monster to battle it. The number above a monster shows how much health the battle should cost you, so you can choose which ones to take on.",
+        "Open chests for swords, shields, potions and runes, learn fire, ice and lightning spells, and spend skill points your own way. When you have found enough, use your homeward wings to fly out. You keep your levels, coins, gems and golden gear. If you fall in the cave, you lose what you found on that trip, so knowing when to leave is part of the fun.",
+        "Play on your own, or host a room and share the 5-letter code so friends can join from their own phone or computer. Everyone explores the same cave, battles side by side, shares gear and can help a fallen friend back up."
+      ],
+      "features": [
+        "Play alone or with up to 7 friends online, with a simple room code",
+        "50 floors in five areas, new every time you go in",
+        "A boss every 10 floors",
+        "25 golden relics to collect and 18 skills to learn",
+        "Friends talk with ready-made phrases, so there is no typed chat",
+        "Autosaves, so you can continue where you left off",
+        "Free to play, no ads, no account"
+      ]
     }
   ]
 }
