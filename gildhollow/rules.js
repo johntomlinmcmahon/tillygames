@@ -39,46 +39,68 @@ const RULES = (() => {
   ];
   const makeMon = (t, f, boss) => { const ease = Math.min(1, .5 + f * .07); return {       // the first few floors are gentler
     ...t, boss: !!boss,
-    max: Math.round(32 * Math.pow(S(f), 1.03) * ease * t.hp), atk: Math.round(18 * Math.pow(S(f), 1.03) * ease * t.atk), def: Math.round(3.3 * S(f) * t.def),
-    xp: Math.round((7 + 2.6 * f) * (boss ? 6 : .7 + t.hp * .3)), gold: Math.round((3 + 1.1 * f) * (boss ? 10 : 1)),
+    max: Math.round(38 * Math.pow(S(f), 1.08) * ease * t.hp), atk: Math.round(22 * Math.pow(S(f), 1.08) * ease * t.atk), def: Math.round(3.3 * S(f) * t.def),
+    xp: Math.round((7 + 2.6 * f) * (boss ? 6 : .7 + t.hp * .3)), gold: Math.round((3 + .75 * f) * (boss ? 10 : 1)),
   }; };
 
   // ---- gear ----------------------------------------------------------
-  const SLOTS = ['weapon', 'shield', 'armor', 'helm', 'ring'];
+  const SLOTS = ['weapon', 'shield', 'armor', 'helm', 'gloves', 'boots', 'amulet', 'ring'];
+  // A new material every five floors. Everything of one material shares its strength, so a better material is always a real step up.
   const TIER = ['Rusty', 'Copper', 'Iron', 'Glowsteel', 'Runed', 'Coral', 'Tidesilver', 'Coalforged', 'Emberglass', 'Marble', 'Courtly'];
-  const NOUN = { weapon: ['sword', 'mace', 'sabre'], staff: ['staff', 'wand'], shield: ['buckler', 'shield'], armor: ['mail', 'coat', 'plate'], helm: ['cap', 'helm', 'hood'], ring: ['ring', 'band'] };
+  const RARITY = ['Common', 'Fine', 'Rare'];
+  const tierOf = f => clamp(1 + Math.floor((f - 1) / 5), 1, 10), grade = t => t ? S(5 * t - 2) : 1;
+  const NOUN = { weapon: ['sword', 'mace', 'sabre'], staff: ['staff', 'wand'], shield: ['buckler', 'shield'], armor: ['mail', 'coat', 'plate'], helm: ['cap', 'helm', 'visor'], gloves: ['gloves', 'gauntlets', 'mitts'], boots: ['boots', 'greaves', 'treads'], amulet: ['amulet', 'pendant', 'charm'], ring: ['ring', 'band'] };
   const STATS = { atk: 'Attack', def: 'Defense', mag: 'Magic', spd: 'Speed', hp: 'Health', mp: 'Mana' };
+  const PERKPOOL = [['crit', 8], ['leech', 3], ['thorns', 12], ['gold', 15], ['xp', 6], ['mpk', 3], ['brew', 20], ['ember', 15], ['frost', 15], ['spark', 15]];
   const rnd = v => Math.max(1, Math.round(v));
-  const makeGear = (f, r, fine = 0) => {
-    const slot = pick(r, SLOTS), s = S(f), q = .85 + r() * .3, st = {};
-    const good = r() < .22 + fine; const m = q * (good ? 1.18 : 1);
-    let noun = slot;
-    if (slot === 'weapon') { if (r() < .3) { noun = 'staff'; st.mag = rnd(3.2 * s * m); st.atk = rnd(1.7 * s * m); } else st.atk = rnd(3.3 * s * m); }
-    if (slot === 'shield') st.def = rnd(1.1 * s * m);
-    if (slot === 'armor') { st.def = rnd(1.4 * s * m); st.hp = rnd(4 * s * m); }
-    if (slot === 'helm') { st.def = rnd(.7 * s * m); st.mp = rnd(2 * s * m); }
-    if (slot === 'ring') st[pick(r, ['atk', 'def', 'mag'])] = rnd(1.1 * s * m);
-    if (good) { const k = pick(r, ['atk', 'def', 'mag', 'spd', 'hp']); st[k] = (st[k] || 0) + (k === 'spd' ? 4 + Math.floor(r() * 7) : k === 'hp' ? rnd(4 * s) : rnd(.7 * s)); }
-    return { slot, art: noun === 'staff' ? 'staff' : slot, name: TIER[clamp(Math.floor((f + 1) / 5), 0, 10)] + ' ' + pick(r, NOUN[noun]), st, good, val: Math.round(9 * s * (good ? 1.7 : 1)), runes: 0 };
+  // o: { slot, staff, rar, tier } fix parts of the result
+  const makeGear = (f, r, o = {}) => {
+    const slot = o.slot || pick(r, SLOTS), x = r(), rar = o.rar ?? (x < .15 ? 2 : x < .45 ? 1 : 0), t = o.tier || clamp(tierOf(f) + (r() < .15 ? 1 : 0), 1, 10);
+    const s = grade(t) * [1, 1.12, 1.26][rar], st = {}; let art = slot, noun = pick(r, NOUN[slot]);
+    if (slot === 'weapon') {
+      if (o.staff ?? r() < .3) { art = 'staff'; noun = pick(r, NOUN.staff); st.mag = rnd(3.1 * s); st.atk = rnd(1.7 * s); }
+      else if (noun === 'mace') { art = 'mace'; st.atk = rnd(3.5 * s); } else if (noun === 'sabre') { st.atk = rnd(2.8 * s); st.spd = 9; } else { st.atk = rnd(3.2 * s); st.spd = 3; }
+    }
+    if (slot === 'shield') st.def = rnd(.9 * s);
+    if (slot === 'armor') { st.def = rnd(1.1 * s); st.hp = rnd(3.6 * s); }
+    if (slot === 'helm') { st.def = rnd(.5 * s); st.hp = rnd(1.4 * s); st.mp = rnd(1.4 * s); }
+    if (slot === 'gloves') { st.atk = rnd(.7 * s); st.spd = 2 + (t >> 1); }
+    if (slot === 'boots') { st.def = rnd(.4 * s); st.spd = 4 + t; }
+    if (slot === 'amulet') { st.mag = rnd(.8 * s); st.mp = rnd(1.8 * s); st.hp = rnd(1.2 * s); }
+    if (slot === 'ring') st[pick(r, ['atk', 'def', 'mag'])] = rnd(.9 * s);
+    if (rar) { const k = pick(r, ['atk', 'def', 'mag', 'spd', 'hp']); st[k] = (st[k] || 0) + (k === 'spd' ? 4 + Math.floor(r() * 5) : rnd((k === 'hp' ? 2.4 : k === 'mag' ? .6 : .45) * s)); }
+    const it = { slot, art, t, rar, name: TIER[t] + ' ' + noun, st, val: Math.round(9 * grade(t) * [1, 1.6, 2.6][rar]), runes: 0 };
+    if (rar === 2) { const p = pick(r, PERKPOOL); it.pk = p[0]; it.pv = p[1]; } return it;
   };
   // Gilded relics: the only gear that leaves the cave with you.
   const PERKS = { crit: v => `${v}% chance to strike twice as hard`, leech: v => `Heals you for ${v}% of the damage you strike`, thorns: v => `Returns ${v}% of damage taken`, gold: v => `${v}% more gold`, xp: v => `${v}% more experience`, mpk: v => `${v} more mana after each fight`, ember: v => `Ember hits ${v}% harder`, frost: v => `Frost hits ${v}% harder`, spark: v => `Spark hits ${v}% harder`, brew: v => `Potions heal ${v}% more` };
   const RELICS = [
     ['cap', 'Lamplighter’s Cap', 'helm', 2, 'gold', 20], ['needle', 'Magpie’s Needle', 'weapon', 3, 'crit', 12], ['board', 'Baker’s Breadboard', 'shield', 4, 'brew', 25], ['bees', 'Beekeeper’s Coat', 'armor', 6, 'thorns', 20], ['debt', 'Debtor’s Band', 'ring', 8, 'xp', 10],
+    ['mitts', 'Gravedigger’s Mitts', 'gloves', 5, 'gold', 25], ['post', 'Postman’s Boots', 'boots', 9, 'xp', 8],
     ['spore', 'Spore Crown', 'helm', 12, 'mpk', 4], ['glow', 'Glowworm Ring', 'ring', 13, 'spark', 25], ['choir', 'Choirblade', 'weapon', 14, 'leech', 6], ['web', 'Webbed Buckler', 'shield', 16, 'thorns', 25], ['moth', 'Moth-Eaten Regalia', 'armor', 18, 'mpk', 6],
+    ['weaver', 'Weaver’s Gloves', 'gloves', 17, 'crit', 10], ['locket', 'Drowned Locket', 'amulet', 27, 'mpk', 7], ['mole', 'Mole’s Whisker', 'amulet', 7, 'brew', 25],
     ['oar', 'Frostbitten Oar', 'weapon', 22, 'frost', 35], ['tide', 'Tide Ring', 'ring', 23, 'leech', 4], ['barn', 'Barnacle Helm', 'helm', 24, 'thorns', 20], ['anchor', 'Anchor Stock', 'shield', 26, 'brew', 40], ['diver', 'Diver’s Plate', 'armor', 28, 'xp', 12],
     ['cinder', 'Cinder Loop', 'ring', 32, 'ember', 35], ['tongs', 'Stoker’s Tongs', 'weapon', 33, 'ember', 40], ['oven', 'Oven Door', 'shield', 34, 'thorns', 35], ['soot', 'Soot Mask', 'helm', 36, 'crit', 12], ['kiln', 'Kilnskin', 'armor', 38, 'leech', 6],
+    ['walk', 'Cinder Walkers', 'boots', 37, 'ember', 30], ['hands', 'Hands of Nobody', 'gloves', 48, 'leech', 6], ['throat', 'Courtier’s Throat', 'amulet', 42, 'spark', 35],
     ['word', 'The Last Word', 'weapon', 43, 'crit', 25], ['empty', 'Empty Crown', 'helm', 44, 'mpk', 10], ['quiet', 'Quiet Mantle', 'armor', 46, 'leech', 8], ['mirror', 'Mirror of Nobody', 'shield', 47, 'thorns', 50], ['tooth', 'Worm’s Tooth', 'ring', 50, 'crit', 20],
   ].map(([id, name, slot, f, pk, pv]) => {
-    const s = S(f) * 1.25, st = {};
-    if (slot === 'weapon') { st.atk = rnd(3.3 * s); st.mag = rnd(1.4 * s); }
-    if (slot === 'shield') st.def = rnd(1.2 * s);
-    if (slot === 'armor') { st.def = rnd(1.4 * s); st.hp = rnd(5 * s); }
-    if (slot === 'helm') { st.def = rnd(.7 * s); st.mp = rnd(2.5 * s); }
+    const s = S(f) * 1.3, st = {};
+    if (slot === 'weapon') { st.atk = rnd(3.2 * s); st.mag = rnd(1.4 * s); }
+    if (slot === 'shield') st.def = rnd(s);
+    if (slot === 'armor') { st.def = rnd(1.1 * s); st.hp = rnd(4 * s); }
+    if (slot === 'helm') { st.def = rnd(.6 * s); st.hp = rnd(1.4 * s); st.mp = rnd(1.6 * s); }
+    if (slot === 'gloves') { st.atk = rnd(.8 * s); st.spd = 4 + Math.round(f / 8); }
+    if (slot === 'boots') { st.def = rnd(.5 * s); st.spd = 7 + Math.round(f / 5); }
+    if (slot === 'amulet') { st.mag = rnd(.9 * s); st.mp = rnd(2 * s); st.hp = rnd(1.4 * s); }
     if (slot === 'ring') { st.atk = rnd(.7 * s); st.mag = rnd(.7 * s); }
     return { id, name, slot, f, st, pk, pv };
   });
-  const makeRelic = id => { const a = RELICS.find(x => x.id === id); return a && { slot: a.slot, art: a.slot, name: a.name, st: { ...a.st }, relic: a.id, gilt: 1, pk: a.pk, pv: a.pv, val: Math.round(40 * S(a.f)), runes: 0 }; };
+  const makeRelic = id => { const a = RELICS.find(x => x.id === id); return a && { slot: a.slot, art: a.slot, name: a.name, st: { ...a.st }, relic: a.id, gilt: 1, pk: a.pk, pv: a.pv, val: Math.round(40 * S(a.f)), runes: 0, lv: 0 }; };
+  // Tempering: what gold is for. Each level brings a gilded piece up to the strength of gear found four floors deeper, for good,
+  // so a favourite never has to be thrown away. The price follows the depth it reaches.
+  const MAXLV = 10, homeFloor = it => { const a = it.relic && RELICS.find(a => a.id === it.relic); return a ? a.f : 5 * (it.t || 1) - 2; };
+  const temperCost = it => Math.round(38 * S(homeFloor(it) + 4 * ((it.lv || 0) + 1)));
+  const temper = it => { if (!it.gilt || (it.lv || 0) >= MAXLV) return; const f = homeFloor(it), up = S(f + 4 * ((it.lv || 0) + 1)) / S(f + 4 * (it.lv || 0)); it.lv = (it.lv || 0) + 1; for (const k in it.st) it.st[k] = k === 'spd' ? it.st[k] + 1 : Math.max(it.st[k] + 1, Math.round(it.st[k] * up)); };
   // Prefer relics from around this depth that you do not own yet.
   const rollRelic = (f, owned, r) => {
     const near = RELICS.filter(a => a.f <= f + 4 && a.f >= f - 14), fresh = near.filter(a => !owned[a.id]);
@@ -94,8 +116,8 @@ const RULES = (() => {
     wind: { name: 'Wind rune', art: 'rune', col: '#7fd0b0', cost: 60, tip: 'Adds speed to a piece of gear', stat: 'spd' },
   };
   const RUNES = ['iron', 'stone', 'moon', 'wind'], MAXRUNE = 3;
-  const runeAmount = (k, f) => k === 'wind' ? 5 : rnd(.55 * S(f));
-  const costOf = (k, f, P) => Math.round(SUPPLY[k].cost * (k === 'wing' ? .6 + f * .06 : .6 + S(f) * .4) * (RUNES.includes(k) ? 1 - .2 * (P.sk.haggle || 0) : 1));
+  const runeAmount = (k, f) => k === 'wind' ? 5 : rnd(.7 * S(f));
+  const costOf = (k, f, P) => Math.round(1.4 * SUPPLY[k].cost * (k === 'wing' ? .6 + f * .06 : .6 + S(f) * .4) * (RUNES.includes(k) ? 1 - .2 * (P.sk.haggle || 0) : 1));
 
   // ---- skills ---------------------------------------------------------
   const SKILLS = [
@@ -126,7 +148,7 @@ const RULES = (() => {
   const spellCost = P => Math.round(7 + P.lvl * .45);
 
   // ---- the explorer ---------------------------------------------------
-  const newProfile = () => ({ v: 1, t: 0, name: '', look: 0, lvl: 1, xp: 0, sp: 1, gold: 60, gem: { atk: 0, def: 0, mag: 0, hp: 0 }, sk: {}, eq: { weapon: { slot: 'weapon', art: 'weapon', name: 'Rusty sword', st: { atk: 3 }, val: 4, runes: 0 }, shield: null, armor: null, helm: null, ring: null }, bag: [], con: { hp: 3, mp: 1 }, arts: {}, met: {}, boss: {}, cp: 0, best: 0, won: 0, trips: 0, life: 0 });
+  const newProfile = () => ({ v: 1, t: 0, name: '', look: 0, lvl: 1, xp: 0, sp: 1, gold: 60, gem: { atk: 0, def: 0, mag: 0, hp: 0 }, sk: {}, eq: { weapon: { slot: 'weapon', art: 'weapon', t: 0, rar: 0, name: 'Rusty sword', st: { atk: 3 }, val: 4, runes: 0 }, shield: null, armor: null, helm: null, gloves: null, boots: null, amulet: null, ring: null }, bag: [], con: { hp: 3, mp: 1 }, arts: {}, met: {}, boss: {}, cp: 0, best: 0, won: 0, trips: 0, life: 0 });
   const xpNeed = l => Math.round(16 * Math.pow(l, 1.55) + 10);
   const perk = (P, k) => SLOTS.reduce((n, s) => n + (P.eq[s] && P.eq[s].pk === k ? P.eq[s].pv : 0), 0);
   const stats = P => {
@@ -157,23 +179,31 @@ const RULES = (() => {
   const goldGain = (P, n) => Math.round(n * (1 + .15 * (P.sk.purse || 0) + perk(P, 'gold') / 100));
   const drinkAmount = (P, s, k) => Math.round((k === 'hp' ? s.hp * .45 : s.mp * .6) * (1 + .2 * (P.sk.brew || 0) + perk(P, 'brew') / 100));
   const manaPerWin = P => 2 + Math.floor(P.lvl / 6) + 3 * (P.sk.siphon || 0) + perk(P, 'mpk');
-  const power = it => { const s = it.st; return (s.atk || 0) * 1.3 + (s.def || 0) * 1.6 + (s.mag || 0) * .6 + (s.spd || 0) * .5 + (s.hp || 0) * .22 + (s.mp || 0) * .15 + (it.pk ? it.pv * .15 : 0); };
+  const power = it => { const s = it.st; return (s.atk || 0) * 1.3 + (s.def || 0) * 1.6 + (s.mag || 0) * .6 + (s.spd || 0) * (.35 + .012 * (s.atk || 0) + .05 * (it.t || 3)) + (s.hp || 0) * .22 + (s.mp || 0) * .15 + (it.pk ? it.pv * .15 : 0); };
 
-  // What a chest holds: {gear} | {con} | {gold}
+  // The slot this explorer most needs: empty first, then whatever has fallen furthest behind this depth.
+  const wants = (P, f, r) => { const g = grade(tierOf(f)), w = SLOTS.map(s => { const it = P.eq[s]; if (!it) return 6; const q = power(it) / power(makeGear(f, () => .5, { slot: s, rar: 0, tier: tierOf(f), staff: false })); return q < .7 ? 5 : q < .95 ? 3 : q < 1.15 ? .8 : .15; }); let x = r() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((x -= w[i]) <= 0) return SLOTS[i]; return SLOTS[0]; };
+  // Gear chosen for the person opening the chest. If it would not beat what they wear, it comes out rarer, then a tier better.
+  const goodGear = (P, f, r, min = 0) => {
+    for (let tries = 0; tries < 6; tries++) {
+      const slot = wants(P, f, r), staff = slot === 'weapon' ? (P.eq.weapon && P.eq.weapon.art === 'staff') !== (r() < .2) : false;
+      for (const o of [min ? { rar: min } : {}, { rar: 2 }, { rar: 2, tier: clamp(tierOf(f) + 1, 1, 10) }]) { const it = makeGear(f, r, { slot, staff, ...o }); if (!P.eq[slot] || power(it) > power(P.eq[slot])) return it; }
+    }
+    return null;                 // everything worn is already better: the chest holds a rune instead
+  };
+  const gearOrRune = (P, f, r, min) => { const it = goodGear(P, f, r, min); return it ? { gear: it } : { con: pick(r, RUNES) }; };
+  // What a chest holds: { gear } or { con }. Chests are few, so none of them holds a lone draught: those drop from monsters.
   // needWing: this trip has gone a long time without any wings, so the next ordinary chest holds some.
-  const WING_WAIT = 9;
+  const WING_WAIT = 4;
   const openChest = (f, kind, P, r, needWing) => {
     if (kind === 'gilded') return { gear: rollRelic(f, P.arts, r) };
-    if (kind === 'rich') return r() < .5 ? { gear: makeGear(f + 2, r, 1) } : { con: r() < .5 ? 'wing' : pick(r, RUNES) };
+    if (kind === 'rich') return gearOrRune(P, f + 3, r, 2);
     if (needWing) return { con: 'wing' };
-    const x = r();
-    if (x < .4) return { gear: makeGear(f, r) };
-    if (x < .62) return { con: 'hp' };
-    if (x < .71) return { con: 'mp' };
-    if (x < .81) return { con: 'wing' };
-    if (x < .9) return { con: pick(r, RUNES) };
-    return { gold: Math.round((14 + 5 * f) * (.8 + r() * .6)) };
+    const x = r(); if (x < .12 && (P.con.wing || 0) < 2) return { con: 'wing' };
+    if (x > .88) return { con: pick(r, RUNES) };
+    return gearOrRune(P, f, r);
   };
+  const monDrop = r => { const x = r(); return x < .1 ? 'hp' : x < .15 ? 'mp' : null; };
 
   // ---- floors ---------------------------------------------------------
   // tiles: 0 wall, 1 floor, 2 cracked wall. Same code + floor = same map for everyone.
@@ -213,11 +243,10 @@ const RULES = (() => {
       p = p || free(others); if (p) putMon(p, pick(r, table));
     }
     const drop = (type, c, list, o) => { for (let i = 0; i < c; i++) { const p = free(list); if (p) add(type, p.x, p.y, typeof o === 'function' ? o() : o); } };
-    drop('chest', ri(3, 5), others, { kind: 'plain' });
-    if (r() < .3) drop('chest', 1, rooms, { kind: 'plain' });
+    drop('chest', ri(1, 2), others, { kind: 'plain' });
     drop('maybe', 1, others);                       // becomes a gilded chest if this explorer is lucky
     drop('gem', ri(1, 2), others, () => ({ gem: pick(r, ['atk', 'def', 'mag', 'hp']) }));
-    drop('coins', ri(1, 3), rooms, () => ({ n: Math.round((4 + 1.6 * f) * (.7 + r() * .6)) }));
+    drop('coins', ri(1, 3), rooms, () => ({ n: Math.round((5 + 1.1 * f) * (.7 + r() * .6)) }));
     if (r() < .45) drop('well', 1, others);
     if (f % 5 === 3) drop('shop', 1, [start, ...others]);
     // a hidden nook behind a cracked wall
@@ -227,13 +256,18 @@ const RULES = (() => {
   };
   const luckyChest = (code, f, P) => rng(hash(code + f + P.name + P.trips))() < .13 + .05 * (P.sk.luck || 0) + (P.trips <= 1 && f === 2 ? 1 : 0);
 
+  const fixItem = it => { if (it && it.t == null) { it.t = Math.max(0, TIER.indexOf(String(it.name).split(' ')[0])); it.rar = it.good ? 1 : 0; } return it; };
+  // How an explorer looks to others: weapon kind, then the material of each visible piece ('-' none, 'g' gilded).
+  const LOOK = ['weapon', 'shield', 'armor', 'helm', 'gloves', 'boots', 'amulet'];
+  const lookOf = P => { const w = P.eq.weapon; return (w ? { staff: 't', mace: 'm' }[w.art] || 's' : '-') + LOOK.map(s => { const i = P.eq[s]; return !i ? '-' : i.gilt ? 'g' : (i.t || 0).toString(36); }).join(''); };
+
   // ---- leaving ---------------------------------------------------------
   const keepOnEscape = P => {
     const left = [...P.bag.filter(i => !i.gilt), ...SLOTS.map(s => P.eq[s]).filter(i => i && !i.gilt)];
     P.bag = P.bag.filter(i => i.gilt); for (const s of SLOTS) if (P.eq[s] && !P.eq[s].gilt) P.eq[s] = null;
     if (!P.eq.weapon) P.eq.weapon = newProfile().eq.weapon;
-    P.con = {}; return left;
+    P.con = {}; const scrap = left.reduce((n, i) => n + (i.t ? Math.round(i.val / 4) : 0), 0); P.gold += scrap; return { left: left.filter(i => i.t).length, scrap };
   };
-  return { W, H, LAST, S, clamp, hash, rng, pick, BIOMES, biomeOf, MONSTERS, BOSSES, SLOTS, STATS, makeGear, PERKS, RELICS, makeRelic, rollRelic, SUPPLY, RUNES, MAXRUNE, runeAmount, costOf, SKILLS, BRANCH, spentIn, canLearn, SPELLS, spellCost, newProfile, xpNeed, perk, stats, hit, playerHit, spellHit, pPeriod, mPeriod, forecast, monHit, THREAT, threat, checkpoint, WING_WAIT, addXp, goldGain, drinkAmount, manaPerWin, power, openChest, makeFloor, luckyChest, keepOnEscape, D4 };
+  return { W, H, LAST, S, clamp, hash, rng, pick, BIOMES, biomeOf, MONSTERS, BOSSES, SLOTS, STATS, makeGear, RARITY, TIER, tierOf, grade, fixItem, lookOf, MAXLV, temperCost, temper, monDrop, goodGear, PERKS, RELICS, makeRelic, rollRelic, SUPPLY, RUNES, MAXRUNE, runeAmount, costOf, SKILLS, BRANCH, spentIn, canLearn, SPELLS, spellCost, newProfile, xpNeed, perk, stats, hit, playerHit, spellHit, pPeriod, mPeriod, forecast, monHit, THREAT, threat, checkpoint, WING_WAIT, addXp, goldGain, drinkAmount, manaPerWin, power, openChest, makeFloor, luckyChest, keepOnEscape, D4 };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
