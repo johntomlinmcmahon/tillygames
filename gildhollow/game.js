@@ -5,7 +5,7 @@
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, uid = () => Math.random().toString(36).slice(2, 10), W = G.W, H = G.H;
   let P = G.newProfile(), R = null;        // P: the explorer. R: the current trip, or null in camp
   let map = null, layer = null, fog = null, rock = null, st = null, F = null, path = [], held = null, stepAt = 0, view = { x: 0, y: 0 }, me = { x: 0, y: 0, lx: 0, ly: 0, lt: 0 };
-  let allies = new Map(), dmg = {}, mine = {}, floats = [], people = [], online = false, hudDirty = true, panel = null, mendCd = 0, warned = -1, hover = null, say = null, gifts = [], acks = [], fx = null, sound = true, startFloor = 1, playing = false, bubbles = new Map(), shake = 0;
+  let allies = new Map(), dmg = {}, mine = {}, floats = [], people = [], online = false, hudDirty = true, panel = null, mendCd = 0, hover = null, say = null, gifts = [], acks = [], fx = null, sound = true, startFloor = 1, playing = false, bubbles = new Map(), shake = 0;
 
   // ---- sound ----------------------------------------------------------
   let ac = null;
@@ -70,30 +70,32 @@
   const see = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H && !R.seen[y * W + x]) { R.seen[y * W + x] = 1; fog = null; } };
   const reveal = () => { for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) < 4) see(R.x + x, R.y + y); const o = map.rooms.find(o => R.x >= o.x && R.y >= o.y && R.x < o.x + o.w && R.y < o.y + o.h); if (o) for (let y = o.y - 2; y <= o.y + o.h; y++) for (let x = o.x - 1; x <= o.x + o.w; x++) see(x, y); };
   const loadFloor = fresh => {
-    map = G.makeFloor(R.code, R.f); F = null; path = []; dmg = {}; mine = {}; floats = []; warned = -1; hover = null;
+    map = G.makeFloor(R.code, R.f); F = null; path = []; dmg = {}; mine = {}; floats = []; hover = null;
     const lucky = G.luckyChest(R.code, R.f, P) || R.lucky === R.f; for (const o of map.objs) if (o.type === 'maybe') { if (lucky) { o.type = 'chest'; o.kind = 'gilded'; } else o.type = 'none'; }
     if (lucky) R.lucky = R.f;              // fixed once seen, so learning a skill later cannot make it vanish
     if (fresh) { R.x = map.start.x; R.y = map.start.y; R.seen = new Array(W * H).fill(0); R.got = []; R.stood = 0; R.crack = 0; }
     if (R.crack) for (let i = 0; i < W * H; i++) if (map.t[i] === 2) map.t[i] = 1;
-    me.x = R.x; me.y = R.y; view.x = R.x; view.y = R.y; layer = null; fog = null; reveal(); settle(); recalc(); tell(); tellCamp(); save();
+    me.x = R.x; me.y = R.y; view.x = R.x; view.y = R.y; layer = null; fog = null; reveal(); settle(true); recalc(); tell(); tellCamp(); save();
   };
+  const sealed = () => !!(map && map.boss && !isDead(map.mons[0]));
   const goDown = () => {
-    if (R.dn || F) return; if (R.f >= G.LAST) return leave('won');
+    if (R.dn || F || sealed()) return; if (R.f >= G.LAST) return leave('won');
     R.f++; R.hp = Math.min(st.hp, R.hp + st.hp * .1); SFX.down(); loadFloor(true); const b = G.BIOMES[G.biomeOf(R.f)].name;
-    log(R.f % 10 === 1 ? `Floor ${R.f}. You have reached the ${b}. Fly out from here and you can start on this floor next time.` : `Floor ${R.f}`); if (map.boss) log(`${map.mons[0].name} guards the stairs`, 'bad');
+    log(R.f % 10 === 1 ? `Floor ${R.f}. You have reached the ${b}.${P.boss[R.f - 1] && G.checkpoint(P) >= R.f - 1 ? ' Fly out alive and you can start here next time.' : ''}` : `Floor ${R.f}`); if (map.boss) log(`${map.mons[0].name} guards the stairs`, 'bad');
   };
   // Monsters beaten by someone else still pay you half.
-  const settle = () => {
-    const f = R.f, news = (R.dead[f] | 0) & ~(R.cred[f] | 0); if (!news) return; R.cred[f] = (R.cred[f] | 0) | news; let xp = 0, gold = 0, n = 0;
+  // late: it was already dead when you got here, so the stairs are open but the boss does not count as yours.
+  const settle = late => {
+    const f = R.f, news = (R.dead[f] | 0) & ~(R.cred[f] | 0); if (!news) return; R.cred[f] = (R.cred[f] | 0) | news; if (map.boss && news & 1) layer = null; let xp = 0, gold = 0, n = 0;
     for (const m of map.mons) if (news >> m.i & 1) {
       const fought = mine[m.i] || (F && F.m === m); if (F && F.m === m) F = null; delete mine[m.i];
-      if (fought) { won(m); } else { xp += m.xp / 2; gold += m.gold / 2; n++; if (m.boss) bossLoot(m); }
+      if (fought) { won(m); } else { xp += m.xp / 2; gold += m.gold / 2; n++; if (m.boss && !late) bossLoot(m); }
     }
     if (n) { gold = G.goldGain(P, gold); P.gold += gold; log(`Your share of ${n} ${n > 1 ? 'fights' : 'fight'}: ${Math.round(xp)} experience, ${gold} gold`); gain(xp); }
     save(); hudDirty = true;
   };
-  const won = m => { const gold = G.goldGain(P, m.gold); P.gold += gold; R.kills++; R.mp = Math.min(st.mp, R.mp + G.manaPerWin(P)); float(m.x, m.y, `+${gold} gold`, '#f2c94c'); if (m.boss) bossLoot(m); gain(m.xp); beep(160, .15, 'square', .03, 60); };
-  const bossLoot = m => { log(`${m.name} is beaten. The stairs are open.`, 'gilt'); take(G.rollRelic(R.f, P.arts, Math.random)); P.con.wing = con('wing') + 1; log('You also find homeward wings'); SFX.gilt(); };
+  const won = m => { P.met[m.name] = 1; const gold = G.goldGain(P, m.gold); P.gold += gold; R.kills++; R.mp = Math.min(st.mp, R.mp + G.manaPerWin(P)); float(m.x, m.y, `+${gold} gold`, '#f2c94c'); if (m.boss) bossLoot(m); gain(m.xp); beep(160, .15, 'square', .03, 60); };
+  const bossLoot = m => { P.boss[R.f] = 1; layer = null; log(`${m.name} is beaten. The stairs are open.`, 'gilt'); take(G.rollRelic(R.f, P.arts, Math.random)); P.con.wing = con('wing') + 1; log('You also find homeward wings'); SFX.gilt(); };
   const gain = xp => { const up = G.addXp(P, xp); if (up) { recalc(); if (!R.dn) { R.hp = st.hp; R.mp = st.mp; } log(`Level ${P.lvl}! Health and mana restored, and a skill point to spend`, 'gilt'); SFX.level(); tellCamp(); } };
   const take = (it, how = 'You found') => {
     if (it.relic) P.arts[it.relic] = 1; const empty = !P.eq[it.slot] || (it.slot === 'weapon' && P.eq.weapon.val <= 4 && G.power(it) > G.power(P.eq.weapon));
@@ -113,13 +115,13 @@
     const t = cell(x, y); if (!t) return; const m = monAt(x, y);
     if (m) { path = []; return bump(m); }
     if (t === 2) { map.t[y * W + x] = 1; R.crack = 1; layer = null; log('The wall crumbles. There is a hidden nook behind it.'); SFX.loot(); shake = 6; path = []; for (const [a, b] of G.D4) { see(x + a, y + b); see(x + 2 * a, y + 2 * b); } save(); return; }
-    R.x = x; R.y = y; warned = -1; SFX.step(); reveal();
+    R.x = x; R.y = y; SFX.step(); reveal();
     const a = onFloor().find(a => a.dn && a.x === x && a.y === y); if (a) { fx = { id: uid(), k: 'revive', to: a.id, f: R.f, x, y, n: 0 }; log(`You help ${a.n} up`); SFX.level(); }
     const o = objAt(x, y); if (o) touch(o, last); hudDirty = true; tell();
   };
   const touch = (o, last) => {
     const got = () => { R.got.push(o.i); save(); };
-    if (o.type === 'chest') { got(); const l = G.openChest(R.f, o.kind, P, Math.random); if (l.gear) { take(l.gear); l.gear.gilt ? SFX.gilt() : SFX.loot(); } if (l.con) { P.con[l.con] = con(l.con) + 1; log(`You found ${aSup(l.con)}`); SFX.loot(); } if (l.gold) { const n = G.goldGain(P, l.gold); P.gold += n; float(o.x, o.y, `+${n} gold`, '#f2c94c'); SFX.loot(); } }
+    if (o.type === 'chest') { got(); R.dry = con('wing') ? 0 : (R.dry || 0) + 1; const l = G.openChest(R.f, o.kind, P, Math.random, R.dry >= G.WING_WAIT); if (l.con === 'wing') R.dry = 0; if (l.gear) { take(l.gear); l.gear.gilt ? SFX.gilt() : SFX.loot(); } if (l.con) { P.con[l.con] = con(l.con) + 1; log(`You found ${aSup(l.con)}`); SFX.loot(); } if (l.gold) { const n = G.goldGain(P, l.gold); P.gold += n; float(o.x, o.y, `+${n} gold`, '#f2c94c'); SFX.loot(); } }
     if (o.type === 'coins') { got(); const n = G.goldGain(P, o.n); P.gold += n; float(o.x, o.y, `+${n} gold`, '#f2c94c'); beep(900, .07, 'square', .02, 1300); }
     if (o.type === 'gem') { got(); P.gem[o.gem]++; const old = st.hp; recalc(); if (o.gem === 'hp') R.hp += st.hp - old; float(o.x, o.y, { atk: '+1 attack', def: '+1 defense', mag: '+1.5 magic', hp: '+6 health' }[o.gem], '#fff'); SFX.loot(); }
     if (o.type === 'well' && (R.hp < st.hp * .9 || R.mp < st.mp * .7)) { got(); R.hp = Math.min(st.hp, R.hp + st.hp / 2); R.mp = Math.min(st.mp, R.mp + st.mp / 2); log('Cold, clean water. Half your health and mana return.'); SFX.level(); }
@@ -128,7 +130,10 @@
 
   // ---- fighting -----------------------------------------------------------
   const leftOf = m => { let n = m.max - (mine[m.i] || 0); const d = dmg[m.i]; if (d) for (const k in d) n -= d[k]; return n; };
-  const bump = m => { const c = G.forecast(P, st, m, leftOf(m)); if (c.loss >= R.hp && warned !== m.i) { warned = m.i; hudDirty = true; return; } warned = -1; fight(m); };
+  const bump = m => fight(m);
+  // Running costs you a free blow. Whatever you did to the monster stays done. Bosses do not let you go.
+  const run = () => { if (!F || F.m.boss || R.dn) return; const m = F.m; F = null; held = null; path = []; const h = G.monHit(m, st, Math.random); m.lt = performance.now(); m.lx = R.x - m.x; m.ly = R.y - m.y; hurt(m, h); if (R && !R.dn) { log(`You break away from the ${m.name.toLowerCase()}`); tell(); } hudDirty = true; };
+  const hurt = (m, h) => { R.hp -= h.n; hudDirty = true; float(R.x, R.y, '-' + h.n + (h.big ? '!' : ''), h.big ? '#ff6a5a' : '#ff9d8c'); SFX.hurt(); if (h.big || h.n > st.hp * .2) shake = 6; if (R.hp <= 0 && P.sk.stand && !R.stood) { R.stood = 1; R.hp = 1; log('You refuse to fall', 'bad'); } if (R.hp <= 0) fall(m); };
   const fight = m => { if (F || R.dn || Math.abs(m.x - R.x) + Math.abs(m.y - R.y) !== 1) return; F = { m, tp: 300, tm: 0, first: !mine[m.i], cd: 0 }; path = []; hudDirty = true; tell(); };
   const strike = (m, n, c, big) => { n = Math.min(n, Math.max(0, leftOf(m))); if (!n) return; mine[m.i] = (mine[m.i] || 0) + n; float(m.x, m.y, n + (big ? '!' : ''), c); tell(); };
   const checkKill = () => { if (!R || !map) return; let k = 0; for (const m of map.mons) if (!isDead(m) && (mine[m.i] || dmg[m.i]) && leftOf(m) <= 0) { R.dead[R.f] = (R.dead[R.f] | 0) | 1 << m.i; k = 1; } if (k) { settle(); tell(); } };
@@ -139,17 +144,16 @@
     if (F.tm >= G.mPeriod(m)) {
       F.tm = 0; const n = 1 + onFloor().filter(a => a.ft === m.i && !a.dn).length; m.lt = performance.now(); m.lx = R.x - m.x; m.ly = R.y - m.y;
       if (n > 1 && Math.random() > 1.15 / n) return;       // it swung at a friend instead
-      const d = G.hit(m.atk, st.def, Math.random); R.hp -= d; hudDirty = true; float(R.x, R.y, '-' + d, '#ff9d8c'); SFX.hurt(); if (d > st.hp * .2) shake = 5;
+      const h = G.monHit(m, st, Math.random), d = h.n; hurt(m, h); if (!R || R.dn || !F) return;
       const th = G.perk(P, 'thorns'); if (th) strike(m, Math.round(d * th / 100), '#c4f5cc'); if (Math.random() < .15 * (P.sk.ripo || 0)) strike(m, G.playerHit(st, m, Math.random), '#ffd088');
-      if (R.hp <= 0 && P.sk.stand && !R.stood) { R.stood = 1; R.hp = 1; log('You refuse to fall', 'bad'); }
-      if (R.hp <= 0) return fall(m); checkKill(); tell();
+      checkKill(); tell();
     }
   };
   const fall = m => { R.hp = 0; F = null; R.by = m.name; if (onFloor().some(a => !a.dn)) { R.dn = Date.now() + 30000; SFX.down(); hudDirty = true; closePanel(); tell(); } else die(); };
   const cast = el => {
     const c = G.spellCost(P); if (!R || R.dn || R.mp < c || !P.sk[el]) return;
     if (el === 'mend') { if (mendCd > 0) return; mendCd = 2500; R.mp -= c; const n = Math.round(st.hp * .18 + st.mag * 1.2); R.hp = Math.min(st.hp, R.hp + n); float(R.x, R.y, '+' + n, '#8ff0ad'); fx = { id: uid(), k: 'mend', to: '', n, f: R.f, x: R.x, y: R.y }; SFX.level(); tell(); }
-    else { if (!F || F.cd > 0) return; F.cd = 900; R.mp -= c; const m = F.m, n = G.spellHit(P, st, m, el, Math.random); SFX.cast(); m.fl = [G.SPELLS[el].col, performance.now()]; strike(m, n, G.SPELLS[el].col, m.weak === el); checkKill(); }
+    else { if (!F || F.cd > 0) return; F.cd = 900; R.mp -= c; const m = F.m, n = G.spellHit(P, st, m, el, Math.random); SFX.cast(); m.fl = [G.SPELLS[el].col, performance.now()]; if (m.weak === el && !P.met[m.name]) { P.met[m.name] = 1; log(`The ${m.name.replace(/^The /, '').toLowerCase()} hates ${el}!`, 'gilt'); } strike(m, n, G.SPELLS[el].col, m.weak === el); checkKill(); }
     hudDirty = true;
   };
   const drink = k => { if (!R || R.dn || !con(k)) return; const full = k === 'hp' ? R.hp >= st.hp : R.mp >= st.mp; if (full) return log(k === 'hp' ? 'You are already at full health' : 'Your mana is already full'); P.con[k]--; const n = G.drinkAmount(P, st, k); if (k === 'hp') R.hp = Math.min(st.hp, R.hp + n); else R.mp = Math.min(st.mp, R.mp + n); float(R.x, R.y, '+' + n, k === 'hp' ? '#8ff0ad' : '#a8d3ff'); beep(300, .2, 'sine', .06, 700); hudDirty = true; tell(); save(); };
@@ -157,20 +161,21 @@
   // ---- starting and ending a trip -------------------------------------------
   const newCode = () => { let s = ''; for (let i = 0; i < 4; i++) s += 'BCDFGHJKLMNPRSTVWXZ'[Math.floor(Math.random() * 19)]; return s; };
   const enter = (code, f, show) => {
-    const snap = JSON.stringify(P); P.trips++; const kit = con('hp') < 2; P.con.hp = Math.max(2, con('hp'));
+    const snap = JSON.stringify(P); P.trips++; delete P.con.wing; const kit = con('hp') < 2; P.con.hp = Math.max(2, con('hp'));
     R = { code, f, start: f, x: 0, y: 0, hp: 1e9, mp: 1e9, seen: [], got: [], dead: {}, cred: {}, snap, listed: show, kills: 0, gilded: 0, dn: 0, lvl: P.lvl, gold: P.gold };
-    allies = new Map(); gifts = []; acks = []; fx = null; closePanel(); recalc(); Net.enter(code); loadFloor(true); log(`Floor ${f}`); if (kit) log('The camp packs you two red draughts'); log('Tap or use the arrow keys to walk'); cv.focus({ preventScroll: true });
+    allies = new Map(); gifts = []; acks = []; fx = null; closePanel(); recalc(); Net.enter(code); loadFloor(true); log(`Floor ${f}`); if (kit) log('The camp packs you two red draughts'); log('You have no way out yet. Find homeward wings in a chest.'); log('Tap or use the arrow keys to walk'); cv.focus({ preventScroll: true });
   };
   let summary = null;
   const endTrip = () => { Net.leave(); R = null; F = null; map = null; allies = new Map(); mine = {}; dmg = {}; path = []; recalc(); tellCamp(); save(); open('end'); hudDirty = true; };
   const leave = why => {
     const f = R.f; for (const x of gifts) giveBack(x); gifts = [];
-    P.best = Math.max(P.best, f); P.cp = Math.max(P.cp, Math.min(40, Math.floor((f - 1) / 10) * 10)); if (why === 'won') P.won++;
+    P.best = Math.max(P.best, f); P.cp = G.checkpoint(P); if (why === 'won') P.won++;
     const kept = [...P.bag, ...Object.values(P.eq)].filter(i => i && i.gilt), before = JSON.parse(R.snap), was = [...before.bag, ...Object.values(before.eq)].filter(i => i && i.gilt).map(i => i.name);
     const left = G.keepOnEscape(P); summary = { ok: true, won: why === 'won', f, lv: P.lvl - before.lvl, gold: P.gold - before.gold, gems: Object.keys(P.gem).reduce((n, k) => n + P.gem[k] - before.gem[k], 0), kills: R.kills, news: kept.filter(i => !was.includes(i.name)), left: left.filter(i => i.val > 4).length };
     why === 'won' ? SFX.gilt() : SFX.cast(); endTrip();
   };
-  const die = () => { const f = R.f, by = R.by, kills = R.kills, trips = P.trips, old = JSON.parse(R.snap); summary = { ok: false, f, by, kills, lv: P.lvl - old.lvl, gold: Math.max(0, P.gold - old.gold) }; P = old; P.trips = trips; SFX.die(); endTrip(); };
+  const migrate = p => { p.met = p.met || {}; p.boss = p.boss || {}; for (let b = 10; b <= p.cp; b += 10) p.boss[b] = 1; return p; };      // saves from before bosses were tracked
+  const die = () => { const f = R.f, by = R.by, kills = R.kills, trips = P.trips, old = JSON.parse(R.snap); summary = { ok: false, f, by, kills, lv: P.lvl - old.lvl, gold: Math.max(0, P.gold - old.gold) }; const met = P.met; P = migrate(old); P.met = met; P.trips = trips; SFX.die(); endTrip(); };
 
   // ---- menus -----------------------------------------------------------------
   const head = (t, sub = '', close = true) => `<header><h2>${t}</h2>${close ? '<button data-a="close">Close</button>' : ''}</header>${sub ? `<p class="sub">${sub}</p>` : ''}`;
@@ -181,7 +186,7 @@
     return `<div class="it ${it.gilt ? 'gilt' : ''}">${ico(G2.item(it))}<div><b>${esc(it.name)}</b><small>${itemTip(it)}</small>${d}</div><div class="bs">${btns}</div></div>`;
   };
   let pending = null;   // a rune, gift or gilding waiting for its target
-  const shopStock = () => { const f = R ? R.f : P.cp + 1, r = G.rng(G.hash((R ? R.code + R.f : 'camp') + P.name + P.trips)); return { f, gear: [0, 1, 2].map(() => G.makeGear(f + 1, r, .2)), sup: R ? ['hp', 'mp', 'wing', G.pick(r, G.RUNES), 'iron', 'stone'].filter((k, i, a) => a.indexOf(k) === i) : ['hp', 'mp', 'wing'] }; };
+  const shopStock = () => { const f = R ? R.f : P.cp + 1, r = G.rng(G.hash((R ? R.code + R.f : 'camp') + P.name + P.trips)); return { f, gear: [0, 1, 2].map(() => G.makeGear(f + 1, r, .2)), sup: R ? ['hp', 'mp', 'wing', G.pick(r, G.RUNES), 'iron', 'stone'].filter((k, i, a) => a.indexOf(k) === i) : ['hp', 'mp'] }; };
   const PANELS = {
     invite() {
       if (!Online.code) return head('Play with friends', 'Open a room and you get a code to share. Everyone who joins meets you at this camp.') + '<button class="go" data-a="host">Host a room</button><p id="ierr" role="alert"></p>';
@@ -190,7 +195,7 @@
     },
     enter() {
       const caves = {}; for (const p of people) if (!p.me && p.c) (caves[p.c] = caves[p.c] || []).push(p); const fl = []; for (let f = 1; f <= P.cp + 1; f += 10) fl.push(f); if (!fl.includes(startFloor)) startFloor = fl.at(-1);
-      return head('Enter the cave') + `<h3>Open caves</h3><div class="list">${Object.entries(caves).map(([c, ps]) => { const f = Math.min(...ps.map(p => p.f)); return `<div class="it">${ico(G2.get('hero', G2.LOOKS[ps[0].k]))}<div><b>${ps.map(p => esc(p.n)).join(', ')}</b><small>On floor ${f}${f > P.lvl * 1.3 + 8 ? '. Deep for your level, so stay close to them' : ''}</small></div><div class="bs"><button class="go" data-a="join" data-v="${esc(c)}" data-f="${f}">Join</button></div></div>`; }).join('') || `<p class="sub">${online ? 'Nobody is down there yet. Start one and the others in your room can join you.' : 'You are playing alone. To bring friends, go back and choose Invite.'}</p>`}</div>
+      return head('Enter the cave') + `<h3>Open caves</h3><div class="list">${Object.entries(caves).map(([c, ps]) => { const f = Math.min(...ps.map(p => p.f)); return `<div class="it">${ico(G2.get('hero', G2.LOOKS[ps[0].k]))}<div><b>${ps.map(p => esc(p.n)).join(', ')}</b><small>On floor ${f}${f > P.lvl * 1.3 + 8 ? '. Deep for your level, so stay close to them' : ''}${f > P.cp + 10 ? '. Your own starting floor only moves down for bosses you help beat, in order' : ''}</small></div><div class="bs"><button class="go" data-a="join" data-v="${esc(c)}" data-f="${f}">Join</button></div></div>`; }).join('') || `<p class="sub">${online ? 'Nobody is down there yet. Start one and the others in your room can join you.' : 'You are playing alone. To bring friends, go back and choose Invite.'}</p>`}</div>
       <h3>Start your own</h3>${fl.length > 1 ? `<div class="chips" role="group" aria-label="Starting floor">${fl.map(f => `<button data-a="sf" data-v="${f}" aria-pressed="${f === startFloor}">Floor ${f}</button>`).join('')}</div>` : ''}
 <button class="go" data-a="new">Start a new cave</button>`;
     },
@@ -215,12 +220,12 @@
     say() { return head('Say something', online ? '' : 'Nobody else is connected right now, so only you will see this.') + `<div class="chips">${PHRASES.map(t => `<button data-a="phrase" data-v="${t}">${t}</button>`).join('')}</div>` + (TYPED_CHAT ? `<form data-f="say" style="display:flex;gap:8px"><label for="line" style="position:absolute;opacity:0;pointer-events:none">Message</label><input id="line" type="text" maxlength="90" autocomplete="off" placeholder="Or type a message"><button class="go">Say it</button></form>` : ''); },
     wings() { const g1 = [...P.bag, ...Object.values(P.eq)].filter(i => i && i.gilt), l = [...P.bag, ...Object.values(P.eq)].filter(i => i && !i.gilt).length; return head('Fly out of the cave?', '', false) + `<div class="two"><div class="it"><div><b>You keep</b><small>Your levels, ${P.gold} gold, every stat gem, and ${g1.length ? g1.map(i => `<span class="gt">${esc(i.name)}</span>`).join(', ') : 'no gilded gear yet'}</small></div></div><div class="it"><div><b>You leave behind</b><small>${l} ordinary ${l === 1 ? 'piece' : 'pieces'} of gear and all supplies</small></div></div></div><button class="go" data-a="fly">Fly out</button><button data-a="close">Stay a while</button>`; },
     help() {
-      return head('How to play') + `<div class="list">${[['Walk', 'Tap where you want to go, or use the arrow keys or W A S D.'], ['Fight', 'Walk into a monster and you trade blows until one of you falls. The number above a monster is how much health it should cost you. A skull means it would probably kill you.'], ['Cast', 'Spells hit much harder when they match a monster’s weakness.'], ['Get out alive', 'Homeward wings are the only way out. You keep levels, gold, gems and gilded gear. Fall in the cave and you lose everything from that trip.'], ['Go together', 'Everyone in a cave shares the same floors and monsters. Fight side by side to split its attacks. Each of you opens your own chests. If a friend falls, walk onto them within 30 seconds.'], ['Look closely', 'Some walls are cracked. Walk into them.']].map(([a, b]) => `<div class="it"><div><b>${a}</b><small>${b}</small></div></div>`).join('')}</div><button data-a="sound">Sound is ${sound ? 'on' : 'off'}</button>${R ? '<button data-a="quit">Give up this trip and lose what you found</button>' : ''}`;
+      return head('How to play') + `<div class="list">${[['Walk', 'Tap where you want to go, or use the arrow keys or W A S D.'], ['Fight', 'Walk into a monster and you trade blows until one of you falls. You can run, but it gets a free hit on you. Bosses never let you run.'], ['Know your enemy', 'A new kind of monster shows only a question mark. Beat one and you get a feel for how tough they are, but never a promise. Any of them can land a heavy blow.'], ['Cast', 'Spells hit much harder when they match a monster’s weakness.'], ['Get out alive', 'You go in with no way out. Homeward wings turn up in chests, bosses carry them, and traders in the cave sell them. Use a pair to leave. You keep levels, gold, gems and gilded gear. Fall in the cave and you lose everything from that trip.'], ['Go together', 'Everyone in a cave shares the same floors and monsters. Fight side by side to split its attacks. Each of you opens your own chests. If a friend falls, walk onto them within 30 seconds.'], ['Beat the boss', 'Every tenth floor has one, and the stairs stay locked until it falls. Beat it and fly out alive, and you can start below it next time.'], ['Look closely', 'Some walls are cracked. Walk into them.']].map(([a, b]) => `<div class="it"><div><b>${a}</b><small>${b}</small></div></div>`).join('')}</div><button data-a="sound">Sound is ${sound ? 'on' : 'off'}</button>${R ? '<button data-a="quit">Give up this trip and lose what you found</button>' : ''}`;
     },
     quit() { return head('Give up this trip?', 'You go back to camp as you were before you entered.', false) + '<button data-a="quit2">Give up</button><button class="go" data-a="close">Keep going</button>'; },
     end() {
       const s = summary; if (!s) return head('Back at camp'); const n = (a, b) => `<div><b>${a}</b>${b}</div>`;
-      return head(s.won ? 'You beat Gildhollow' : s.ok ? 'Safely out' : 'You fell on floor ' + s.f, s.won ? 'The Gilded Worm is dead and you walked out into daylight.' : s.ok ? '' : `${esc(s.by || 'The dark')} got the better of you. You wake at camp as you were before this trip.`, false) + `<div class="nums">${n(s.f, 'floor reached')}${n(s.kills, 'monsters beaten')}${n((s.ok ? '+' : '') + s.lv, s.ok ? 'levels gained' : 'levels lost')}${n((s.ok && s.gold >= 0 ? '+' : '') + s.gold, s.ok ? (s.gold < 0 ? 'gold, after spending' : 'gold gained') : 'gold lost')}${s.ok ? n('+' + s.gems, 'gems') : ''}</div>${s.ok ? (s.news.length ? `<div class="list">${s.news.map(i => itemRow(i, '')).join('')}</div>` : '<p>No gilded gear this time.</p>') + (s.left ? `<p class="sub">${s.left} ordinary ${s.left > 1 ? 'pieces' : 'piece'} of gear stayed in the cave.</p>` : '') : '<p>Next time, watch the numbers above the monsters and fly out while you still can.</p>'}<button class="go" data-a="close">Back to camp</button>`;
+      return head(s.won ? 'You beat Gildhollow' : s.ok ? 'Safely out' : 'You fell on floor ' + s.f, s.won ? 'The Gilded Worm is dead and you walked out into daylight.' : s.ok ? '' : `${esc(s.by || 'The dark')} got the better of you. You wake at camp as you were before this trip.`, false) + `<div class="nums">${n(s.f, 'floor reached')}${n(s.kills, 'monsters beaten')}${n((s.ok ? '+' : '') + s.lv, s.ok ? 'levels gained' : 'levels lost')}${n((s.ok && s.gold >= 0 ? '+' : '') + s.gold, s.ok ? (s.gold < 0 ? 'gold, after spending' : 'gold gained') : 'gold lost')}${s.ok ? n('+' + s.gems, 'gems') : ''}</div>${s.ok ? (s.news.length ? `<div class="list">${s.news.map(i => itemRow(i, '')).join('')}</div>` : '<p>No gilded gear this time.</p>') + (s.left ? `<p class="sub">${s.left} ordinary ${s.left > 1 ? 'pieces' : 'piece'} of gear stayed in the cave.</p>` : '') : '<p>What you learned about the monsters stays with you.</p>'}<button class="go" data-a="close">Back to camp</button>`;
     },
   };
   const renderPanel = () => { if (!panel) return; const p = $('panel'), y = p.scrollTop, keep = document.activeElement && p.contains(document.activeElement) ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null; paint(p, PANELS[panel]); p.scrollTop = y; if (keep && keep[0]) { const b = [...p.querySelectorAll('button')].find(b => b.dataset.a === keep[0] && b.dataset.v === keep[1]); (b && !b.disabled ? b : p).focus({ preventScroll: true }); } };
@@ -245,7 +250,7 @@
     async host(v, b) { b.disabled = true; b.textContent = 'Opening a room'; try { await Online.host(); inRoom(); Net.start(); tellCamp(); } catch (e) { if (panel === 'invite') $('ierr').textContent = WHY[e] || WHY.off; b.disabled = false; b.textContent = 'Try again'; return; } hudDirty = true; if (panel === 'invite') renderPanel(); },
     copy(v) { const t = v === 'link' ? Online.link() : Online.code; setTimeout(() => { const b = document.querySelector(`#panel [data-a=copy][data-v=${v}]`), ok = () => { if (b) b.textContent = 'Copied'; }; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok, () => { const i = $('ilink'); if (i) { i.value = t; i.select(); try { if (document.execCommand('copy')) ok(); } catch (e) { } } }); }); },
     part() { location.href = location.pathname; },
-    open: v => open(v), down: () => goDown(), fight() { const m = map.mons[warned]; warned = -1; if (m && !isDead(m)) fight(m); }, back() { warned = -1; }, giveup() { die(); }, cast, hp: () => drink('hp'), mp: () => drink('mp'),
+    open: v => open(v), down: () => goDown(), run, giveup() { die(); }, cast, hp: () => drink('hp'), mp: () => drink('mp'),
   };
   $('app').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (e.target === $('veil') && panel !== 'end') return ACT.close(); if (!b || b.disabled) return; const was = panel; ACT[b.dataset.a](b.dataset.v, b); hudDirty = true; if (panel && panel === was) renderPanel(); });
   $('panel').addEventListener('submit', e => { e.preventDefault(); const k = e.target.dataset.f; if (k === 'say') { speak($('line').value); closePanel(); cv.focus({ preventScroll: true }); } });
@@ -264,17 +269,18 @@
     const k = html(); icons.length = 0; if (k.replace(/data-ico="\d+"/g, '') !== actKey) { const a = document.activeElement, v = $('acts').contains(a) ? [a.dataset.a, a.dataset.v] : null; paint($('acts'), html); actKey = k.replace(/data-ico="\d+"/g, ''); if (v) { const b = [...$('acts').children].find(b => b.dataset.a === v[0] && b.dataset.v === v[1]); if (b && !b.disabled) b.focus(); else cv.focus({ preventScroll: true }); } }
     card();
   };
-  const stairsHere = () => { const o = R && map.objs.find(o => o.type === 'stairs'); return o && o.x === R.x && o.y === R.y && !F && !(map.boss && !isDead(map.mons[0])); };
+  const stairsHere = () => { const o = R && map.objs.find(o => o.type === 'stairs'); return o && o.x === R.x && o.y === R.y && !F && !sealed(); };
+  const TCOL = ['#c8f09a', '#ffe08a', '#ffb070', '#ff8f80'];
   const TRAIT = { swift: 'Fast', armored: 'Thick shell, shrugs off strikes', ghostly: 'Strikes pass through, spells do not' };
   const card = () => {
-    let m = null, mode = ''; if (R && !R.dn) { if (F) { m = F.m; mode = 'f'; } else if (warned >= 0) { m = map.mons[warned]; mode = 'w'; } else if (hover && !isDead(hover)) { m = hover; mode = 'h'; } }
-    const seal = R && !F && map.boss && !isDead(map.mons[0]) && map.objs.some(o => o.type === 'stairs' && o.x === R.x && o.y === R.y);
-    const key = R && R.dn ? 'dn' : m ? mode + m.i + R.f + st.atk + st.def + (mode === 'w' ? Math.ceil(R.hp) : '') : seal ? 'seal' : ''; $('card').hidden = !key;
+    let m = null, mode = ''; if (R && !R.dn) { if (F) { m = F.m; mode = 'f'; } else if (hover && !isDead(hover)) { m = hover; mode = 'h'; } }
+    const seal = R && map && !F && sealed() && map.objs.some(o => o.type === 'stairs' && o.x === R.x && o.y === R.y);
+    const key = R && R.dn ? 'dn' : m ? mode + m.i + R.f + G.threat(P, st, m) + (P.met[m.name] || 0) : seal ? 'seal' : ''; $('card').hidden = !key;
     if (key !== cardKey) {
       cardKey = key; if (key === 'dn') $('card').innerHTML = '<div><h3>You are down<span id="dnt"></span></h3><p>A friend can walk onto you to help you up.</p></div>'; else if (key === 'seal') $('card').innerHTML = `<div><h3>The stairs are sealed</h3><p>${esc(map.mons[0].name)} has to fall first.</p></div>`;
-      else if (key) { const c = G.forecast(P, st, m, leftOf(m)); paint($('card'), () => `${ico(G2.get(m.art, m.col), 3)}<div><h3>${esc(m.name)}<span id="ft"></span></h3><div class="bar foe"><i id="fb"></i><span id="fhp"></span></div><p>${mode === 'w' ? `<b>This will probably kill you.</b> It hits for about ${G.hit(m.atk, st.def, () => .5)} and you have ${Math.ceil(R.hp)} health.` : `Attack ${m.atk}, defense ${m.def}. Weak to <b style="color:${G.SPELLS[m.weak].col}">${m.weak}</b>${m.trait ? '. ' + TRAIT[m.trait] : ''}`}</p>${mode === 'w' ? '<div class="row"><button data-a="fight">Fight anyway</button><button class="go" data-a="back">Back away</button></div>' : ''}</div>`); }
+      else if (key) { const k = G.threat(P, st, m), met = P.met[m.name]; paint($('card'), () => `${ico(G2.get(m.art, m.col), 3)}<div><h3>${esc(m.name)}<span id="ft"></span></h3><div class="bar foe" role="img" aria-label="Its health"><i id="fb"></i></div><p>${met ? `${k >= 0 ? `<b style="color:${TCOL[k]}">${G.THREAT[k]}.</b> ` : ''}Weak to <b style="color:${G.SPELLS[m.weak].col}">${m.weak}</b>${m.trait ? '. ' + TRAIT[m.trait] : ''}` : m.boss ? 'You have never faced this before.' : 'You have never fought one of these.'}</p></div>${mode === 'f' && !m.boss ? '<button data-a="run">Run</button>' : ''}`); }
     }
-    if (m) { const l = Math.max(0, leftOf(m)); $('fb').style.transform = `scaleX(${l / m.max})`; $('fhp').textContent = `${l} / ${m.max}`; const n = onFloor().filter(a => a.ft === m.i).map(a => a.n); $('ft').textContent = n.length ? `with ${n.join(', ')}` : ''; }
+    if (m) { const l = Math.max(0, leftOf(m)); $('fb').style.transform = `scaleX(${l / m.max})`; const n = onFloor().filter(a => a.ft === m.i).map(a => a.n); $('ft').textContent = n.length ? `with ${n.join(', ')}` : ''; }
     if (key === 'dn') $('dnt').textContent = Math.max(0, Math.ceil((R.dn - Date.now()) / 1000)) + 's';
   };
 
@@ -292,6 +298,7 @@
       if (t === 2) { const q = P.sk.nose ? '#ffe9a8' : '#00000090'; [[7, 2], [8, 3], [8, 4], [7, 5], [6, 6], [7, 7], [8, 8], [9, 9], [8, 10], [7, 11], [5, 6], [10, 8], [11, 7], [4, 5]].forEach(([i, j]) => p(X + i, Y + j, 1, 1, q)); }
     }
     const s = map.objs.find(o => o.type === 'stairs'), X = s.x * 16, Y = s.y * 16; p(X, Y, 16, 16, B.face2); for (let k = 0; k < 4; k++) { p(X + 1 + k, Y + 1 + k * 4, 14 - k * 2, 3, ['#d9c6b0', '#a8927e', '#6e5a50', '#2a1a1e'][k]); p(X + 1 + k, Y + 4 + k * 4, 14 - k * 2, 1, '#1c1216'); }
+    if (sealed()) { p(X, Y, 16, 16, '#1c121699'); for (let k = 0; k < 4; k++) { p(X + 1 + k * 4, Y, 2, 16, '#aeb6c4'); p(X + 2 + k * 4, Y, 1, 16, '#76809a'); } p(X, Y + 3, 16, 2, '#aeb6c4'); p(X, Y + 11, 16, 2, '#aeb6c4'); p(X + 5, Y + 5, 6, 6, '#e8b93c'); p(X + 7, Y + 7, 2, 3, '#1c1216'); }
   };
   const buildFog = () => { fog = document.createElement('canvas'); fog.width = W + 2; fog.height = H + 2; const c = fog.getContext('2d'), d = c.createImageData(W + 2, H + 2); for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) { const i = ((y + 1) * (W + 2) + x + 1) * 4, s = x >= 0 && y >= 0 && x < W && y < H && R.seen[y * W + x]; d.data[i] = 24; d.data[i + 1] = 11; d.data[i + 2] = 17; d.data[i + 3] = s ? 0 : 255; } c.putImageData(d, 0, 0);
     // chips of rock in the dark, so the unexplored cave reads as stone and not as nothing
@@ -308,7 +315,7 @@
     const bob = (i, s = 420) => calm ? 0 : Math.round(Math.sin(t / s + i * 1.7)) * Z * .5, vis = o => R.seen[o.y * W + o.x], shadow = (x, y, w = .6) => { g.fillStyle = '#00000055'; g.beginPath(); g.ellipse(sx(x), sy(y) - 1.5 * Z, T * w / 2, T * .13, 0, 0, 7); g.fill(); };
     const list = [];
     for (const o of map.objs) { if (o.type === 'none' || o.type === 'stairs') continue; const got = R.got.includes(o.i); if (got && o.type !== 'chest' && o.type !== 'well') continue; if (!vis(o)) continue; list.push([o.y, () => { shadow(o.x, o.y, .8); const y = sy(o.y) - Z; if (o.type === 'chest') { const c = o.kind === 'gilded' ? { d: '#e8b93c', b: '#8f6620', c: '#fff2a8', y: '#c94f4f' } : { b: '#573320', c: '#b07a4e' }; spr(G2.get(got ? 'open' : 'chest', undefined, c), sx(o.x), y); if (o.kind === 'gilded' && !got) spark(sx(o.x), y - 8 * Z, t); } if (o.type === 'gem') spr(G2.get('gem', G2.GEM[o.gem]), sx(o.x), y + bob(o.i) - Z, { z: .75 }); if (o.type === 'coins') spr(G2.get('coins', ['#e8b93c', '#b98a24', '#fff2a8'], { b: '#8f6620' }), sx(o.x), y, { z: .8 }); if (o.type === 'well') { g.globalAlpha = got ? .5 : 1; spr(G2.get('well', got ? ['#76809a', '#59627a', '#8a94ae'] : ['#5ac8e8', '#2f86b0', '#d6f6ff']), sx(o.x), y); g.globalAlpha = 1; } if (o.type === 'shop') spr(G2.get('stall', ['#8dab46', '#546b28', '#cbe388']), sx(o.x), y, { z: 1.15 }); }]); }
-    for (const m of map.mons) { if (isDead(m) || !vis(m)) continue; list.push([m.y, () => { const [a, b] = hop(m, t), s = G2.get(m.art, m.col), z = m.boss ? 1.6 : 1, x = sx(m.x + a), y = sy(m.y + b) - Z; shadow(m.x, m.y, m.boss ? 1.1 : .75); spr(s, x, y + bob(m.i, 300 / m.spd), { z }); if (m.fl && t - m.fl[1] < 260) { g.globalAlpha = .75 * (1 - (t - m.fl[1]) / 260); g.fillStyle = m.fl[0]; g.beginPath(); g.arc(x, y - T * .45, T * .75, 0, 7); g.fill(); g.globalAlpha = 1; } const l = leftOf(m), top = y - s.height * z * Z - 4 * dpr; if (l < m.max) { g.fillStyle = '#1c0d13'; g.fillRect(x - T * .42, top - 2 * dpr, T * .84, 6 * dpr); g.fillStyle = '#e06aa0'; g.fillRect(x - T * .42 + dpr, top - dpr, (T * .84 - 2 * dpr) * Math.max(0, l / m.max), 4 * dpr); } if (!F || F.m !== m) { const c = G.forecast(P, st, m, l), k = c.loss / Math.max(1, R.hp); if (k >= 1) spr(G2.get('skull'), x, top - 2 * dpr, { z: .55 }); else text(c.loss ? '-' + c.loss : 'easy', x, top - 5 * dpr, k > .45 ? '#ffc873' : '#c8f09a', 13); } }]); }
+    for (const m of map.mons) { if (isDead(m) || !vis(m)) continue; list.push([m.y, () => { const [a, b] = hop(m, t), s = G2.get(m.art, m.col), z = m.boss ? 1.6 : 1, x = sx(m.x + a), y = sy(m.y + b) - Z; shadow(m.x, m.y, m.boss ? 1.1 : .75); spr(s, x, y + bob(m.i, 300 / m.spd), { z }); if (m.fl && t - m.fl[1] < 260) { g.globalAlpha = .75 * (1 - (t - m.fl[1]) / 260); g.fillStyle = m.fl[0]; g.beginPath(); g.arc(x, y - T * .45, T * .75, 0, 7); g.fill(); g.globalAlpha = 1; } const l = leftOf(m), top = y - s.height * z * Z - 4 * dpr; if (l < m.max) { g.fillStyle = '#1c0d13'; g.fillRect(x - T * .42, top - 2 * dpr, T * .84, 6 * dpr); g.fillStyle = '#e06aa0'; g.fillRect(x - T * .42 + dpr, top - dpr, (T * .84 - 2 * dpr) * Math.max(0, l / m.max), 4 * dpr); } if (!F || F.m !== m) { const k = G.threat(P, st, m); text(k < 0 ? '?' : G.THREAT[k], x, top - 5 * dpr, k < 0 ? '#f9ecdb' : TCOL[k], k < 0 ? 17 : 13); } }]); }
     for (const a of onFloor()) list.push([a.y + .01, () => { const s = G2.get('hero', G2.LOOKS[a.k]), T2 = a.ft != null && map.mons[a.ft] ? map.mons[a.ft] : null, k = T2 && !calm ? Math.max(0, Math.sin(t / 95)) * .3 : 0, x = sx(a.px + (T2 ? (T2.x - a.x) * k : 0)), y = sy(a.py + (T2 ? (T2.y - a.y) * k : 0)) - Z; shadow(a.px, a.py); if (a.dn) { g.save(); g.translate(x, y - 5 * Z); g.rotate(Math.PI / 2); g.globalAlpha = .8; g.drawImage(s, -9 * Z, -9 * Z, s.width * Z, s.height * Z); g.restore(); } else { spr(s, x, y); lantern(x, y); } text(a.n, x, y + 13 * dpr, a.dn ? '#ff9d8c' : '#bff5ea', 13); a.sx = x; a.sy = y; }]);
     list.push([R.y + .02, () => { const [a, b] = hop(me, t), s = G2.get('hero', G2.LOOKS[P.look]), x = sx(me.x + a), y = sy(me.y + b) - Z; shadow(me.x, me.y); if (R.dn) { g.save(); g.translate(x, y - 5 * Z); g.rotate(Math.PI / 2); g.drawImage(s, -9 * Z, -9 * Z, s.width * Z, s.height * Z); g.restore(); } else { const walk = Math.abs(me.x - R.x) + Math.abs(me.y - R.y) > .05 && !calm ? Math.abs(Math.sin(t / 60)) * Z : 0; spr(s, x, y - walk); lantern(x, y - walk); } }]);
     list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
@@ -356,7 +363,7 @@
       mendCd = Math.max(0, mendCd - dt); const alone = !onFloor().some(a => F && a.ft === F.m.i);
       if (R.dn) { hudDirty = true; if (Date.now() > R.dn) die(); }
       else if (F) { if (!(panel && alone)) fightTick(dt); hudDirty = true; }
-      else if (!panel && t >= stepAt) { if (held) { const x = R.x + held[0], y = R.y + held[1]; path = []; if (cell(x, y)) { stepAt = t + 125; const w = warned; step(x, y, true); if (warned !== w || F) held = null; } } else if (path.length) { stepAt = t + 105; const [x, y] = path.shift(); step(x, y, !path.length); } }
+      else if (!panel && t >= stepAt) { if (held) { const x = R.x + held[0], y = R.y + held[1]; path = []; if (cell(x, y)) { stepAt = t + 125; step(x, y, true); if (F) held = null; } } else if (path.length) { stepAt = t + 105; const [x, y] = path.shift(); step(x, y, !path.length); } }
     }
     if (R && map) {
       const k = 1 - Math.pow(.0000008, dt / 1000), c = 1 - Math.pow(.004, dt / 1000); me.x += (R.x - me.x) * k; me.y += (R.y - me.y) * k; view.x += (me.x - view.x) * c; view.y += (me.y - view.y) * c; for (const a of allies.values()) { a.px += (a.x - a.px) * k; a.py += (a.y - a.py) * k; } drawCave(t);
@@ -368,15 +375,15 @@
   // ---- input --------------------------------------------------------------------------
   const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
   addEventListener('keydown', e => {
-    if (!playing || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') { if (panel) ACT.close(); else if (warned >= 0) { warned = -1; hudDirty = true; } return; }
+    if (!playing || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') { if (panel) ACT.close(); return; }
     if (panel || /INPUT|TEXTAREA/.test(e.target.tagName)) { if (panel && e.key === 'Tab') { const f = [...$('panel').querySelectorAll('button:not(:disabled),input')]; if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } } return; }
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, d = KEYS[k]; if (d && R) { e.preventDefault(); if (e.repeat && !held) return; held = d; return; }
     if (e.repeat) return; if (k === 'b') open('bag'); if (k === 'k') open('skills'); if (k === 'c' || k === 't') { e.preventDefault(); open('say'); } if (k === '?') open('help'); if (!R) return;
-    if (k === '1') drink('hp'); if (k === '2') drink('mp'); const sp = Object.keys(G.SPELLS).filter(s => P.sk[s]); if ('3456'.includes(k) && sp[k - 3]) cast(sp[k - 3]); if ((k === ' ' || k === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (stairsHere()) goDown(); }
+    if (k === 'r') run(); if (k === '1') drink('hp'); if (k === '2') drink('mp'); const sp = Object.keys(G.SPELLS).filter(s => P.sk[s]); if ('3456'.includes(k) && sp[k - 3]) cast(sp[k - 3]); if ((k === ' ' || k === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (stairsHere()) goDown(); }
   });
   addEventListener('keyup', e => { const d = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (d && held === d) held = null; }); addEventListener('blur', () => { held = null; });
   const cellAt = e => { const b = cv.getBoundingClientRect(), T = 16 * Z; return [Math.floor(((e.clientX - b.left) * dpr - me.ox) / T), Math.floor(((e.clientY - b.top) * dpr - me.oy) / T)]; };
-  cv.addEventListener('pointerdown', e => { if (!R || panel || F || R.dn || !map) return; const [x, y] = cellAt(e); warned = -1; hudDirty = true; path = route(x, y); });
+  cv.addEventListener('pointerdown', e => { if (!R || panel || F || R.dn || !map) return; const [x, y] = cellAt(e); hudDirty = true; path = route(x, y); });
   cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !R || !map) return; const [x, y] = cellAt(e), m = x >= 0 && y >= 0 && x < W && y < H && R.seen[y * W + x] ? monAt(x, y) : null; if ((m || null) !== hover) { hover = m || null; hudDirty = true; } });
   cv.addEventListener('pointerleave', () => { hover = null; hudDirty = true; });
   new ResizeObserver(size).observe(cv);
@@ -397,6 +404,7 @@
   $('who').addEventListener('submit', e => { e.preventDefault(); setOut($('rc').value.trim() ? 'join' : 'host'); }); $('host').addEventListener('click', e => { e.preventDefault(); setOut('host'); });
   $('join').addEventListener('click', () => setOut('join')); $('solo').addEventListener('click', () => setOut('solo')); $('rc').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); setOut('join'); } });
   const begin = () => {
+    migrate(P); if (!R) delete P.con.wing;
     playing = true; $('title').hidden = true; st = G.stats(P);
     if (R) { const r = R; Net.enter(r.code); allies = new Map(); if (r.dn) { r.by = r.by || 'The dark'; loadFloor(false); die(); } else { loadFloor(false); log(`Back on floor ${r.f}`); } } else if (!P.trips) open('help');
     tellCamp(); hudDirty = true; save();

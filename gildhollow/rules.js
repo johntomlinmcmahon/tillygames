@@ -126,7 +126,7 @@ const RULES = (() => {
   const spellCost = P => Math.round(7 + P.lvl * .45);
 
   // ---- the explorer ---------------------------------------------------
-  const newProfile = () => ({ v: 1, t: 0, name: '', look: 0, lvl: 1, xp: 0, sp: 1, gold: 60, gem: { atk: 0, def: 0, mag: 0, hp: 0 }, sk: {}, eq: { weapon: { slot: 'weapon', art: 'weapon', name: 'Rusty sword', st: { atk: 3 }, val: 4, runes: 0 }, shield: null, armor: null, helm: null, ring: null }, bag: [], con: { hp: 3, mp: 1, wing: 1 }, arts: {}, cp: 0, best: 0, won: 0, trips: 0, life: 0 });
+  const newProfile = () => ({ v: 1, t: 0, name: '', look: 0, lvl: 1, xp: 0, sp: 1, gold: 60, gem: { atk: 0, def: 0, mag: 0, hp: 0 }, sk: {}, eq: { weapon: { slot: 'weapon', art: 'weapon', name: 'Rusty sword', st: { atk: 3 }, val: 4, runes: 0 }, shield: null, armor: null, helm: null, ring: null }, bag: [], con: { hp: 3, mp: 1 }, arts: {}, met: {}, boss: {}, cp: 0, best: 0, won: 0, trips: 0, life: 0 });
   const xpNeed = l => Math.round(16 * Math.pow(l, 1.55) + 10);
   const perk = (P, k) => SLOTS.reduce((n, s) => n + (P.eq[s] && P.eq[s].pk === k ? P.eq[s].pv : 0), 0);
   const stats = P => {
@@ -136,15 +136,23 @@ const RULES = (() => {
     for (const k in s) s[k] = Math.round(s[k]);
     s.crit = perk(P, 'crit'); return s;
   };
-  const hit = (atk, def, r) => Math.max(1, Math.round(Math.max(atk * .12, atk - def * .7) * (.88 + r() * .24)));
+  const hit = (atk, def, r) => Math.max(1, Math.round(Math.max(atk * .12, atk - def * .7) * (.75 + r() * .5)));
+  const HEAVY = .08;      // chance that a monster lands a heavy blow, for 1.75 times the damage
+  const monHit = (m, s, r) => { const big = r() < HEAVY; return { n: Math.round(hit(m.atk, s.def, r) * (big ? 1.75 : 1)), big }; };
   const playerHit = (s, m, r) => { let d = hit(s.atk, m.def, r); if (m.trait === 'ghostly') d = Math.max(1, Math.round(d * .6)); return d; };
   const spellHit = (P, s, m, el, r) => Math.max(1, Math.round((s.mag * 2.1 + 4) * (m.weak === el ? 1.7 : 1) * (1 + perk(P, el) / 100) * (.92 + r() * .16)));
   const pPeriod = s => 640 / (1 + s.spd / 100), mPeriod = m => 820 / m.spd;
-  // What this fight should cost you with plain strikes.
+  // Rough cost of a fight with plain strikes. Players never see this number, only the vague word from threat().
   const forecast = (P, s, m, left) => {
     const avg = () => .5, d = playerHit(s, m, avg) * (1 + s.crit / 100), n = Math.ceil(Math.max(1, left - (P.sk.open ? d * 2 : 0)) / d);
     return { hits: n, loss: Math.floor(n * pPeriod(s) / mPeriod(m)) * hit(m.atk, s.def, avg) };
   };
+  // A gut feeling, and only about kinds of monster you have beaten before. It compares with full health on purpose:
+  // whether you can take one right now is for the player to judge.
+  const THREAT = ['Weak', 'Fair', 'Tough', 'Deadly'];
+  const threat = (P, s, m) => { if (m.boss || !P.met[m.name]) return -1; const k = forecast(P, s, m, m.max).loss / s.hp; return k < .15 ? 0 : k < .38 ? 1 : k < .75 ? 2 : 3; };
+  // Bosses open the way in order: each one beaten moves your starting floor down by ten.
+  const checkpoint = P => { let c = P.cp; while (c < 40 && P.boss[c + 10]) c += 10; return c; };
   const addXp = (P, n) => { n = Math.round(n * (1 + perk(P, 'xp') / 100)); P.xp += n; P.life += n; let up = 0; while (P.xp >= xpNeed(P.lvl)) { P.xp -= xpNeed(P.lvl); P.lvl++; P.sp++; up++; } return up; };
   const goldGain = (P, n) => Math.round(n * (1 + .15 * (P.sk.purse || 0) + perk(P, 'gold') / 100));
   const drinkAmount = (P, s, k) => Math.round((k === 'hp' ? s.hp * .45 : s.mp * .6) * (1 + .2 * (P.sk.brew || 0) + perk(P, 'brew') / 100));
@@ -152,9 +160,12 @@ const RULES = (() => {
   const power = it => { const s = it.st; return (s.atk || 0) * 1.3 + (s.def || 0) * 1.6 + (s.mag || 0) * .6 + (s.spd || 0) * .5 + (s.hp || 0) * .22 + (s.mp || 0) * .15 + (it.pk ? it.pv * .15 : 0); };
 
   // What a chest holds: {gear} | {con} | {gold}
-  const openChest = (f, kind, P, r) => {
+  // needWing: this trip has gone a long time without any wings, so the next ordinary chest holds some.
+  const WING_WAIT = 9;
+  const openChest = (f, kind, P, r, needWing) => {
     if (kind === 'gilded') return { gear: rollRelic(f, P.arts, r) };
     if (kind === 'rich') return r() < .5 ? { gear: makeGear(f + 2, r, 1) } : { con: r() < .5 ? 'wing' : pick(r, RUNES) };
+    if (needWing) return { con: 'wing' };
     const x = r();
     if (x < .4) return { gear: makeGear(f, r) };
     if (x < .62) return { con: 'hp' };
@@ -223,6 +234,6 @@ const RULES = (() => {
     if (!P.eq.weapon) P.eq.weapon = newProfile().eq.weapon;
     P.con = {}; return left;
   };
-  return { W, H, LAST, S, clamp, hash, rng, pick, BIOMES, biomeOf, MONSTERS, BOSSES, SLOTS, STATS, makeGear, PERKS, RELICS, makeRelic, rollRelic, SUPPLY, RUNES, MAXRUNE, runeAmount, costOf, SKILLS, BRANCH, spentIn, canLearn, SPELLS, spellCost, newProfile, xpNeed, perk, stats, hit, playerHit, spellHit, pPeriod, mPeriod, forecast, addXp, goldGain, drinkAmount, manaPerWin, power, openChest, makeFloor, luckyChest, keepOnEscape, D4 };
+  return { W, H, LAST, S, clamp, hash, rng, pick, BIOMES, biomeOf, MONSTERS, BOSSES, SLOTS, STATS, makeGear, PERKS, RELICS, makeRelic, rollRelic, SUPPLY, RUNES, MAXRUNE, runeAmount, costOf, SKILLS, BRANCH, spentIn, canLearn, SPELLS, spellCost, newProfile, xpNeed, perk, stats, hit, playerHit, spellHit, pPeriod, mPeriod, forecast, monHit, THREAT, threat, checkpoint, WING_WAIT, addXp, goldGain, drinkAmount, manaPerWin, power, openChest, makeFloor, luckyChest, keepOnEscape, D4 };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
