@@ -164,7 +164,7 @@ const Blocks = (() => {
   // ---- running it ----
   const v = T3 && new T3.Vector3();
   const render = scene => { if (ren.shadowMap.enabled !== quality > 1) { ren.shadowMap.enabled = quality > 1; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } ren.render(scene, cam); };
-  const tick = t => { const dt = Math.min(.1, Math.max(.001, (t - last) / 1000)); last = t; if (dt > .045) slow++; else slow = Math.max(0, slow - .5); if (slow > 50 && quality > 0) { quality--; slow = 0; api.size(cw, ch, ratio); } return dt; };
+  const tick = t => { const raw = (t - last) / 1000, dt = Math.min(.1, Math.max(.001, raw)); last = t; if (raw > .2 || document.hidden || !document.hasFocus()) slow = 0; /* a window in the background is throttled, not slow */ else if (raw > .045) slow++; else slow = Math.max(0, slow - .5); if (slow > 50 && quality > 0) { quality--; slow = 0; api.size(cw, ch, ratio); } return dt; };
   Object.assign(api, {
     start(canvas) {
       if (!T3) return false;
