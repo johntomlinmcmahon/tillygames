@@ -33,7 +33,7 @@ button:focus-visible,button.at{outline:6px solid #fff;outline-offset:4px;z-index
 .plate{background:var(--plate);border-radius:4px;padding:6px 10px;display:flex;align-items:center;gap:6px}
 .pips{display:flex;gap:4px;justify-content:center}.pips i{width:15px;height:15px;background:#00000066;box-shadow:inset 0 0 0 2px #ffffff40}.pips i.on{background:var(--gold);box-shadow:inset 0 3px #fff6c0}
 .cost{display:flex;align-items:center;gap:3px;font-size:22px;text-shadow:0 2px var(--edge)}.cost img{width:26px;height:26px}
-.layer{position:fixed;inset:0;pointer-events:none;padding:calc(12px + var(--sat)) 12px calc(14px + var(--sab))}.layer button{pointer-events:auto}
+.layer{position:fixed;inset:0;pointer-events:none;padding:calc(12px + var(--sat)) 12px calc(14px + var(--sab))}.layer button,.layer a{pointer-events:auto}
 .veil{background:#1a1433c4;pointer-events:auto;display:grid;place-content:center;justify-items:center;gap:22px}
 @keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.08)}}@keyframes bob{50%{transform:translateY(-6px)}}@keyframes glow{50%{box-shadow:inset 0 5px #ffffff80,inset 0 -7px #0000002e,0 0 0 4px var(--edge),0 0 0 12px #ffe07a66}}
 .pulse{animation:glow 1.3s infinite}
@@ -45,14 +45,16 @@ button:focus-visible,button.at{outline:6px solid #fff;outline-offset:4px;z-index
 .lo1{fill:#1d1036;stroke:#1d1036;stroke-width:34;stroke-linejoin:round}.lo2{fill:#8a1f3c;stroke:#8a1f3c;stroke-width:5;stroke-linejoin:round}.lo3{fill:#ffcf3c}.lo3 .cr{fill:#fff3b8}.lo4{fill:#fff}
 .face circle{fill:#ff5a6a}.face .in{fill:#fff}.face path{stroke:#1d1036;stroke-width:6;stroke-linecap:round;fill:none}.face .mh{animation:tick 5s linear infinite}.face .pin{fill:#ff5a6a}@keyframes tick{to{transform:rotate(360deg)}}
 #corner{position:absolute;right:12px;top:calc(12px + var(--sat));display:flex;flex-direction:column;gap:14px}#corner .sq{width:54px;height:54px}#corner img{width:34px;height:34px}
-#purse{position:absolute;left:12px;top:calc(12px + var(--sat));font-size:28px}#purse img{width:32px;height:32px}
+/* the way back to the Tilly Games home page */
+#tilly{position:absolute;left:12px;top:calc(12px + var(--sat));height:54px;display:flex;align-items:center;gap:9px;padding:0 14px 4px 9px;background:#f9f6f0;color:#2f5d3c;text-decoration:none;font-size:23px;line-height:1;border-radius:4px;box-shadow:inset 0 -6px #00000026,0 0 0 4px var(--edge)}#tilly:active{transform:translateY(3px)}#tilly:focus-visible,#tilly.at{outline:6px solid #fff;outline-offset:4px;z-index:3}
+#purse{position:absolute;left:12px;top:calc(84px + var(--sat));font-size:28px}#purse img{width:32px;height:32px}
 #who{display:flex;justify-content:space-between;align-items:center;width:min(560px,100%);flex:1}#who button{width:72px;height:88px}#who img{width:44px;height:44px}
 #hinfo{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
 #low{display:grid;gap:18px;justify-items:center}#hsay{min-height:48px}#hsay img{width:42px;height:42px}
 #worlds{gap:12px}#worlds button{width:74px;height:62px;--b:#5fae44}#worlds button:nth-child(2){--b:#a8d4ea}#worlds button:nth-child(3){--b:#74383a}#worlds img{width:46px;height:46px}#worlds .on{outline:5px solid var(--gold);outline-offset:4px}#worlds .no img:first-child{opacity:.25}#worlds .lk{position:absolute;width:34px;height:34px}
-@media(max-height:520px){#title{padding-bottom:8px}#title h1{position:absolute;left:130px;top:2px}#title h1 svg{width:min(50vh,190px)}#low{gap:10px}#low .big{width:92px;height:92px}#worlds button{height:52px}#who{position:absolute;inset:0;margin:auto;height:100px}#low{margin-top:auto}#low{display:flex;align-items:flex-end;justify-content:space-between;width:100%}#hsay{position:absolute;left:50%;transform:translateX(-50%);bottom:12px}#worlds{flex-direction:row}}
+@media(max-height:520px){#title{padding-bottom:8px}#title h1{position:absolute;left:206px;top:2px}#tilly{height:46px;font-size:19px}#tilly img{width:32px;height:32px}#purse{top:72px;font-size:22px}#purse img{width:26px;height:26px}#title h1 svg{width:min(50vh,190px)}#low{gap:10px}#low .big{width:92px;height:92px}#worlds button{height:52px}#who{position:absolute;inset:0;margin:auto;height:100px}#low{margin-top:auto}#low{display:flex;align-items:flex-end;justify-content:space-between;width:100%}#hsay{position:absolute;left:50%;transform:translateX(-50%);bottom:12px}#worlds{flex-direction:row}}
 
-@media(max-width:700px) and (min-height:521px){#corner{flex-direction:row}#title h1{margin-top:62px}#title h1 svg{width:min(70vw,38vh)}}
+@media(max-width:700px) and (min-height:521px){#corner{flex-direction:row;gap:12px}#corner .sq{width:48px;height:48px}#tilly{height:48px;font-size:17px;padding:0 9px 3px 7px;gap:6px}#tilly img{width:32px;height:32px}#tilly span{width:min-content}#purse{left:138px;top:calc(12px + var(--sat));height:48px;font-size:19px;padding:4px 7px;gap:4px}#purse img{width:22px;height:22px}#title h1{margin-top:62px}#title h1 svg{width:min(70vw,38vh)}}
 
 /* join, shop */
 .sheet{background:var(--deep);box-shadow:inset 0 0 0 5px #4c3f86,0 0 0 4px var(--edge);padding:18px;border-radius:4px;max-width:100%;max-height:100%;overflow:auto;touch-action:pan-y;display:grid;gap:16px;justify-items:center}
@@ -138,6 +140,7 @@ button:focus-visible,button.at{outline:6px solid #fff;outline-offset:4px;z-index
 <div id="tip" hidden><img data-i="i:hand" alt=""></div>
 
 <div id="title" class="layer">
+  <a id="tilly" href="/" data-say="Go to all the Tilly Games"><img src="/img/tilly-logo.svg" alt="" width="40" height="40"><span>Tilly Games</span></a>
   <div id="purse" class="plate"><img data-i="i:coin" alt="Coins"><span id="coins">0</span></div>
   <div id="corner"><button class="sq" id="voice" data-say=""><img alt="Read aloud"></button><button class="sq" id="sound" data-say=""><img alt="Sound"></button></div>
   <h1><svg viewBox="0 0 640 360" role="img" aria-label="Boss O'Clock">
@@ -177,13 +180,13 @@ button:focus-visible,button.at{outline:6px solid #fff;outline-offset:4px;z-index
 <div id="end" class="layer veil" hidden></div>
 <div class="off" id="live" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=8"></script>
-<script src="sim.js?v=8"></script>
-<script src="three.min.js?v=8"></script>
-<script src="art.js?v=8"></script>
-<script src="view.js?v=8"></script>
-<script src="peerjs.min.js?v=8"></script>
-<script src="net.js?v=8"></script>
-<script src="game.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="sim.js?v=9"></script>
+<script src="three.min.js?v=9"></script>
+<script src="art.js?v=9"></script>
+<script src="view.js?v=9"></script>
+<script src="peerjs.min.js?v=9"></script>
+<script src="net.js?v=9"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>
