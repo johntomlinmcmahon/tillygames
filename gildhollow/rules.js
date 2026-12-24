@@ -164,6 +164,13 @@ const RULES = (() => {
   const playerHit = (s, m, r) => { let d = hit(s.atk, m.def, r); if (m.trait === 'ghostly') d = Math.max(1, Math.round(d * .6)); return d; };
   const spellHit = (P, s, m, el, r) => Math.max(1, Math.round((s.mag * 2.1 + 4) * (m.weak === el ? 1.7 : 1) * (1 + perk(P, el) / 100) * (.92 + r() * .16)));
   const pPeriod = s => 640 / (1 + s.spd / 100), mPeriod = m => 820 / m.spd;
+  // ---- playing together ----
+  // n is how many explorers are on the floor. More of them means tougher monsters and heavier blows, and bosses grow the most.
+  const PARTY = { hp: .8, boss: 1, atk: .08, share: .3 };
+  const partyMax = (m, n) => Math.round(m.max * (1 + (m.boss ? PARTY.boss : PARTY.hp) * (n - 1)));
+  const partyAtk = (m, n) => n > 1 ? { ...m, atk: m.atk * (1 + PARTY.atk * (n - 1)) } : m;
+  // With k explorers in the same fight, the chance that a swing lands on you.
+  const landsOn = k => Math.pow(k, -PARTY.share);
   // Rough cost of a fight with plain strikes. Players never see this number, only the vague word from threat().
   const forecast = (P, s, m, left) => {
     const avg = () => .5, d = playerHit(s, m, avg) * (1 + s.crit / 100), n = Math.ceil(Math.max(1, left - (P.sk.open ? d * 2 : 0)) / d);
@@ -172,7 +179,7 @@ const RULES = (() => {
   // A gut feeling, and only about kinds of monster you have beaten before. It compares with full health on purpose:
   // whether you can take one right now is for the player to judge.
   const THREAT = ['Weak', 'Fair', 'Tough', 'Deadly'];
-  const threat = (P, s, m) => { if (m.boss || !P.met[m.name]) return -1; const k = forecast(P, s, m, m.max).loss / s.hp; return k < .15 ? 0 : k < .38 ? 1 : k < .75 ? 2 : 3; };
+  const threat = (P, s, m, n = 1) => { if (m.boss || !P.met[m.name]) return -1; const k = forecast(P, s, partyAtk(m, n), partyMax(m, n) / n).loss * landsOn(n) / s.hp; return k < .15 ? 0 : k < .38 ? 1 : k < .75 ? 2 : 3; };
   // Bosses open the way in order: each one beaten moves your starting floor down by ten.
   const checkpoint = P => { let c = P.cp; while (c < 40 && P.boss[c + 10]) c += 10; return c; };
   const addXp = (P, n) => { n = Math.round(n * (1 + perk(P, 'xp') / 100)); P.xp += n; P.life += n; let up = 0; while (P.xp >= xpNeed(P.lvl)) { P.xp -= xpNeed(P.lvl); P.lvl++; P.sp++; up++; } return up; };
@@ -268,6 +275,6 @@ const RULES = (() => {
     if (!P.eq.weapon) P.eq.weapon = newProfile().eq.weapon;
     P.con = {}; const scrap = left.reduce((n, i) => n + (i.t ? Math.round(i.val / 4) : 0), 0); P.gold += scrap; return { left: left.filter(i => i.t).length, scrap };
   };
-  return { W, H, LAST, S, clamp, hash, rng, pick, BIOMES, biomeOf, MONSTERS, BOSSES, SLOTS, STATS, makeGear, RARITY, TIER, tierOf, grade, fixItem, lookOf, MAXLV, temperCost, temper, monDrop, goodGear, PERKS, RELICS, makeRelic, rollRelic, SUPPLY, RUNES, MAXRUNE, runeAmount, costOf, SKILLS, BRANCH, spentIn, canLearn, SPELLS, spellCost, newProfile, xpNeed, perk, stats, hit, playerHit, spellHit, pPeriod, mPeriod, forecast, monHit, THREAT, threat, checkpoint, WING_WAIT, addXp, goldGain, drinkAmount, manaPerWin, power, openChest, makeFloor, luckyChest, keepOnEscape, D4 };
+  return { W, H, LAST, S, clamp, hash, rng, pick, BIOMES, biomeOf, MONSTERS, BOSSES, SLOTS, STATS, makeGear, RARITY, TIER, tierOf, grade, fixItem, lookOf, MAXLV, temperCost, temper, monDrop, goodGear, PERKS, RELICS, makeRelic, rollRelic, SUPPLY, RUNES, MAXRUNE, runeAmount, costOf, SKILLS, BRANCH, spentIn, canLearn, SPELLS, spellCost, newProfile, xpNeed, perk, stats, hit, playerHit, spellHit, pPeriod, mPeriod, forecast, monHit, PARTY, partyMax, partyAtk, landsOn, THREAT, threat, checkpoint, WING_WAIT, addXp, goldGain, drinkAmount, manaPerWin, power, openChest, makeFloor, luckyChest, keepOnEscape, D4 };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
