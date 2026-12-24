@@ -37,6 +37,7 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 [hidden]{display:none!important}
 #app{position:relative;height:100%;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-4px}
+#app:not(.tab) #cv,#app:not(.tab) #panel{outline:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script data-goatcounter="https://tillygames.goatcounter.com/count"
@@ -71,7 +72,7 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 <div id="log" role="status" aria-live="polite"></div>
 
 <style>
-#foot{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 10px max(12px,env(safe-area-inset-bottom));pointer-events:none}
+#foot{isolation:isolate;position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 10px max(12px,env(safe-area-inset-bottom));pointer-events:none}
 #foot>*{pointer-events:auto}
 #card{width:min(430px,100%);background:var(--panel);box-shadow:0 0 0 2px #0b0c10,0 0 0 5px var(--line);padding:10px 12px;display:flex;gap:12px;align-items:center;border-radius:0}
 #card>div{flex:1}#card>button{flex:none}#card h3{display:flex;justify-content:space-between;gap:8px}#card p{font-size:14px;color:var(--dim);margin-top:4px}#card p b{color:var(--ink)}
@@ -84,7 +85,14 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 #acts{align-items:flex-end}#acts small,#card button small{display:block;font:400 16px/1 var(--px)}#acts .brk{flex-basis:100%;height:0}
 #acts .ab,#acts .tool,#card .big{flex-direction:column;justify-content:center;gap:3px;padding:6px}#acts .ab{width:88px;height:88px;opacity:1}#acts .tool{width:60px;height:64px}#acts .tool b{font-size:28px;line-height:26px}#card .big{display:flex;align-items:center;min-width:72px;min-height:72px}
 #acts .ab.hot{background:#74803c;box-shadow:inset 3px 3px #c9e07a,inset -3px -3px #46501f,0 0 0 2px #0b0c10,0 0 16px 2px #d8ff6a99;animation:hot 1s infinite alternate}#acts .ab:not(.hot):not(.lk) canvas{filter:saturate(.75) brightness(.85)}#acts .lk canvas{filter:brightness(0) opacity(.45)}#acts .lk{background:#30343e}#acts .down{min-height:58px;font-size:24px}
-#acts .ab kbd{display:none;position:absolute;z-index:2;top:-8px;left:-8px;width:28px;height:28px;font:inherit;font-size:20px;line-height:28px;text-align:center;color:#14161c;background:#f4e9c8;box-shadow:0 0 0 2px #0b0c10;pointer-events:none}@media(hover:hover) and (pointer:fine){#acts .ab kbd{display:block}}
+@media(hover:hover) and (pointer:fine){
+[data-key]::before{content:attr(data-key);content:attr(data-key) / '';display:inline-block;box-sizing:border-box;min-width:24px;height:24px;padding:0 5px;margin-right:8px;font:400 18px/24px var(--px);text-align:center;color:#14161c;background:#f4e9c8;box-shadow:0 0 0 2px #0b0c10;pointer-events:none;flex:none;letter-spacing:0;text-shadow:none}
+#acts [data-key]::before,#card [data-key]::before,.pw::before,#heroes [data-key]::before,#chars [data-key]::before,#looks [data-key]::before,#voice::before{position:absolute;z-index:2;top:-8px;left:-6px;margin:0}
+#card button,#heroes button,#looks button,#chars button{position:relative}.pw::before{top:8px;left:8px}#heroes [data-key]::before,#chars [data-key]::before{top:2px;left:2px}#looks{padding-top:6px}#looks [data-key]::before{min-width:20px;height:20px;line-height:20px;font-size:16px;padding:0 3px;left:-3px}
+#acts .ab::before{min-width:28px;height:28px;font-size:20px;line-height:28px;left:-8px}
+#acts .down[data-key]::before{position:static;margin-right:2px}#chars [data-key]::before{position:static}#join{white-space:nowrap;flex:none}
+#title:has(input:focus) [data-key]::before{opacity:.3}
+}
 @keyframes hot{to{box-shadow:inset 3px 3px #e6ffa0,inset -3px -3px #46501f,0 0 0 2px #0b0c10,0 0 24px 7px #d8ff6acc}}
 .arr{display:flex;flex-direction:column;align-items:center;gap:0;flex:none}.arr canvas{margin:-2px 0}.chips2{display:flex;flex-wrap:wrap;gap:4px 12px;margin:3px 0}.chips2 span{display:inline-flex;align-items:center;gap:4px;font:400 20px/1 var(--px)}.chips2 .up{color:#a5ee6c}.chips2 .dn{color:#ff9d8c}
 .wide{width:100%;margin-top:8px;display:flex;gap:10px;align-items:center;justify-content:center;font-size:24px;min-height:54px}.doll h3{display:flex;gap:8px;align-items:center;font-size:26px}.none canvas{opacity:.35;filter:grayscale(1)}
