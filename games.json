@@ -468,6 +468,62 @@
         "A grown-ups page shows tricky words and lets you slow the monsters",
         "Free to play, no ads, no account"
       ]
+    },
+    {
+      "slug": "night-before-christmas",
+      "title": "The Night Before Christmas",
+      "tagline": "Read the classic Christmas poem and find what is hidden in every picture.",
+      "cardBlurb": "A storybook you can play. Read the verse, find the mouse, the stockings and eight tiny reindeer in the pictures, then turn the page.",
+      "genre": "Hidden object storybook",
+      "players": "1 player",
+      "playersNote": "Lovely to read together",
+      "input": "Touch, mouse or keyboard",
+      "platform": "Web browser (phone, tablet and desktop)",
+      "price": "Free",
+      "playUrl": "/night-before-christmas/",
+      "cover": "/img/og-night-before-christmas.jpg",
+      "landscape": true,
+      "screenshots": [
+        {
+          "src": "/img/ss-nc-1-house.webp",
+          "alt": "An open storybook. The left page shows a snowy house cut away to reveal a family asleep in bed and a decorated living room. The right page has the first lines of the poem, with the words a mouse underlined.",
+          "caption": "Read the verse, find the mouse"
+        },
+        {
+          "src": "/img/ss-nc-2-reindeer.webp",
+          "alt": "A moonlit snowy lawn with a house, a snowman and small reindeer among the trees. Several reindeer and the moon have gold rings around them.",
+          "caption": "Spot eight tiny reindeer"
+        },
+        {
+          "src": "/img/ss-nc-3-names.webp",
+          "alt": "Eight flying reindeer, each above a ribbon with its name, such as Dasher and Comet, over a snowy porch and a stone wall.",
+          "caption": "Call the reindeer by name"
+        },
+        {
+          "src": "/img/ss-nc-4-roses.webp",
+          "alt": "A large smiling portrait of St. Nicholas framed by holly, with roses, a cherry, a bow and snowflakes hidden in the border.",
+          "caption": "Hunt through the holly"
+        },
+        {
+          "src": "/img/ss-nc-5-stockings.webp",
+          "alt": "St. Nicholas stands by the fireplace with a finger beside his nose. Five stockings above him are filled with toys.",
+          "caption": "Fill the stockings"
+        }
+      ],
+      "description": [
+        "The Night Before Christmas is a picture book you can play. The whole classic poem from 1823 is here, spread over 16 illustrated pages. The things to find are underlined in the verse. Tap them in the picture, and when you have found them all, turn the page.",
+        "Look for sleeping children and dancing sugar-plums, a miniature sleigh, sooty smudges and flying leaves. On one page, the presents you find fly up and fill the stockings. A sleepy mouse is also hiding on every page for sharp eyes.",
+        "Soft music-box carols play while the book is open, and music and sound effects have their own buttons. If you get stuck, a hint makes something hidden wiggle. The book remembers your page on your device, and any page can be reset to play again."
+      ],
+      "features": [
+        "The complete classic poem on 16 illustrated pages",
+        "More than 90 things to find, plus a sleepy mouse on every page",
+        "Free hints whenever you want one, with no timer and no way to lose",
+        "Soft Christmas carols, with separate music and sound buttons",
+        "Reset any page to play it again",
+        "Saves your place, so you can stop partway through",
+        "Free to play, no ads, no account"
+      ]
     }
   ]
 }
