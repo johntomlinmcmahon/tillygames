@@ -44,20 +44,20 @@ const SIM = (() => {
   const SHOTS = ['arrow', 'fireball', 'snow', 'boomer', 'kaboomer', 'flake', 'starshot', 'swordshot', 'seed'];
   // Where spinning things are, worked out from the clock so nobody has to send it.
   const spin = (k, l, area) => k === 'orbit' ? { n: N('22334455', l), r: (1.5 + l * .04) * area, v: 3.4, dmg: 8 * grow(l, .17) } : k === 'ring' ? { n: N('66677788', l), r: 2.2 * area, v: 4, dmg: 42 * grow(l, .15) } : k === 'stars' ? { n: N('45566778', l), r: 1.7 * area, v: 3.6, dmg: 34 * grow(l, .15) } : null;
-  const speedOf = p => 4.1 * (1 + .09 * (p.g.boots || 0) + .05 * (p.meta.spd || 0)), areaOf = p => 1 + .1 * (p.g.big || 0);
+  const speedOf = p => 4.1 * (1 + .09 * (p.g.boots || 0) + .05 * (p.meta.spd || 0)), areaOf = p => 1 + .1 * (p.g.big || 0) + .05 * (p.meta.area || 0);
 
   const create = () => {
     const S = { ph: 'lobby', after: '', wave: 0, world: 0, t: 0, xp: 0, need: 5, lvl: 1, lives: 0, clock: 0, P: [], E: [], Q: [], shots: [], drops: [], late: [], ev: [], gone: new Map(), boss: null, wait: 0, won: false, kills: 0, freeze: 0 };
     let eid = 1, sid = 1, did = 1, qid = 1, bank = 0, horde = 0, mids = 0, qwait = 0, hard = 0, qlast = '', first = true;
-    const ev = (...a) => S.ev.push(a), up = () => S.P.filter(p => !p.down), n = () => Math.max(1, S.P.length), W = () => D.WORLDS[S.world], L = () => land(S.world), solidAt = (x, y) => land(S.world).solid(x, y);
+    const ev = (...a) => S.ev.push(a), up = () => S.P.filter(p => !p.down), n = () => Math.max(1, S.P.length), W = () => D.WORLDS[S.world], L = () => land(S.world), solidAt = (x, y) => land(S.world).solid(x, y) || x === -4 && y === -3 && S.P.some(p => p.statue > 0);
     const crowd = () => 1 + .55 * (n() - 1), mins = () => S.t / 20, stage = () => Math.min(9, S.t / D.STAGE | 0), pool = () => W().pool[stage()], tough = () => (1 + .2 * mins() + .107 * mins() ** 2) * W().hp * (1 + .5 * (n() - 1));
 
     // ---- players ----
-    const kit = p => { Object.assign(p, { hp: 0, sh: 0, inv: 2, down: false, rev: 0, w: [], g: {}, offer: null, owed: 0, tick: 0, got: 0, soup: 0, gems: 0, dealt: {} }); p.mh = 5 + (p.meta.hp || 0); p.hp = p.mh; p.w.push({ k: D.HEROES[p.hero].w, l: 1 + (p.meta.start || 0), t: .5 }); };
+    const kit = p => { Object.assign(p, { hp: 0, sh: 0, inv: 2, down: false, rev: 0, w: [], g: {}, offer: null, owed: 0, tick: 0, got: 0, soup: 0, gems: 0, dealt: {} }); p.mh = 5 + (p.meta.hp || 0); p.hp = p.mh; p.sh = p.meta.shield || 0; p.rg = 0; p.w.push({ k: D.HEROES[p.hero].w, l: 1 + (p.meta.start || 0), t: .5 }); };
     const place = p => { const a = p.id / D.MAXP * TAU + .8; p.x = Math.sin(a) * 1.6; p.y = Math.cos(a) * 1.6; p.f = 0; p.home = [(p.home ? p.home[0] : 0) + 1, p.x, p.y]; };
-    S.join = (uid, hero, meta) => {
+    S.join = (uid, hero, meta, statue) => {
       const old = S.gone.get(uid) || S.P.find(p => p.uid === uid); if (old) { S.gone.delete(uid); if (!S.P.includes(old)) { old.id = [0, 1, 2, 3].find(i => !S.P.some(p => p.id === i)); S.P.push(old); } return old; }
-      if (S.P.length >= D.MAXP) return null; const p = { uid, id: [0, 1, 2, 3].find(i => !S.P.some(q => q.id === i)), hero, meta: meta || {}, mv: 0 }; place(p); kit(p); const f = up()[0]; S.P.push(p);
+      if (S.P.length >= D.MAXP) return null; const p = { uid, id: [0, 1, 2, 3].find(i => !S.P.some(q => q.id === i)), hero, meta: meta || {}, statue: statue | 0, mv: 0 }; place(p); kit(p); const f = up()[0]; S.P.push(p);
       if (S.ph !== 'lobby') { for (let i = 1; i < S.lvl; i++) { const o = offers(p); if (o.length) take(p, pick(o)); } if (f) { p.x = f.x; p.y = f.y; p.home = [p.home[0] + 1, p.x, p.y]; } }
       return p;
     };
@@ -83,7 +83,8 @@ const SIM = (() => {
       if (!S.final && S.t >= D.END) { S.final = true; S.B0 = S.t; for (const e of S.E) ev('k', e.x, e.y, e.r); S.E = []; S.Q = []; const hp = S.BOSS * W().hp * (1 + .75 * (n() - 1)), e = spawn(W().boss[4], { z: 4, hp }); S.boss = e.id; bank = 0; ev('n', 'final', 0); }
     };
     S.BOSS = 26000;
-    const over = () => { S.ph = 'over'; ev('n', 'over', 0); }, coins = (p, c) => { c = Math.round(c * (1 + .2 * (p.meta.coin || 0))); p.got += c; ev('c', p.id, c); };
+    const over = () => { S.ph = 'over'; ev('n', 'over', 0); }, coins = (p, c) => { c = Math.max(1, Math.round(c * (1 + .2 * (p.meta.coin || 0)) / (1 + .22 * (n() - 1))));      // teams finish more quests, so each pays a little less
+      p.got += c; ev('c', p.id, c); };
 
     // ---- presents ----
     const fusable = p => { if (p.gems < D.FUSE) return []; const L = p.w.filter(w => w.l === D.WMAX && D.BASE.includes(w.k)).map(w => w.k), out = []; for (const a of L) for (const b of L) { const s = a < b && D.fuse(a, b); if (s && !p.w.some(w => w.k === s)) out.push(s); } return out; };
@@ -131,7 +132,7 @@ const SIM = (() => {
     // Treasure for everybody: free weapon levels, and one more when friends did it together.
     const treasure = q => {
       const T = D.TIERS[q.z], team = q.by.size > 1, x = q.x, y = q.y; for (const p of S.P) {
-        const got = []; p.gems += T.gems; for (let i = 0; i < Math.min(3, T.gems); i++) got.push(['x', 'gem', 1]); for (let i = T.up + (team ? 1 : 0) + (q.z > 1 && R() < .3 * (p.meta.chest || 0) ? 1 : 0); i--;) { const f = fusable(p); if (f.length) { take(p, ['w', f[0], 1]); got.push(['w', f[0], 1]); continue; } const c = pick(p.w.filter(w => w.l < D.WMAX)), o = c ? ['w', c.k, c.l + 1] : null; if (o) { take(p, o); got.push(o); } else { coins(p, 3); got.push(['h', 'coin', 1]); } }
+        const got = []; p.gems += T.gems; for (let i = 0; i < Math.min(3, T.gems); i++) got.push(['x', 'gem', 1]); for (let i = T.up + (team ? 1 : 0) + (q.z > 1 && R() < .3 * (p.meta.chest || 0) ? 1 : 0); i--;) { const f = fusable(p); if (f.length) { take(p, ['w', f[0], 1]); got.push(['w', f[0], 1]); continue; } const c = pick(p.w.filter(w => w.l < D.WMAX)), o = c ? ['w', c.k, c.l + 1] : null; if (o) { take(p, o); got.push(o); } else { coins(p, 1); got.push(['h', 'coin', 1]); } }
         coins(p, T.coins + (team ? 2 : 0)); if (!p.down) p.hp = Math.min(p.mh, p.hp + q.z); ev('T', p.id, team ? 1 : 0, got, q.z); }
       for (let i = 0; i < 4 + q.z * 5; i++) drop('xp', x, y, 1 + (mins() * .5 | 0), 4); ev('Y', x, y, q.z); S.hold = 2;      // time to enjoy it before the next present
       if (q.z === 3) hard = 1; qlast = q.k;
@@ -160,14 +161,14 @@ const SIM = (() => {
       if (e.hp > 0) return; tell(e); S.kills++; ev('k', e.x, e.y, e.r);
       if (e.z === 4) { S.won = true; S.P.forEach(p => { p.down = false; coins(p, 40 * (1 + S.world * .5)); }); S.ph = 'win'; ev('n', 'win', 0); return; } if (e.q) return;
       if (e.boss) { for (let i = 0; i < 12; i++) drop('xp', e.x, e.y, 3, 4); for (let i = 0; i < 6; i++) drop('coin', e.x, e.y, 2, 4); drop('gift', e.x, e.y); drop('food', e.x, e.y); return; }
-      drop('xp', e.x, e.y, e.xp); const r = R(); if (r > .985) drop('food', e.x, e.y); else if (r > .96) drop('coin', e.x, e.y);
+      drop('xp', e.x, e.y, e.xp); const r = R(); if (R() > .985) drop('food', e.x, e.y); else if (r > 1 - .02 / crowd()) drop('coin', e.x, e.y);
     };
     const tell = e => { if (e.dn >= .5) ev('#', e.x, e.y, Math.round(e.dn), e.boss || e.k === 'nest' ? 3 : e.z ? 2 : 1, e.dk || 0); e.dn = 0; e.dk = 0; e.dt = .13; };        // damage to show, gathered up so a fast weapon makes one number and not five
     const blast = (x, y, r, dmg, o = {}, kind = 0) => { ev('e', x, y, r, kind); for (const e of S.E) if (hyp(e.x - x, e.y - y) < r + e.r) hurt(e, dmg, { kx: e.x - x, ky: e.y - y, kn: 4, ...o }); };
     const near = (x, y, r, skip) => { let b = null, bd = r; for (const e of S.E) if (e.hp > 0 && e !== skip) { const d = hyp(e.x - x, e.y - y) - e.r; if (d < bd) { bd = d; b = e; } } return b; };
     const shot = (kind, own, x, y, a, v, life, o) => { const s = { id: sid = sid % 60000 + 1, k: SHOTS.indexOf(kind), own, x, y, vx: Math.sin(a) * v, vy: Math.cos(a) * v, life, t: 0, r: .3, sc: 1, pierce: 0, hits: new Set(), sup, src, ...o }; S.shots.push(s); ev('s', s.id, s.k, own ? own.id : -1, x, y, s.vx, s.vy, life, s.sc, s.back ? 1 : 0); return s; };
     const ouch = (p, m = 1) => {
-      if (p.down || p.inv > 0 || S.ph !== 'fight') return; p.inv = 1.3; ev('h', p.id); if (p.sh > 0) { p.sh--; return; } p.hp -= m; if (p.hp > 0) return;
+      if (p.down || p.inv > 0 || S.ph !== 'fight') return; if (R() < .07 * (p.meta.dodge || 0)) { p.inv = .8; ev('b', p.id); return; } p.inv = 1.3; ev('h', p.id); if (p.sh > 0) { p.sh--; return; } p.hp -= m; if (p.hp > 0) return;
       p.hp = 0; p.down = true; p.rev = 0; ev('f', p.id); if (!up().length) S.lost = 1.6;
     };
     const rise = (p, hp) => { p.down = false; p.rev = 0; p.hp = Math.min(p.mh, hp); p.inv = 3; ev('r', p.id); for (const e of S.E) { const a = e.x - p.x, b = e.y - p.y, d = hyp(a, b) || 1; if (d < 4 && !e.boss && !e.q) { e.kx = a / d * 12; e.ky = b / d * 12; e.frz = 1; } } };
@@ -217,7 +218,8 @@ const SIM = (() => {
       for (const p of S.P) {
         p.inv = Math.max(0, p.inv - dt); p.dm = (1 + .12 * (p.g.muscle || 0)) * (1 + .08 * (p.meta.dmg || 0));
         if (p.down) { let help = 0; for (const q of alive) if (hyp(q.x - p.x, q.y - p.y) < 1.9) help++; p.rev = help ? p.rev + dt * help / 2.2 : p.rev + dt / 18; if (p.rev >= 1) rise(p, Math.ceil(p.mh / 2)); continue; }
-        if (L().soups.some(s => hyp(s[0] - p.x, s[1] - p.y) < 2.75)) { p.soup += dt; if (p.soup > 2.2) { p.soup = 0; if (p.hp < p.mh) { p.hp++; ev('+', p.id); } else if (p.sh < 1) { p.sh++; ev('+', p.id); } } } else p.soup = 1;
+        if (L().soups.some(s => hyp(s[0] - p.x, s[1] - p.y) < 2.75)) { p.soup += dt; if (p.soup > 2.2 / (1 + .35 * (p.meta.soup || 0))) { p.soup = 0; if (p.hp < p.mh) { p.hp++; ev('+', p.id); } else if (p.sh < 1) { p.sh++; ev('+', p.id); } } } else p.soup = 1;
+        if (p.meta.regen && p.hp < p.mh && (p.rg += dt) > [0, 45, 32, 22][p.meta.regen]) { p.rg = 0; p.hp++; ev('+', p.id); }
         const quick = (1 + .09 * (p.g.glove || 0)) * (1 + .05 * (p.meta.cd || 0)); for (const w of p.w) if ((w.t -= dt * quick) <= 0) { sup = D.SUPER.includes(w.k); src = { p, k: w.k }; w.t = fire(p, w); sup = false; src = null; }
         p.tick -= dt; if (p.tick <= 0) { p.tick = .1; for (const w of p.w) { const o = spin(w.k, w.l, areaOf(p)); if (!o) continue; src = { p, k: w.k }; for (let i = 0; i < o.n; i++) { const a = S.clock * o.v + i / o.n * TAU, x = p.x + Math.sin(a) * o.r, y = p.y + Math.cos(a) * o.r; for (const e of S.E) if (e.orb < S.clock && hyp(e.x - x, e.y - y) < e.r + .42) { e.orb = S.clock + .4; hurt(e, o.dmg * p.dm, { kx: e.x - p.x, ky: e.y - p.y, kn: 4, sup: w.k !== 'orbit' }); if (w.k === 'ring') { const z = near(e.x, e.y, 3, e); if (z) { ev('z', z.x, z.y, 0); hurt(z, o.dmg * p.dm, { sup: 1 }); } } } } } }
       }
@@ -253,7 +255,7 @@ const SIM = (() => {
       }
       S.E = S.E.filter(e => e.hp > 0);
       // pick things up
-      for (let i = S.drops.length; i--;) { const d = S.drops[i]; if (!d) continue; if (!d.to) { let bd = 99; for (const p of alive) { const q = hyp(p.x - d.x, p.y - d.y), r = d.k === 'gift' ? 1.2 : 1.7 * (1 + .35 * (p.g.magnet || 0) + .2 * (p.meta.mag || 0)); if (q < r && q < bd) { bd = q; d.to = p; d.v = .22; } } if (d.to) ev('g', d.id, d.to.id); } else if ((d.v -= dt) <= 0) { S.drops.splice(i, 1); gain(d.k, d.n, d.to); } }
+      for (let i = S.drops.length; i--;) { const d = S.drops[i]; if (!d) continue; if (!d.to) { let bd = 99; for (const p of alive) { const q = hyp(p.x - d.x, p.y - d.y), r = d.k === 'gift' ? 1.2 : 1.7 * (1 + .35 * (p.g.magnet || 0) + .2 * (p.meta.mag || 0)); if (q < r && q < bd) { bd = q; d.to = p; d.v = .22; } } if (d.to) ev('g', d.id, d.to.id); } else if ((d.v -= dt) <= 0) { S.drops.splice(i, 1); gain(d.k, d.k === 'xp' ? d.n * (1 + .08 * (d.to.meta.xp || 0)) : d.n, d.to); } }
       // everyone in a bubble at once
       if (S.lost > 0 && !up().length) { if ((S.lost -= dt) <= 0) { if (S.lives > 0) { S.lives--; S.P.forEach(p => rise(p, Math.ceil(p.mh * .6))); } else return over(); } }
       if (S.ph === 'win') return;
@@ -263,8 +265,8 @@ const SIM = (() => {
     // ---- what everyone else needs to know ----
     const r1 = v => Math.round(v * 10) / 10;
     S.info = () => { const b = S.boss && S.E.find(e => e.id === S.boss); return {
-      g: [S.ph, Math.min(15, mins() | 0), S.world, S.xp, S.need, S.lives, b ? Math.ceil(b.hp / b.mh * 50) / 50 : -1, S.ph === 'pick' && n() > 1 ? Math.ceil(S.wait) : 0, S.won ? 1 : 0, S.kills, S.lvl, S.final ? 1 : 0],
-      p: S.P.map(p => ({ i: p.id, u: p.uid, h: p.hero, hp: p.hp, mh: p.mh, sh: p.sh, d: p.down ? 1 : 0, rv: r1(p.rev), w: p.w.map(w => [D.WEP.indexOf(w.k), w.l]), g: p.g, at: p.home, o: p.offer, c: p.got, j: p.gems })),
+      g: [S.ph, Math.min(15, mins() | 0), S.world, Math.floor(S.xp), S.need, S.lives, b ? Math.ceil(b.hp / b.mh * 50) / 50 : -1, S.ph === 'pick' && n() > 1 ? Math.ceil(S.wait) : 0, S.won ? 1 : 0, S.kills, S.lvl, S.final ? 1 : 0],
+      p: S.P.map(p => ({ i: p.id, u: p.uid, h: p.hero, hp: p.hp, mh: p.mh, sh: p.sh, d: p.down ? 1 : 0, rv: r1(p.rev), w: p.w.map(w => [D.WEP.indexOf(w.k), w.l]), g: p.g, at: p.home, o: p.offer, c: p.got, j: p.gems, a: areaOf(p), st: p.statue })),
       q: S.Q.map(q => [q.id, D.QUE.indexOf(q.k), r1(q.x), r1(q.y), Math.round(q.pr * 40) / 40, r1(q.gx), r1(q.gy), q.parts.map(t => [r1(t[0]), r1(t[1]), q.k === 'pads' ? (t[2] > 0 ? 1 : 0) : t[2]]), q.by.size, q.z]),
       s: S.ph === 'win' || S.ph === 'over' ? [...S.P, ...S.gone.values()].map(p => [p.id, p.hero, p.uid, Object.entries(p.dealt).map(([k, v]) => [D.WEP.indexOf(k), Math.round(v)]).filter(w => w[1] > 0).sort((a, b) => b[1] - a[1])]) : 0,
     }; };

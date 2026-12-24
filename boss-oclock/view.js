@@ -48,7 +48,7 @@ const VIEW = (() => {
     if (i.p) { V.p = i.p; const ids = new Set(i.p.map(p => p.i)); for (const k of V.pals.keys()) if (!ids.has(k)) V.pals.delete(k); for (const p of i.p) { let q = V.pals.get(p.i); if (!q) V.pals.set(p.i, q = { x: 0, y: 0, tx: 0, ty: 0, f: 0, mv: 0, ph: 0, sw: 0, hop: 0 }); q.d = p; } }
     if (i.q) { const seen = new Set(); for (const [id, k, x, y, pr, gx, gy, parts, by, z] of i.q) { seen.add(id); let q = V.quests.get(id); if (!q) V.quests.set(id, q = { id, k: D.QUE[k], x, y, sh: 0, age: 0, ps: parts.map(t => ({ x: t[0], y: t[1] })) }); Object.assign(q, { tx: x, ty: y, pr, gx, gy, parts, by, z }); } for (const k of V.quests.keys()) if (!seen.has(k)) V.quests.delete(k); }
   };
-  V.solid = (x, y) => !!V.land && V.land.solid(x, y);
+  V.solid = (x, y) => !!V.land && (V.land.solid(x, y) || x === -4 && y === -3 && V.p.some(p => p.st > 0));
   V.snap = s => {
     if (Math.abs(s.c - V.clock) > .25) V.clock = s.c; else V.clock += (s.c - V.clock) * .1; V.t = s.t; for (const [id, x, y, f, mv, iv] of s.p) { const q = V.pals.get(id); if (!q) continue; if (Math.hypot(x - q.tx, y - q.ty) > 4) { q.x = x; q.y = y; } q.tx = x; q.ty = y; q.iv = iv; if (id !== V.me) { q.tf = f; q.mv = mv; } }
     const seen = new Set(); for (const [id, tz, x, y, fl] of s.e) { const t = (tz & 15) % D.FOE.length; seen.add(id); let e = V.foes.get(id); if (!e || e.t !== t) V.foes.set(id, e = { t, x, y, f: 0, ph: Math.random() * 6, age: 0 }); e.tx = x; e.ty = y; e.fl = fl; e.z = tz >> 4; if (fl & 1) e.hit = .1; } for (const [k] of V.foes) if (!seen.has(k)) V.foes.delete(k);
@@ -67,6 +67,7 @@ const VIEW = (() => {
     else if (t === '+') { const q = V.pals.get(v[0]); if (q) for (let i = 0; i < 3; i++) fx.push({ k: 'rise', x: q.x + Math.random() - .5, y: q.y + Math.random() - .5, key: 'i:heart', t: -i * .12, d: .8 }); }
     else if (t === '#') { if (nums.length < 90 && Math.abs(v[0] - (V.cx || 0)) < 14 && Math.abs(v[1] - (V.cy || 0)) < 12) nums.push({ x: v[0] + Math.random() * .5 - .25, z: v[1], y: [0, 1, 1.7, 3][v[3]] || 1, n: String(v[2]), t: 0, dot: v[4], s: Math.min(1.25, .52 + Math.log10(1 + v[2]) * .2) }); }
     else if (t === 'G') { const q = V.pals.get(v[0]); if (q) { fx.push({ k: 'boom', x: q.x, y: q.y, r: v[1] === 1 ? 9 : 3, c: ['#ffe07a', '#9cecff', '#ffe07a', '#ffd23c', '#ff8aa8'][v[1]] || '#ffffff', t: 0, d: .6 }); burst(q.x, 1, q.y, ['#ffd84c', '#ff8adf', '#8af0ff'], 26, 1.6); for (let i = 0; i < 4; i++) fx.push({ k: 'rise', x: q.x + Math.random() - .5, y: q.y + Math.random() - .5, key: ['i:magnet', 'w:blizzard', 'i:xp', 'i:coin', 'i:heart'][v[1]] || 'i:xp', t: -i * .12, d: 1 }); } }
+    else if (t === 'b') { const q = V.pals.get(v[0]); if (q) { burst(q.x, .9, q.y, ['#8af05a', '#ffffff'], 12, 1.1); fx.push({ k: 'rise', x: q.x, y: q.y, key: 'i:clover', t: 0, d: .8 }); } }
     else if (t === 'D') burst(v[0], .5, v[1], ['#ffe86a', '#ffffff'], 10, 1); else if (t === 'Y') { fx.push({ k: 'chest', x: v[0], y: v[1], t: 0, d: 2.6, z: v[2] }); fx.push({ k: 'boom', x: v[0], y: v[1], r: 4.5, c: '#ffd84c', t: 0, d: .7 }); burst(v[0], 1, v[1], ['#ffd84c', '#ff8adf', '#8af0ff', '#ffffff'], 60, 2, 1.4); }
     V.onEvent(a);
   };
@@ -78,9 +79,10 @@ const VIEW = (() => {
     let y = q.hop; q.ph += dt * (q.mv ? 13 : 0); if (!q.mv) q.ph += (Math.round(q.ph / Math.PI) * Math.PI - q.ph) * Math.min(1, dt * 10); if (q.mv) y += Math.abs(Math.sin(q.ph)) * .06;
     for (let i = 0; i < 2; i++) put('~ring', q.x, q.hop + .03 + i * .012, q.y, 0, .56, T(RING[d.i]));
     if (d.d) { const k = 1 - d.rv; put(key, q.x, .35 + Math.sin(now * 2.4) * .12, q.y, now * .6, .85, WHITE, .6, .25, 0); put('~ball', q.x, 1 + Math.sin(now * 2.4) * .12, q.y, now * .4, 1.75, T('#bfe8ff')); put('~ring', q.x, .06, q.y, 0, 1.7, T('#ffffff')); if (d.rv > 0) put('~disc', q.x, .05, q.y, 0, 1.7 * d.rv, T('#8af05a')); return; }
-    const blink = q.iv && !calm && Math.sin(now * 26) > .2; put(key, q.x, y, q.y, q.f, 1, blink ? shape('#ffffff', 1.7) : WHITE, q.ph, q.mv ? .06 : 0); if (d.sh > 0) put('~ball', q.x, y + .75, q.y, now, 1.35, T('#6ab0ff'));
-    for (const [w, l] of d.w) { const k = D.WEP[w], o = SIM.spin(k, l, 1 + .1 * (d.g.big || 0)); if (o) for (let i = 0; i < o.n; i++) { const a = V.clock * o.v + i / o.n * TAU; put('spin:' + k, q.x + Math.sin(a) * o.r, .6, q.y + Math.cos(a) * o.r, now * 9 + i, 1); } }
+    const blink = q.iv && !calm && Math.sin(now * 26) > .2; put(key, q.x, y, q.y, q.f, 1, blink ? shape('#ffffff', 1.7) : WHITE, q.ph, q.mv ? .06 : 0); if (d.st >= D.STATUE.step) put('crown:' + D.statueTier(d.st), q.x, y + 1.2, q.y, q.f, .8); if (d.sh > 0) put('~ball', q.x, y + .75, q.y, now, 1.35, T('#6ab0ff'));
+    for (const [w, l] of d.w) { const k = D.WEP[w], o = SIM.spin(k, l, d.a || 1); if (o) for (let i = 0; i < o.n; i++) { const a = V.clock * o.v + i / o.n * TAU; put('spin:' + k, q.x + Math.sin(a) * o.r, .6, q.y + Math.cos(a) * o.r, now * 9 + i, 1); } }
   };
+  const statue = (h, n, x, z) => { const t = D.statueTier(n), H = V.view === 'title' ? .35 + Math.min(.5, n * .03) : Math.min(2.6, .5 + n * .07); put('ped:' + t, x, 0, z, 0, 1.25, WHITE, 0, 0, 0, H); put('statue:' + D.HEROES[h].key + ':' + t, x, H, z, 0, 1.15, WHITE, .5); if (t > 2 && !calm && Math.random() < .08) bits.push({ x: x + Math.random() * 1.4 - .7, y: H + Math.random() * 1.4, z: z + .5, vx: 0, vz: 0, vy: 1.6, c: T('#fff6c8'), l: .5, s: .8 }); };
   V.frame = (dt, mine) => {
     now += dt; frames++; const paused = V.paused; if (!paused) V.clock += dt; const k = Math.min(1, dt * 16);
     const me = V.pals.get(V.me); if (me && mine) { me.x = mine.x; me.y = mine.y; me.mv = mine.mv; me.tf = mine.f; }
@@ -88,6 +90,8 @@ const VIEW = (() => {
     const X0 = V.cx || 0, Y0 = V.cy || 0, wide = 13 * Math.max(.75, W / H / 1.5) + 3; for (const d of deco) if (Math.abs(d[1] - X0) < wide + Math.max(0, Y0 - d[3]) * .5 && d[3] > Y0 - 17 && d[3] < Y0 + 9) put(d[0], d[1], d[2], d[3], d[4], d[5]);
     if (V.land && V.view !== 'title') for (const [x, y] of V.land.soups) if (Math.abs(x - X0) < wide && Math.abs(y - Y0) < 16) { put('~line', x, .03, y, 0, 2.4, T('#ff8aa8')); put('i:heart', x, 2.2 + Math.sin(now * 3) * .12, y, Math.sin(now * 1.5) * .5, 1.15); if (!calm && Math.random() < dt * 4) bits.push({ x: x + Math.random() * .5 - .25, y: 1, z: y, vx: 0, vz: 0, vy: 2.6, c: T('#ffc0d0'), l: .5, s: .9 }); }
     for (const [, q] of V.pals) if (q.d) heroAt(q, dt);
+    // the best statue among the players stands by the start, and on the title screen
+    let top = null; for (const p of V.p) if (p.st > 0 && (!top || p.st > top.st)) top = p; if (V.view === 'title') top = V.mystatue; if (top) statue(top.h, top.st, V.view === 'title' ? (W / H < .8 ? 1.75 : 3.1) : -4, V.view === 'title' ? (W / H < .8 ? -1.6 : -2.6) : -3);
     // quests
     for (const q of V.quests.values()) {
       const kq = Math.min(1, dt * 8); q.x += (q.tx - q.x) * kq; q.y += (q.ty - q.y) * kq; q.sh += (q.pr - q.sh) * kq; q.age += dt; q.parts.forEach((t, i) => { const o = q.ps[i] || (q.ps[i] = { x: t[0], y: t[1] }); o.mv = Math.hypot(t[0] - o.x, t[1] - o.y); if (o.mv > .05) o.f = Math.atan2(t[0] - o.x, t[1] - o.y); o.x += (t[0] - o.x) * kq; o.y += (t[1] - o.y) * kq; });
