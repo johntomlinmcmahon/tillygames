@@ -3,7 +3,7 @@
 // The number in PFX changes when old and new versions could not share a cave.
 // Tests can point window.GILD_PEER_CFG at a local broker.
 const Online = (() => {
-  const PFX = 'gildhollow4-', MAX = 8, GRACE = 8000, LET = 'BCDFGHJKLMNPRSTVWXZ', CHANNEL = /^(camp|cave-[a-z]{4})$/, CODE = /^[BCDFGHJKLMNPRSTVWXZ]{5}$/;
+  const PFX = 'gildhollow5-', MAX = 8, GRACE = 8000, LET = 'BCDFGHJKLMNPRSTVWXZ', CHANNEL = /^(camp|cave-[a-z]{4})$/, CODE = /^[BCDFGHJKLMNPRSTVWXZ]{5}$/;
   const rand = n => crypto.getRandomValues(new Uint8Array(n)), id = Array.from(rand(8), b => b.toString(16).padStart(2, '0')).join(''), cfg = () => window.GILD_PEER_CFG || {};
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const chans = new Map(), conn = new Set(); let code = '', up = false, link = null, closing = false, looping = false, heard = 0;

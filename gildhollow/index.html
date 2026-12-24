@@ -37,6 +37,7 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 [hidden]{display:none!important}
 #app{position:relative;height:100%;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-4px}
+#app:not(.tab) #cv,#app:not(.tab) #panel{outline:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script data-goatcounter="https://tillygames.goatcounter.com/count"
@@ -71,7 +72,7 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 <div id="log" role="status" aria-live="polite"></div>
 
 <style>
-#foot{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 10px max(12px,env(safe-area-inset-bottom));pointer-events:none}
+#foot{isolation:isolate;position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:10px;padding:0 10px max(12px,env(safe-area-inset-bottom));pointer-events:none}
 #foot>*{pointer-events:auto}
 #card{width:min(430px,100%);background:var(--panel);box-shadow:0 0 0 2px #0b0c10,0 0 0 5px var(--line);padding:10px 12px;display:flex;gap:12px;align-items:center;border-radius:0}
 #card>div{flex:1}#card>button{flex:none}#card h3{display:flex;justify-content:space-between;gap:8px}#card p{font-size:14px;color:var(--dim);margin-top:4px}#card p b{color:var(--ink)}
@@ -80,8 +81,23 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 #acts button{position:relative;display:flex;align-items:center;gap:7px;padding:6px 11px}
 #acts em{font-style:normal;color:var(--dim)}#acts .go em{color:inherit}
 #acts .dot::after{content:'';position:absolute;right:-3px;top:-3px;width:12px;height:12px;background:var(--gilt);box-shadow:0 0 0 2px #0b0c10}
-#acts .cd{position:absolute;inset:auto 0 0;height:4px;background:var(--go);transform-origin:0 0;transform:scaleX(0)}
-@media(max-width:560px){#acts{gap:6px}#acts button{padding:5px 8px;font-size:19px;gap:5px}#acts .w{display:none}}
+#acts .cd{position:absolute;inset:0;background:#0b0c10b8;transform-origin:0 100%;transform:scaleY(0);pointer-events:none}
+#acts{align-items:flex-end}#acts small,#card button small{display:block;font:400 16px/1 var(--px)}#acts .brk{flex-basis:100%;height:0}
+#acts .ab,#acts .tool,#card .big{flex-direction:column;justify-content:center;gap:3px;padding:6px}#acts .ab{width:88px;height:88px;opacity:1}#acts .tool{width:60px;height:64px}#acts .tool b{font-size:28px;line-height:26px}#card .big{display:flex;align-items:center;min-width:72px;min-height:72px}
+#acts .ab.hot{background:#74803c;box-shadow:inset 3px 3px #c9e07a,inset -3px -3px #46501f,0 0 0 2px #0b0c10,0 0 16px 2px #d8ff6a99;animation:hot 1s infinite alternate}#acts .ab:not(.hot):not(.lk) canvas{filter:saturate(.75) brightness(.85)}#acts .lk canvas{filter:brightness(0) opacity(.45)}#acts .lk{background:#30343e}#acts .down{min-height:58px;font-size:24px}
+@media(hover:hover) and (pointer:fine){
+[data-key]::before{content:attr(data-key);content:attr(data-key) / '';display:inline-block;box-sizing:border-box;min-width:24px;height:24px;padding:0 5px;margin-right:8px;font:400 18px/24px var(--px);text-align:center;color:#14161c;background:#f4e9c8;box-shadow:0 0 0 2px #0b0c10;pointer-events:none;flex:none;letter-spacing:0;text-shadow:none}
+#acts [data-key]::before,#card [data-key]::before,.pw::before,#heroes [data-key]::before,#chars [data-key]::before,#looks [data-key]::before,#voice::before{position:absolute;z-index:2;top:-8px;left:-6px;margin:0}
+#card button,#heroes button,#looks button,#chars button{position:relative}.pw::before{top:8px;left:8px}#heroes [data-key]::before,#chars [data-key]::before{top:2px;left:2px}#looks{padding-top:6px}#looks [data-key]::before{min-width:20px;height:20px;line-height:20px;font-size:16px;padding:0 3px;left:-3px}
+#acts .ab::before{min-width:28px;height:28px;font-size:20px;line-height:28px;left:-8px}
+#acts .down[data-key]::before{position:static;margin-right:2px}#chars [data-key]::before{position:static}#join{white-space:nowrap;flex:none}
+#title:has(input:focus) [data-key]::before{opacity:.3}
+}
+@keyframes hot{to{box-shadow:inset 3px 3px #e6ffa0,inset -3px -3px #46501f,0 0 0 2px #0b0c10,0 0 24px 7px #d8ff6acc}}
+.arr{display:flex;flex-direction:column;align-items:center;gap:0;flex:none}.arr canvas{margin:-2px 0}.chips2{display:flex;flex-wrap:wrap;gap:4px 12px;margin:3px 0}.chips2 span{display:inline-flex;align-items:center;gap:4px;font:400 20px/1 var(--px)}.chips2 .up{color:#a5ee6c}.chips2 .dn{color:#ff9d8c}
+.wide{width:100%;margin-top:8px;display:flex;gap:10px;align-items:center;justify-content:center;font-size:24px;min-height:54px}.doll h3{display:flex;gap:8px;align-items:center;font-size:26px}.none canvas{opacity:.35;filter:grayscale(1)}
+.powers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.pw{position:relative;display:grid;justify-items:center;gap:8px;padding:16px 12px;text-align:center;align-content:start}.pw b{font-weight:400;font-size:25px}.pw small{font:15px/1.35 var(--body)}.pw:not(.on){background:#30343e}.pw:not(.on) canvas{filter:brightness(0) opacity(.45)}.lock{background:#0b0c10;padding:4px 10px;color:var(--gilt)}
+@media(max-width:560px){#acts{gap:6px}#acts .ab{width:84px;height:84px}#acts .tool{width:50px;height:58px;padding:3px}}
 </style>
 <div id="foot"><div id="card" hidden></div><div id="acts"></div></div>
 
@@ -96,7 +112,7 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 .it.gilt b,.gt{color:var(--gilt)}.it .up{color:#a5df6c}.it .dn{color:#ff9d8c}
 .it .bs{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:50%}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;align-items:start}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}.nums div{background:var(--well);padding:7px 9px;font-size:14px;color:var(--dim)}.nums b{display:block;font:400 26px/1.1 var(--px);color:var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}.nums canvas{display:block;margin-bottom:3px}.nums div{background:var(--well);padding:7px 9px;font-size:14px;color:var(--dim)}.nums b{display:block;font:400 26px/1.1 var(--px);color:var(--ink)}
 .doll{display:flex;gap:14px;align-items:center;background:var(--well);padding:8px 14px}.doll>div{flex:1}.rar1 b{color:#9cc9f5}.rar2 b{color:#d9a5fb}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips [aria-pressed=true]{background:var(--go);color:var(--goink);box-shadow:inset 3px 3px #a9ec88,inset -3px -3px #3f8a26,0 0 0 2px #0b0c10}
 .tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}.tree>div{display:grid;gap:6px;align-content:start}
@@ -110,14 +126,20 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 #title form p{font-size:15px;color:var(--dim)}#title #err{color:#ffb3a6}.pair{display:flex;gap:8px}.pair input{text-transform:uppercase}.pair input::placeholder{text-transform:none}.off{position:absolute;opacity:0;pointer-events:none}
 .code{font:400 clamp(56px,16vw,88px)/1 var(--px);letter-spacing:.12em;text-align:center;background:var(--well);padding:16px 8px 16px 20px;color:var(--go);user-select:all}
 #chars{display:grid;grid-template-columns:1fr 1fr;gap:8px}#chars button{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px;min-height:56px;overflow:hidden}#chars span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#chars small{display:block;font:14px/1.3 var(--body);color:var(--dim)}#chars [aria-pressed=true]{background:var(--go);color:var(--goink);box-shadow:inset 3px 3px #a9ec88,inset -3px -3px #3f8a26,0 0 0 2px #0b0c10}#chars [aria-pressed=true] small{color:var(--goink)}#del button{flex:1;background:none;box-shadow:none;color:var(--dim);font-size:18px}#del button:hover{color:var(--ink)}#del .sure{color:#ffb3a6}
+#heroes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#heroes button{display:grid;justify-items:center;gap:4px;padding:6px 2px 9px}#heroes b{display:flex;gap:4px;align-items:center;font-weight:400;font-size:20px}#heroes [aria-pressed=true]{background:var(--go);color:var(--goink);box-shadow:inset 3px 3px #a9ec88,inset -3px -3px #3f8a26,0 0 0 2px #0b0c10}#heroes.nudge{outline:4px solid var(--gilt);outline-offset:4px}#title form #heroq{font:400 22px/1 var(--px);color:var(--ink)}#title form #heror:empty{display:none}
+#voice{position:absolute;right:12px;top:12px;width:56px;height:52px;display:grid;place-items:center;padding:4px}#voice[aria-pressed=true]{background:var(--go)}#voice[aria-pressed=false] canvas{opacity:.45}
 #looks{display:flex;justify-content:space-between;gap:4px}#looks button{padding:2px;min-height:44px;flex:1;display:grid;place-items:center}#looks [aria-pressed=true]{background:var(--go)}
 </style>
 <div id="title">
+  <button type="button" id="voice" aria-label="Read aloud" aria-pressed="false"></button>
   <div><h1>Gildhollow</h1><p>Go down together. Only gold comes back up.</p></div>
   <form id="who">
     <div id="chars" role="group" aria-label="Your characters" hidden></div>
     <label for="name">Your explorer’s name</label><input id="name" type="text" maxlength="14" autocomplete="off" placeholder="Name">
     <div id="looks" role="group" aria-label="Cloak color"></div>
+    <p id="heroq" hidden>Pick your hero</p>
+    <div id="heroes" role="group" aria-label="Pick your hero" hidden></div>
+    <p id="heror" aria-live="polite"></p>
     <p id="trip" hidden></p>
     <button class="go" id="host" type="submit">Host a room</button>
     <div class="pair"><label for="rc" class="off">Room code</label><input id="rc" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Room code"><button type="button" id="join">Join</button></div>
@@ -128,14 +150,14 @@ canvas.i{image-rendering:pixelated;flex:none}canvas.i.s{image-rendering:auto}.it
 </div>
 <div id="veil" hidden><div id="panel" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 </div>
-<script src="rules.js?v=5"></script>
-<script src="sprites.js?v=5"></script>
-<script src="three.min.js?v=5"></script>
-<script src="blocks.js?v=5"></script>
-<script src="peerjs.min.js?v=5"></script>
-<script src="config.js?v=5"></script>
-<script src="online.js?v=5"></script>
-<script src="net.js?v=5"></script>
-<script src="game.js?v=5"></script>
+<script src="rules.js?v=7"></script>
+<script src="sprites.js?v=7"></script>
+<script src="three.min.js?v=7"></script>
+<script src="blocks.js?v=7"></script>
+<script src="peerjs.min.js?v=7"></script>
+<script src="config.js?v=7"></script>
+<script src="online.js?v=7"></script>
+<script src="net.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>
