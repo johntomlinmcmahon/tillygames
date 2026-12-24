@@ -407,6 +407,67 @@
         "No typed names and no chat",
         "Free to play, no ads, no account"
       ]
+    },
+    {
+      "slug": "spell-knight",
+      "title": "Spell Knight",
+      "tagline": "Hear a word, type it out, and help a brave knight beat the monsters.",
+      "cardBlurb": "Listen to a word or sentence and spell it letter by letter while your knight battles monsters. Win stars, armor and dress-up prizes, from Super Easy to Spelling God.",
+      "genre": "Spelling game",
+      "players": "1 player",
+      "playersNote": "Each child gets their own knight",
+      "input": "Keyboard or touch",
+      "platform": "Web browser (phone, tablet and desktop)",
+      "price": "Free",
+      "playUrl": "/spell-knight/",
+      "cover": "/img/og-spell-knight.png",
+      "landscape": true,
+      "screenshots": [
+        {
+          "src": "/img/ss-sk-1-battle.webp",
+          "alt": "A knight faces a purple slime in a sunny meadow. Below them is a picture of a frog and four letter tiles, the first showing the letter f.",
+          "caption": "Hear the word, then spell it"
+        },
+        {
+          "src": "/img/ss-sk-2-power.webp",
+          "alt": "The knight launches a fireball at a green dragon under the words Power attack, with five glowing flames above the knight.",
+          "caption": "Five in a row fires a power attack"
+        },
+        {
+          "src": "/img/ss-sk-3-sentence.webp",
+          "alt": "A sentence partly spelled out in letter tiles while a ghost walks toward the knight at a moonlit castle.",
+          "caption": "Work up to whole sentences"
+        },
+        {
+          "src": "/img/ss-sk-4-win.webp",
+          "alt": "A victory screen saying You saved Sunny Meadow, with three gold stars, the number of words spelled and new prizes.",
+          "caption": "Win stars in every land"
+        },
+        {
+          "src": "/img/ss-sk-5-dress.webp",
+          "alt": "The dress-up screen with hats, capes, wings and pets, some unlocked and some shown as mystery shapes.",
+          "caption": "Unlock hats, capes and pets"
+        },
+        {
+          "src": "/img/ss-sk-6-levels.webp",
+          "alt": "Level cards from Super Easy to Spelling God, each with a small map of five lands and the stars won there.",
+          "caption": "Six levels, five lands each"
+        }
+      ],
+      "description": [
+        "Spell Knight is a free spelling and reading game for young children. The game reads a word or sentence aloud, and the player types it into a row of empty tiles, one tile for each letter. Every correct word lands a hit for the knight. Every mistake lets the monster step closer, so it pays to listen and think.",
+        "Start with three-letter words where every letter is shown, move on to words with pictures, then to short sentences, and finally to tricky words like rhythm and knight. Each round has four monsters and a boss dragon. Win stars for words spelled right first time, and earn a trophy for each level.",
+        "Tricky words come back later so they stick, and the game shows a letter when a child is stuck. Grown-ups can add their own spelling list, slow the monsters down, and see which words need practice. Progress is saved on the device."
+      ],
+      "features": [
+        "Every word and sentence is read aloud, with Say it and Slowly buttons",
+        "Six levels, from three-letter words to long sentences",
+        "Five clean words in a row fires a power attack",
+        "Swords, shields, armor and 24 dress-up prizes to unlock",
+        "Add your own spelling words",
+        "A grown-ups page shows tricky words and lets you slow the monsters",
+        "Free to play, no ads, no account"
+      ]
     }
   ]
 }
