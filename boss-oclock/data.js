@@ -1,4 +1,4 @@
-// Fort Friends: everything that can be tuned. Lists are sent between players by position, so only ever add to the end.
+// Boss O'Clock (first called Fort Friends; save data and room ids keep that name so coins and rooms still work): everything that can be tuned. Lists are sent between players by position, so only ever add to the end.
 const DATA = (() => {
   const WORLDS = [
     { key: 'meadow', say: 'Sunny meadow', hp: 1, spd: 1, pool: [['slime'], ['slime', 'bat'], ['slime', 'bat', 'mush'], ['slime', 'mush', 'crab'], ['slime', 'mush'], ['bat', 'crab', 'mush'], ['slime', 'crab', 'beetle'], ['bat', 'mush', 'spider'], ['crab', 'beetle', 'spider'], ['slime', 'bat', 'mush']], boss: ['slime', 'bat', 'crab', 'spider', 'mush'] },
