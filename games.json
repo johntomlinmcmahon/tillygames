@@ -348,6 +348,65 @@
         "Autosaves, so you can continue where you left off",
         "Free to play, no ads, no account"
       ]
+    },
+    {
+      "slug": "fort-friends",
+      "title": "Fort Friends",
+      "tagline": "Race around a big blocky world, finish quests, and get strong before the final boss comes.",
+      "cardBlurb": "The monsters never stop coming, and the final boss arrives in 15 minutes. Choose safe quests or brave ones to get strong in time. Made for kids who can't read yet. Play alone or with up to 3 friends.",
+      "genre": "Action adventure",
+      "players": "1-4 players",
+      "playersNote": "Online co-op with a 4-picture room code",
+      "input": "Touch, keyboard, mouse or controller",
+      "platform": "Web browser (phone, tablet and desktop)",
+      "price": "Free",
+      "playUrl": "/fort-friends/",
+      "cover": "/img/og-fort-friends.jpg",
+      "landscape": true,
+      "screenshots": [
+        {
+          "src": "/img/ss-ff-1-fight.webp",
+          "alt": "Four blocky heroes hold a magic circle while a huge crowd of monsters closes in and damage numbers pop up.",
+          "caption": "The monsters never stop coming"
+        },
+        {
+          "src": "/img/ss-ff-2-ducks.webp",
+          "alt": "A fox hero leads lost ducklings back to their mother's nest.",
+          "caption": "Follow the arrows to quests"
+        },
+        {
+          "src": "/img/ss-ff-3-fuse.webp",
+          "alt": "Three picture cards to choose from. The golden one shows a boomerang plus a snowball making a giant snowflake weapon.",
+          "caption": "Join two weapons into a super weapon"
+        },
+        {
+          "src": "/img/ss-ff-4-boss.webp",
+          "alt": "A giant final boss with a golden crown fights four heroes in a snowy world.",
+          "caption": "Beat the final boss at 15 minutes"
+        },
+        {
+          "src": "/img/ss-ff-5-title.webp",
+          "alt": "The start screen with a hero in a fox suit, three worlds, and large buttons to power up, play, or play with friends.",
+          "caption": "Pick a hero and a world"
+        }
+      ],
+      "description": [
+        "Fort Friends is a blocky 3D action game for kids who can't read yet. Your hero's weapons fire on their own, so all you do is run, dodge and scoop up stars. More monsters come every minute, and they keep getting stronger. When the clock runs out at 15 minutes, the final boss arrives.",
+        "Quests are how you get ready. Three appear at a time, with arrows to show the way: bring lost ducklings home, push a treasure cart, catch the golden slime, beat a monster champion. One star is safe. Three stars is dangerous, but the treasure is much better, with the magic gems that join two weapons into a super weapon. Finish one and three new quests appear.",
+        "Every game earns coins, win or lose. Spend them on power-ups that last forever and on new heroes. To play together, one player starts a new game and shows friends four pictures to tap. If a friend runs out of hearts, stand next to them to help them back up."
+      ],
+      "features": [
+        "No reading needed: picture buttons everywhere, and a friendly voice that reads things aloud",
+        "Play alone or with up to 3 friends online, with a room code made of four pictures",
+        "Seven kinds of quests at three levels of danger, with extra treasure for teamwork",
+        "8 weapons with 8 levels each, which join into 8 super weapons",
+        "Three big worlds to explore, each with its own final boss",
+        "Eight heroes in animal suits, each with their own starting weapon",
+        "10 power-ups to keep between games",
+        "Stars and treasure are shared, so there is nothing to fight over",
+        "No typed names and no chat",
+        "Free to play, no ads, no account"
+      ]
     }
   ]
 }
