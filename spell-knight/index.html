@@ -41,6 +41,9 @@ svg{display:block}
 .poster h1{position:absolute;left:0;right:0;top:7%;text-align:center;font-size:clamp(44px,9cqw,84px);color:#fff;-webkit-text-stroke:10px var(--deeper);paint-order:stroke fill}
 .poster .a,.poster .b{position:absolute;bottom:5%;width:var(--s);height:var(--s)}
 .poster .a{left:12cqw}.poster .b{right:12cqw}
+.tilly{position:absolute;left:10px;top:10px;z-index:3;display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 14px 5px 6px;border-radius:14px;background:#fffdf5;color:var(--ink);font-weight:700;text-decoration:none;box-shadow:0 3px 0 #16303a40}
+.tilly:hover{background:#fff3c4}.tilly svg{width:38px;height:38px}
+@media(max-width:760px){.poster{height:clamp(310px,42vh,400px);--s:min(52cqh,34cqw)}.poster h1{top:66px}}
 .wrap{width:100%;max-width:1040px;margin:0 auto;padding:22px 16px 40px;flex:1}
 .wrap h2{font-size:26px;margin:0 0 12px}
 #players{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
@@ -70,6 +73,7 @@ svg{display:block}
 </style>
 <main id="home">
   <div class="poster"><div class="bg" id="pbg"></div><div class="a" id="pa"></div><div class="b" id="pb"></div>
+    <a class="tilly" href="/" aria-label="Tilly Games home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2F5D3C"/><rect x="12" y="12" width="40" height="40" rx="11" fill="#F9F6F0"/><path d="M23 23h18v6h-6v14h-6V29h-6z" fill="#2F5D3C"/><circle cx="46" cy="18" r="5" fill="#C77700"/></svg>Tilly Games</a>
     <h1>Spell Knight</h1></div>
   <div class="wrap">
     <h2>Who is playing?</h2><div id="players"></div>
