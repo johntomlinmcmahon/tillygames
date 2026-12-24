@@ -43,6 +43,7 @@ const VIEW = (() => {
   // ---- keeping up with the game ----
   const TIER = V.TIER = ['#ffffff', '#8af05a', '#ffb02c', '#ff5a8a'];      // easy, harder, hardest
   V.info = i => {
+    if ('s' in i) V.stats = i.s;
     if (i.g) { const was = V.g; V.g = i.g; setWorld(i.g[2]); if (!was || was[0] !== i.g[0]) { if (i.g[0] === 'lobby') { V.shots.clear(); V.foes.clear(); fx.length = 0; } if (i.g[0] === 'lobby') { V.drops.clear(); } } }
     if (i.p) { V.p = i.p; const ids = new Set(i.p.map(p => p.i)); for (const k of V.pals.keys()) if (!ids.has(k)) V.pals.delete(k); for (const p of i.p) { let q = V.pals.get(p.i); if (!q) V.pals.set(p.i, q = { x: 0, y: 0, tx: 0, ty: 0, f: 0, mv: 0, ph: 0, sw: 0, hop: 0 }); q.d = p; } }
     if (i.q) { const seen = new Set(); for (const [id, k, x, y, pr, gx, gy, parts, by, z] of i.q) { seen.add(id); let q = V.quests.get(id); if (!q) V.quests.set(id, q = { id, k: D.QUE[k], x, y, sh: 0, age: 0, ps: parts.map(t => ({ x: t[0], y: t[1] })) }); Object.assign(q, { tx: x, ty: y, pr, gx, gy, parts, by, z }); } for (const k of V.quests.keys()) if (!seen.has(k)) V.quests.delete(k); }
@@ -85,7 +86,7 @@ const VIEW = (() => {
     const me = V.pals.get(V.me); if (me && mine) { me.x = mine.x; me.y = mine.y; me.mv = mine.mv; me.tf = mine.f; }
     for (const [id, q] of V.pals) { if (id !== V.me) { q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; } if (q.tf != null) { let df = ((q.tf - q.f) % TAU + TAU * 1.5) % TAU - Math.PI; q.f += df * Math.min(1, dt * 14); } }
     const X0 = V.cx || 0, Y0 = V.cy || 0, wide = 13 * Math.max(.75, W / H / 1.5) + 3; for (const d of deco) if (Math.abs(d[1] - X0) < wide + Math.max(0, Y0 - d[3]) * .5 && d[3] > Y0 - 17 && d[3] < Y0 + 9) put(d[0], d[1], d[2], d[3], d[4], d[5]);
-    if (V.land && V.view !== 'title') for (const [x, y] of V.land.soups) if (Math.abs(x - X0) < wide && Math.abs(y - Y0) < 16) { put('~line', x, .03, y, 0, 2.4, T('#ff8aa8')); if (!calm && Math.random() < dt * 4) bits.push({ x: x + Math.random() * .5 - .25, y: 1, z: y, vx: 0, vz: 0, vy: 2.6, c: T('#ffc0d0'), l: .5, s: .9 }); }
+    if (V.land && V.view !== 'title') for (const [x, y] of V.land.soups) if (Math.abs(x - X0) < wide && Math.abs(y - Y0) < 16) { put('~line', x, .03, y, 0, 2.4, T('#ff8aa8')); put('i:heart', x, 2.2 + Math.sin(now * 3) * .12, y, Math.sin(now * 1.5) * .5, 1.15); if (!calm && Math.random() < dt * 4) bits.push({ x: x + Math.random() * .5 - .25, y: 1, z: y, vx: 0, vz: 0, vy: 2.6, c: T('#ffc0d0'), l: .5, s: .9 }); }
     for (const [, q] of V.pals) if (q.d) heroAt(q, dt);
     // quests
     for (const q of V.quests.values()) {

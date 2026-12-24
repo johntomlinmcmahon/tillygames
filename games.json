@@ -353,7 +353,7 @@
       "slug": "fort-friends",
       "title": "Fort Friends",
       "tagline": "Race around a big blocky world, finish quests, and get strong before the final boss comes.",
-      "cardBlurb": "The monsters never stop coming, and the final boss arrives in 15 minutes. Choose safe quests or brave ones to get strong in time. Made for kids who can't read yet. Play alone or with up to 3 friends.",
+      "cardBlurb": "The monsters never stop coming, and the final boss arrives in 5 minutes. Choose safe quests or brave ones to get strong in time. Made for kids who can't read yet. Play alone or with up to 3 friends.",
       "genre": "Action adventure",
       "players": "1-4 players",
       "playersNote": "Online co-op with a 4-picture room code",
@@ -382,7 +382,7 @@
         {
           "src": "/img/ss-ff-4-boss.webp",
           "alt": "A giant final boss with a golden crown fights four heroes in a snowy world.",
-          "caption": "Beat the final boss at 15 minutes"
+          "caption": "Beat the final boss at 5 minutes"
         },
         {
           "src": "/img/ss-ff-5-title.webp",
@@ -391,7 +391,7 @@
         }
       ],
       "description": [
-        "Fort Friends is a blocky 3D action game for kids who can't read yet. Your hero's weapons fire on their own, so all you do is run, dodge and scoop up stars. More monsters come every minute, and they keep getting stronger. When the clock runs out at 15 minutes, the final boss arrives.",
+        "Fort Friends is a blocky 3D action game for kids who can't read yet. Your hero's weapons fire on their own, so all you do is run, dodge and scoop up stars. More monsters come every minute, and they keep getting stronger. A big boss comes every minute, and the final boss arrives at 5 minutes.",
         "Quests are how you get ready. Three appear at a time, with arrows to show the way: bring lost ducklings home, push a treasure cart, catch the golden slime, beat a monster champion. One star is safe. Three stars is dangerous, but the treasure is much better, with the magic gems that join two weapons into a super weapon. Finish one and three new quests appear.",
         "Every game earns coins, win or lose. Spend them on power-ups that last forever and on new heroes. To play together, one player starts a new game and shows friends four pictures to tap. If a friend runs out of hearts, stand next to them to help them back up."
       ],

@@ -1,9 +1,9 @@
 // Fort Friends: everything that can be tuned. Lists are sent between players by position, so only ever add to the end.
 const DATA = (() => {
   const WORLDS = [
-    { key: 'meadow', say: 'Sunny meadow', hp: 1, spd: 1, pool: [['slime'], ['slime', 'bat'], ['slime', 'bat', 'mush'], ['slime', 'mush', 'crab'], ['slime', 'mush'], ['bat', 'crab', 'mush'], ['slime', 'crab', 'beetle'], ['bat', 'mush', 'spider'], ['crab', 'beetle', 'spider'], ['slime', 'bat', 'mush']], boss: ['slime', 'mush'] },
-    { key: 'snow', say: 'Snowy land', hp: 1.7, spd: 1.07, pool: [['slime', 'crab'], ['slime', 'ghost'], ['crab', 'ghost', 'bat'], ['slime', 'beetle'], ['ghost', 'bat'], ['crab', 'spider', 'ghost'], ['beetle', 'bat'], ['imp', 'slime', 'crab'], ['spider', 'ghost', 'imp'], ['slime', 'crab', 'bat']], boss: ['crab', 'ghost'] },
-    { key: 'lava', say: 'Lava mountain', hp: 2.5, spd: 1.13, pool: [['slime', 'spider'], ['mush', 'bat'], ['imp', 'spider'], ['beetle', 'bat', 'slime'], ['spider', 'slime'], ['imp', 'crab', 'ghost'], ['beetle', 'spider'], ['imp', 'ghost', 'bat'], ['beetle', 'imp', 'spider'], ['slime', 'spider', 'bat']], boss: ['spider', 'beetle'] },
+    { key: 'meadow', say: 'Sunny meadow', hp: 1, spd: 1, pool: [['slime'], ['slime', 'bat'], ['slime', 'bat', 'mush'], ['slime', 'mush', 'crab'], ['slime', 'mush'], ['bat', 'crab', 'mush'], ['slime', 'crab', 'beetle'], ['bat', 'mush', 'spider'], ['crab', 'beetle', 'spider'], ['slime', 'bat', 'mush']], boss: ['slime', 'bat', 'crab', 'spider', 'mush'] },
+    { key: 'snow', say: 'Snowy land', hp: 1.7, spd: 1.07, pool: [['slime', 'crab'], ['slime', 'ghost'], ['crab', 'ghost', 'bat'], ['slime', 'beetle'], ['ghost', 'bat'], ['crab', 'spider', 'ghost'], ['beetle', 'bat'], ['imp', 'slime', 'crab'], ['spider', 'ghost', 'imp'], ['slime', 'crab', 'bat']], boss: ['crab', 'slime', 'beetle', 'imp', 'ghost'] },
+    { key: 'lava', say: 'Lava mountain', hp: 2.5, spd: 1.13, pool: [['slime', 'spider'], ['mush', 'bat'], ['imp', 'spider'], ['beetle', 'bat', 'slime'], ['spider', 'slime'], ['imp', 'crab', 'ghost'], ['beetle', 'spider'], ['imp', 'ghost', 'bat'], ['beetle', 'imp', 'spider'], ['slime', 'spider', 'bat']], boss: ['spider', 'mush', 'imp', 'ghost', 'beetle'] },
   ];
   const FOES = {           // hp, speed, size, stars dropped
     slime: { hp: 10, spd: 1.25, r: .42, xp: 1 }, bat: { hp: 7, spd: 1.9, r: .36, xp: 1, fly: 1 }, mush: { hp: 22, spd: 1.05, r: .45, xp: 2 }, crab: { hp: 16, spd: 1.55, r: .45, xp: 2 },
@@ -34,8 +34,8 @@ const DATA = (() => {
   const QUESTS = {
     circle: { say: 'Stand in the magic circle! More friends make it faster.', icon: 'q:gem' }, ducks: { say: 'Find the lost ducklings and bring them home!', icon: 'q:duck' }, cart: { say: 'Stand by the cart to push it! More friends push faster.', icon: 'q:cart' },
     pads: { say: 'Light up all the buttons at the same time!', icon: 'q:pad1' }, gold: { say: 'Catch the golden slime!', icon: 'foe:slime:3' }, nest: { say: 'Break the monster nest!', icon: 'foe:nest:0' }, champ: { say: 'Beat the monster champion!', icon: 'boss:mush:0', min: 2 },
-  }, QUE = Object.keys(QUESTS), TIERS = [null, { up: 1, gems: 0, coins: 2, far: [12, 17] }, { up: 2, gems: 1, coins: 5, far: [17, 25] }, { up: 4, gems: 4, coins: 12, far: [23, 33] }], FUSE = 4;
+  }, QUE = Object.keys(QUESTS), TIERS = [null, { up: 2, gems: 0, coins: 2, far: [9, 13] }, { up: 4, gems: 1, coins: 5, far: [13, 18] }, { up: 7, gems: 2, coins: 12, far: [17, 23] }], FUSE = 2;
   const PUPS = ['xp', 'coin', 'food', 'gift'];      // things lying on the ground
-  return { WORLDS, FOES, FOE, WEAPONS, WEP, BASE, SUPER, fuse, GEAR, GEA, HEROES, META, MET, metaCost, QUESTS, QUE, PUPS, HALF: 45, SLOTS: 4, MAXP: 4, TIERS, FUSE, END: 900, STAGE: 90, SIZES: [1, 1.7, 2.3, 3, 4], WMAX: 8, GMAX: 5 };
+  return { WORLDS, FOES, FOE, WEAPONS, WEP, BASE, SUPER, fuse, GEAR, GEA, HEROES, META, MET, metaCost, QUESTS, QUE, PUPS, HALF: 45, SLOTS: 4, MAXP: 4, TIERS, FUSE, END: 300, STAGE: 30, SIZES: [1, 1.7, 2.3, 3, 4], WMAX: 8, GMAX: 5 };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
