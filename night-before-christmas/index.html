@@ -7,6 +7,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/night-before-christmas/fonts/goudy-bookletter-1911-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:'Bricolage Grotesque';font-weight:800;font-display:swap;src:url(/fonts/bricolage-800.ttf) format('truetype')}
 @font-face{font-family:'Goudy Bookletter 1911';font-style:normal;font-weight:400;font-display:swap;src:url(/night-before-christmas/fonts/goudy-bookletter-1911-latin-400-normal.woff2) format('woff2');unicode-range:U+0-2F,U+3A-24F,U+2000-206F}
 @font-face{font-family:'Berkshire Swash';font-style:normal;font-weight:400;font-display:swap;src:url(/night-before-christmas/fonts/berkshire-swash-latin-400-normal.woff2) format('woff2')}
 </style>
@@ -19,7 +20,7 @@ html,body{height:100%}
 body{margin:0;color:var(--ink);font:18px/1.45 "Goudy Bookletter 1911",Georgia,serif;overflow-x:clip;
  background:repeating-linear-gradient(0deg,#0000 0 60px,#5a0c1866 60px 84px,#0000 84px 96px,#f6d9a022 96px 99px),repeating-linear-gradient(90deg,#0000 0 60px,#5a0c1866 60px 84px,#0000 84px 96px,#f6d9a022 96px 99px),#8f1a28}
 main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
-.book{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(1240px,100%,calc((100dvh - 104px)*2));aspect-ratio:2;perspective:2600px;box-shadow:0 0 0 7px var(--deep),0 26px 50px #2c040c99;border-radius:4px;background:var(--paper)}
+.book{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(1240px,100%,calc((100dvh - 162px)*2));aspect-ratio:2;perspective:2600px;box-shadow:0 0 0 7px var(--deep),0 26px 50px #2c040c99;border-radius:4px;background:var(--paper)}
 .pic{position:relative;background:#1c3157;overflow:hidden;aspect-ratio:1}
 .pic svg{display:block;width:100%;height:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .txt{position:relative;background:linear-gradient(90deg,#d9cdbd 0,#f4ede1 4%,var(--paper) 12%);padding:7% 8% 5% 10%;display:flex;flex-direction:column;justify-content:center;container-type:inline-size}
@@ -48,6 +49,9 @@ button:focus-visible,.t:focus-visible{outline:3px solid #ffe28f;outline-offset:3
 .tg .x{display:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .tg[aria-pressed=false]{background:#d9b9a8}.tg[aria-pressed=false] .x{display:block}
 #next.wait{background:#5a0c18;color:#f2c9b4}
+.home{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:3px 14px 3px 4px;border-radius:14px;background:#f9f6f0;color:#1f2a22;text-decoration:none;font:800 18px/1 "Bricolage Grotesque",Verdana,sans-serif;align-self:flex-start;margin-inline:max(0px,calc((100% - 1240px)/2))}
+.home svg{width:36px;height:36px;flex:none;display:block}
+.home:hover{background:#fff}.home:focus-visible{outline:3px solid #ffe28f;outline-offset:3px}
 [hidden]{display:none!important}
 .t{cursor:default;outline-offset:4px}.t:focus:not(:focus-visible){outline:none}
 .t,.wob{transform-box:fill-box;transform-origin:center}
@@ -80,7 +84,7 @@ button:focus-visible,.t:focus-visible{outline:3px solid #ffe28f;outline-offset:3
 @media(max-width:899px),(max-aspect-ratio:1/1){
  main{padding:10px 14px;gap:10px}
  .bar{position:sticky;bottom:6px;z-index:9;width:auto;padding:4px 6px;border-radius:30px;background:#6d101ce6}
- .book{grid-template-columns:1fr;aspect-ratio:auto;width:min(100%,max(330px,calc(100dvh - 380px)))}
+ .book{grid-template-columns:1fr;aspect-ratio:auto;width:min(100%,max(330px,calc(100dvh - 434px)))}
  .txt{background:var(--paper);padding:16px 20px 58px;min-height:250px;justify-content:start}
  .v{font-size:clamp(17px,4.5cqw,25px);line-height:1.3}
  .txt.cover p{margin-bottom:.4em}
@@ -90,6 +94,9 @@ button:focus-visible,.t:focus-visible{outline:3px solid #ffe28f;outline-offset:3
 }
 @media(max-width:640px){.tg span{display:none}.tg{width:46px;padding:0!important;justify-content:center;flex:none}}
 @media(max-width:430px){button{font-size:16px;padding:6px 12px}.bar{gap:7px}}
+@media(max-width:640px){main{padding-top:4px;gap:8px}.home{min-height:40px;padding:2px 12px 2px 3px;font-size:16px;margin-bottom:-2px}.home svg{width:30px;height:30px}}
+@media(max-height:640px) and (min-aspect-ratio:1/1){main{position:relative}.home{position:absolute;top:12px;left:10px;padding:4px;margin:0}.home svg{width:36px;height:36px}.home span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-height:640px) and (min-width:900px){.book{width:min(calc(100% - 100px),calc((100dvh - 104px)*2))}.v{font-size:clamp(17px,5.3cqw,31px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.sn{display:none}.t.hint{outline:5px dashed #ffd65a}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -115,6 +122,7 @@ button:focus-visible,.t:focus-visible{outline:3px solid #ffe28f;outline-offset:3
 <pattern id="stone" width="70" height="44" patternUnits="userSpaceOnUse"><rect width="70" height="44" fill="#6c7f98"/><rect x="2" y="2" width="38" height="18" rx="6" fill="#93a6bd"/><rect x="43" y="2" width="25" height="18" rx="6" fill="#8496ae"/><rect x="-12" y="23" width="34" height="18" rx="6" fill="#8496ae"/><rect x="25" y="23" width="30" height="18" rx="6" fill="#9db0c5"/><rect x="58" y="23" width="34" height="18" rx="6" fill="#8496ae"/></pattern>
 </defs></svg>
 <main>
+<a class="home" href="/" aria-label="Tilly Games home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2F5D3C"/><rect x="12" y="12" width="40" height="40" rx="11" fill="#F9F6F0"/><path d="M23 23h18v6h-6v14h-6V29h-6z" fill="#2F5D3C"/><circle cx="46" cy="18" r="5" fill="#C77700"/></svg><span>Tilly Games</span></a>
 <div class="book" id="book"></div>
 <div class="bar"><button id="back">Back</button><button id="hint">Give me a hint</button><button id="mus" class="tg" aria-pressed="true" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="6.3" cy="18" rx="3.3" ry="2.6"/><ellipse cx="17.3" cy="16" rx="3.3" ry="2.6"/><path class="x" d="M3 3L21 22"/></svg><span></span></button><button id="snd" class="tg" aria-pressed="true" aria-label="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-6 3-6 7 0 4-1 5-2.500 7h17C19 15 18 14 18 10c0-4-2-7-6-7Z"/><circle cx="12" cy="20" r="2.300"/><path class="x" d="M3 3L21 22"/></svg><span></span></button><button id="next">Open the book</button></div>
 <div class="sr" id="say" aria-live="polite"></div>
