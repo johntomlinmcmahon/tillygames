@@ -82,15 +82,15 @@ button:focus-visible,button.at{outline:6px solid #fff;outline-offset:4px;z-index
 #hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 24px #ff2a3c;opacity:0;transition:opacity .35s}#hurt.on{opacity:.75;transition:none}
 
 /* finding adventures */
-#marks{position:fixed;inset:0;pointer-events:none;overflow:hidden}.mark{position:absolute;left:-29px;top:-29px;width:58px;height:58px;--c:var(--gold)}.mark img{width:100%;height:100%;padding:6px;background:var(--plate);border-radius:50%;box-shadow:0 0 0 4px var(--c)}.mark.q img{animation:bob 1s infinite}.mark i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-13px 0 0 -9px;border:13px solid transparent;border-left:20px solid var(--c);border-right:0}.mark.s{--c:#ff5a7a;z-index:1}.mark.s img{animation:bob .6s infinite}.mark.p{width:44px;height:44px;left:-22px;top:-22px}.mark.p i{margin:-9px 0 0 -14px;border-width:9px;border-left-width:14px}.mark.dn img{background:var(--red);animation:bob .5s infinite}
+#marks{position:fixed;inset:0;pointer-events:none;overflow:hidden}.mark{position:absolute;left:-41px;top:-41px;width:82px;height:82px;--c:var(--gold)}.mark img{width:100%;height:100%;padding:8px;background:#2c2350f2;border-radius:50%;box-shadow:0 0 0 6px var(--c),0 0 0 10px var(--edge)}.mark.q img{animation:bob 1s infinite}.mark i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-18px 0 0 -9px;border:18px solid transparent;border-left:26px solid var(--c);border-right:0;filter:drop-shadow(0 0 2px var(--edge)) drop-shadow(0 0 2px var(--edge))}.mark.q.main{z-index:2}.mark.q.main>img{animation:call .7s infinite}@keyframes call{50%{transform:scale(1.18);background:var(--c)}}.mark.s{--c:#ff5a7a;z-index:3}.mark.s img{animation:bob .6s infinite}.mark.p{width:44px;height:44px;left:-22px;top:-22px}.mark.p img{padding:5px;box-shadow:0 0 0 4px var(--c)}.mark.p i{margin:-9px 0 0 -14px;border-width:9px;border-left-width:14px}.mark.dn img{background:var(--red);animation:bob .5s infinite}
 #task{position:fixed;left:50%;bottom:calc(16px + var(--sab));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));gap:12px;padding:8px 14px 8px 8px;pointer-events:none;background:#2c2350ee;animation:none}#task>img{width:58px;height:58px;flex:none}#task>img+img,#task>div+img{width:42px;height:42px}#task>div{flex:1;display:grid;gap:7px;font-size:19px;line-height:1.12}#task .bar{--c:#7fe05a}
 .bar.rest{--c:#7fd8ff}.loot{flex-wrap:wrap;justify-content:center;gap:8px!important;font-size:34px!important;text-shadow:0 3px var(--edge)!important}.loot>img{width:84px!important;height:84px!important}.loot div{background:#c98a14ee;border-radius:4px;box-shadow:0 0 0 4px var(--edge);display:grid;justify-items:center;padding:4px 8px}.loot div img{width:52px!important;height:52px!important}.loot>img:last-child:not(:first-child){width:64px!important;height:64px!important}
 #weps .lv{background:#00000080;padding:0;width:100%;height:8px;margin-top:3px;border-radius:2px;overflow:hidden}#weps .lv i{display:block;height:100%;background:#ffcf3c}#weps .lv.top i{background:#7fe05a}
 .pips.many{display:grid;grid-template-columns:repeat(4,auto);gap:4px}.pips .hot{background:#7fe05a;box-shadow:inset 0 3px #d8ffc0;animation:bob .7s infinite}
-@media(max-width:560px){.mark{width:46px;height:46px;left:-23px;top:-23px}.mark.p{width:36px;height:36px;left:-18px;top:-18px}#task>div{font-size:17px}#task>img{width:48px;height:48px}}
+@media(max-width:560px),(max-height:480px){.mark{width:60px;height:60px;left:-30px;top:-30px}.mark .stars img{width:21px!important;height:21px!important}.mark i{margin:-14px 0 0 -7px;border-width:14px;border-left-width:20px}.mark.p i{margin:-9px 0 0 -14px;border-width:9px;border-left-width:14px}.mark.p{width:36px;height:36px;left:-18px;top:-18px}#task>div{font-size:17px}#task>img{width:48px;height:48px}}
 
 #gems{padding:4px 8px 4px 5px;gap:6px}#gems img{width:28px;height:28px}#gems .pips i.on{background:#ff7ae0;box-shadow:inset 0 3px #ffd0f4}#gems.full{background:#b03a96;animation:glow 1s infinite}#clock{min-width:2.4em;text-align:center}
-.stars{display:flex;justify-content:center}.stars img{width:24px!important;height:24px!important;padding:0!important;margin:0 -2px;background:none!important;box-shadow:none!important;animation:none!important}.mark .stars{position:absolute;left:-10px;right:-10px;bottom:-12px}.mark .stars img{width:20px!important;height:20px!important}#task{box-shadow:0 0 0 4px var(--t,var(--edge))}
+.stars{display:flex;justify-content:center}.stars img{width:24px!important;height:24px!important;padding:0!important;margin:0 -2px;background:none!important;box-shadow:none!important;animation:none!important}.mark .stars{position:absolute;left:-10px;right:-10px;bottom:-12px}.mark .stars img{width:26px!important;height:26px!important}#task{box-shadow:0 0 0 4px var(--t,var(--edge))}
 .newq{align-items:stretch!important}.newq>div{background:#2c2350f2;border-radius:6px;box-shadow:0 0 0 5px var(--c),0 0 0 9px var(--edge);padding:8px 10px 10px;display:grid;justify-items:center;align-content:space-between;gap:4px;margin:0 6px}.newq>div>img{width:clamp(60px,15vmin,96px);height:clamp(60px,15vmin,96px)}.newq .stars img{width:30px!important;height:30px!important}.loot .gem{background:#b03a96ee!important}
 
 /* presents */
@@ -180,13 +180,13 @@ button:focus-visible,button.at{outline:6px solid #fff;outline-offset:4px;z-index
 <div id="end" class="layer veil" hidden></div>
 <div class="off" id="live" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=9"></script>
-<script src="sim.js?v=9"></script>
-<script src="three.min.js?v=9"></script>
-<script src="art.js?v=9"></script>
-<script src="view.js?v=9"></script>
-<script src="peerjs.min.js?v=9"></script>
-<script src="net.js?v=9"></script>
-<script src="game.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="sim.js?v=10"></script>
+<script src="three.min.js?v=10"></script>
+<script src="art.js?v=10"></script>
+<script src="view.js?v=10"></script>
+<script src="peerjs.min.js?v=10"></script>
+<script src="net.js?v=10"></script>
+<script src="game.js?v=10"></script>
 </body>
 </html>
