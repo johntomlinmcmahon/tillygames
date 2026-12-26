@@ -121,6 +121,13 @@ svg{display:block}
 #fire{position:absolute;z-index:5;bottom:14%;width:calc(var(--s)*.75);height:calc(var(--s)*.75);left:calc(4cqw + var(--s)*.6);animation:fly .55s cubic-bezier(.5,0,.9,.6) forwards}
 @keyframes fly{from{transform:scale(.3)}to{transform:translateX(var(--go)) scale(1.25)}}
 #fire svg{width:100%;height:100%}
+.wave{position:absolute;z-index:5;bottom:8%;width:calc(var(--s)*.55);height:calc(var(--s)*.9);left:calc(4cqw + var(--s)*.65);animation:wave .38s cubic-bezier(.4,0,.9,.7) forwards;pointer-events:none}
+.wave svg{width:100%;height:100%;overflow:visible}
+@keyframes wave{from{transform:scale(.4);opacity:.4}25%{opacity:1}to{transform:translateX(var(--go)) scale(1.1)}}
+.burst{position:absolute;z-index:5;bottom:5%;width:var(--s);height:var(--s);animation:burst .5s ease-out forwards;pointer-events:none}.burst svg{width:100%;height:100%;overflow:visible}
+@keyframes burst{from{transform:scale(.3)}60%{opacity:1}to{transform:scale(1.25);opacity:0}}
+#hero.special .in{animation:special .5s}@keyframes special{40%{transform:translateY(-24%) rotate(-14deg) scale(1.08)}65%{transform:translate(18%,0) rotate(12deg) scale(1.08)}}
+#hero.special .arm{animation:whirl .5s}@keyframes whirl{from{transform:rotate(-60deg)}65%,to{transform:rotate(385deg)}}
 #mob.boom svg{animation:ouch .3s 3}
 #hero.nap .in{animation:none;transform:translateX(48%) rotate(-80deg)}
 #mobbar{position:absolute;left:12%;right:12%;top:-22px;color:var(--ink);text-align:center;font-size:14px;line-height:1.2;font-weight:700}
@@ -434,7 +441,7 @@ function hud(){const p=G.p;$('pname').textContent=`${p.name} · ${p.lv}`;$('xpba
   $('trail').innerHTML=[0,1,2,3].map(i=>`<i class="${i<G.m?'on':i===G.m?'now':''}"></i>`).join('')+`<svg viewBox="0 0 24 24"><path d="M6 2v21" stroke="#16303a" stroke-width="3" stroke-linecap="round"/><path d="M7 3h14l-4 5 4 5H7z" fill="${G.m===4?'#f0474f':'#7d959d'}"/></svg>`;$('trail').setAttribute('role','img');$('trail').setAttribute('aria-label',`Monster ${G.m+1} of 5`);$('hero').innerHTML=hero(p)}
 function newMob(){const z=G.z,b=G.m===4,Z=ZONES[z],i=G.m%3;
   const kind=b?'Dragon':Z.m[i],c=b?[['#3aa86b','#23794a'],['#e0563a','#a83622'],['#4f8fe0','#2d61a8'],['#d968b8','#a63f88'],['#6a56b8','#443585']][z]:Z.c[i];
-  G.vis=4.6;G.max=G.hp=Math.round((5+z*1.5+G.m*.4)*(b?1.8:1));G.dist=4;
+  G.vis=4.6;G.max=G.hp=Math.round((6+z*1.8+G.m*.5)*(b?1.8:1));G.dist=4;
   $('mobart').innerHTML=mob(kind,c);$('mobname').textContent=b?'Boss dragon':kind;$('mob').className='spr new';mobPos();mobHp()}
 const mobPos=()=>$('mob').style.setProperty('--d',(G.vis/4).toFixed(4)),mobHp=()=>{$('mobhp').style.width=Math.max(0,G.hp/G.max*100)+'%';$('mob').classList.toggle('ko',G.hp<=0)};
 /* the monster walks: lv.sec is how many seconds it needs to cross the field */
@@ -482,10 +489,16 @@ const wordText=w=>w.join('').replace(/^[^\p{L}]+|[^\p{L}]+$/gu,'');
 function tally(w,bad){const s=G.p.stats,k=wordText(w).toLowerCase();if(!k||k==='__proto__')return;const o=s[k]??={ok:0,miss:0};bad?o.miss++:o.ok++;G.R.words++;bad?G.R.miss.add(wordText(w)):G.R.clean++}
 function xp(n){const p=G.p;n=Math.round(n*G.lv.xp);p.xp+=n;G.R.xp+=n;while(p.xp>=need(p)){p.xp-=need(p);p.lv++;G.hearts=maxHearts(p);G.up++}return n}
 function cling(mid){if(mid&&G.hp<.5){G.hp=.5;$('mobname').textContent='Finish the sentence!'}}
-function strike(power,perfect,mid,n){const p=G.p;G.hp-=power*(perfect?1.5:1)*(1+p.gear.w*.12);cling(mid);G.dist=Math.min(4,Math.max(0,G.dist)+Math.max(G.single?2:.5,n*.3));anim($('hero'),'hit');FX.hit();setTimeout(()=>{anim($('mob'),'ouch');mobHp()},180)}
+function strike(power,perfect,mid,n){const p=G.p;G.hp-=power*(perfect?2.25:1)*(1+p.gear.w*.12);cling(mid);G.dist=Math.min(4,Math.max(0,G.dist)+Math.max(G.single?2:.5,n*.3));
+  if(!perfect){anim($('hero'),'hit');FX.hit();setTimeout(()=>{anim($('mob'),'ouch');mobHp()},180);return}
+  /* spelled with no mistakes and no Help: the sword sends out a wave in its own colour */
+  const run=G.run,c=p.gear.w?MAT[p.gear.w]:'#7ed957';anim($('hero'),'special');shoot('wave',`<svg viewBox="0 0 60 100" aria-hidden="true"><path d="M4 2q76 48 0 96 34-48 0-96z" fill="${c}" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>${star(12,24,.8,'#ffe066')}${star(16,76,.7,'#ffe066')}</svg>`,380);
+  beep([[500,.16,1500],[1175,.08],[1568,.16]],'triangle',.1);float('Perfect!','mob');
+  setTimeout(()=>{if(run!==G.run)return;anim($('mob'),'ouch');mobHp();const b=document.createElement('div');b.className='burst';b.style.left=$('mob').offsetLeft+'px';b.innerHTML=`<svg viewBox="0 0 200 200" aria-hidden="true">${[...Array(8)].map((_,i)=>star(100+78*Math.cos(i*.785),100+78*Math.sin(i*.785),i%2?1.3:2,i%2?'#fff':'#ffe066')).join('')}</svg>`;document.querySelector('.scene').append(b);setTimeout(()=>b.remove(),500)},340)}
+function shoot(cls,art,ms){const f=document.createElement('div');f.className=cls;f.style.setProperty('--go',Math.max(20,$('mob').offsetLeft-$('hero').offsetLeft-$('hero').offsetWidth*.45)+'px');f.innerHTML=art;document.querySelector('.scene').append(f);setTimeout(()=>f.remove(),ms)}
 /* a finished word: a normal hit, or the power attack on every fifth clean one */
 function land(power,perfect,mid,n){G.streak=perfect?G.streak+1:0;if(G.streak<POWER){pow();return strike(power,perfect,mid,n),false}
-  if(G.bulbs<S.fam.help){G.bulbs++;setTimeout(()=>G.on&&float('+1 Help'),900)}pow();G.streak=0;anim($('hero'),'hit');fireball();const run=G.run;G.hp-=8*(1+G.p.gear.w*.12);cling(mid);G.dist=4;
+  if(G.bulbs<S.fam.help){G.bulbs++;setTimeout(()=>G.on&&float('+1 Help'),900)}pow();G.streak=0;anim($('hero'),'hit');fireball();const run=G.run;G.hp-=12*(1+G.p.gear.w*.12);cling(mid);G.dist=4;
   float('Power attack!');setTimeout(()=>{if(run!==G.run)return;anim($('mob'),'boom',900);mobHp();pow();beep([[90,.4,35]],'square',.12)},520);return true}
 
 function type(ch){if(!G.on||G.busy||G.paused||Date.now()<G.lock)return;G.typed=true;G.reading=false;const w=G.words[G.wi],want=norm(w[G.ci]);
@@ -509,7 +522,7 @@ async function nap(){const run=G.run;G.busy=true;G.wait=true;await wait(500);if(
 async function finish(big){const run=G.run,p=G.p;G.busy=G.wait=true;p.done++;const clean=!G.imiss;
   if(!clean)G.retry.push({it:G.it,at:G.n+3});
   board();document.querySelectorAll('#words .t').forEach((t,i)=>{t.style.animationDelay=i*40+'ms';t.classList.add('win')});
-  FX.word();hudSoon();if(!big&&G.streak===POWER-1)setTimeout(()=>float('Power is nearly full!','mob'),350);
+  FX.word();hudSoon();
   save(p.id);await Promise.all([say(G.single?wordText(G.words[0]):pick(['Great reading!','You did it!','Super spelling!','Wow, well done!'])),wait(big?1500:1000)]);if(run!==G.run)return;
   if(G.hp<=0)await beaten(run);if(run!==G.run)return;
   for(;G.up;G.up--){const l=p.lv-G.up+1,it=itemAt(l);FX.win();
