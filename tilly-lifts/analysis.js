@@ -5,7 +5,9 @@ const Lift = (() => {
     hipsShoot: [5, 10], shouldersBehind: [2, 6], armBend: [155, 142], barGap: [22, 30], loop: [8, 14],
     kneeExt: [160, 150], hipExt: [165, 154], jumpFwd: [4, 10], jumpBack: [10, 20], lockout: [163, 150],
     overFoot: [10, 16], frontTorso: [64, 54], elbowDrop: [12, 20], dip: [8.5, 13.5], dipDrift: [4, 7.5],
-    jerkTorso: [80, 72], tilt: [3, 6], kneeCave: [0.85, 0.7], stance: [25, 32], shin: [5, 15], shinBack: [14, 26], backKnee: [114, 170], split: [0.36, 0.66], hipStart: [0.06, 0.66], armLean: [10, 20], armBehind: 5
+    jerkTorso: [80, 72], tilt: [3, 6], kneeCave: [0.85, 0.7], stance: [25, 32], shin: [5, 15], shinBack: [14, 26], backKnee: [114, 170], split: [0.36, 0.66], hipStart: [0.06, 0.66], armLean: [10, 20], armBehind: 5,
+    dLean: [17, 25], dMid: [6, 11], dPre: [5, 10], dPath: [5, 9], dArms: [155, 142], lockKnee: [162, 150], lockHip: [158, 146], lean: [12, 20],
+    depth: [2, 9], rise: [7, 13], sBar: [6, 11], heel: [3.5, 6], shift: [4, 7], same: [5, 9], fTorso: [60, 50]
   };
   // Where each tip comes from. A tip with no entry says so on its card.
   const CA = 'Greg Everett, Catalyst Athletics', cat = (n, t) => [CA, 'https://www.catalystathletics.com/article/' + n + '/' + t + '/'], SRC = {
@@ -16,10 +18,17 @@ const Lift = (() => {
     depth: cat(135, 'Proper-Foot-Position-in-the-Squat'), width: ['Jim Schmitz, U.S. Olympic team coach', 'https://ironmind.com/articles/jim-schmitz-on-the-lifts/Jumping-the-Feet-Too-Wide/'], knees: ['Greg Everett, Performance Menu', 'https://performancemenu.com/article/980/Greg-Everett'],
     dip: ['Dresdin Archibald, Breaking Muscle', 'https://breakingmuscle.com/the-fundamental-aspects-of-the-dip-perfecting-your-jerk/'], dipline: [CA, 'https://www.catalystathletics.com/video/1547/Fix-Your-Forward-Dip-In-The-Jerk'], jtorso: cat(1977, 'Improving-Your-Footwork-in-the-Split-Jerk'),
     frontshin: cat(2050, 'The-Effects-of-Knee-Position-in-the-Split-Jerk'), backknee: cat(2050, 'The-Effects-of-Knee-Position-in-the-Split-Jerk'), splitlen: cat(2050, 'The-Effects-of-Knee-Position-in-the-Split-Jerk'),
+    dahead: ['CJ Gotcher, Barbell Logic', 'https://barbell-logic.com/deadlift-se'], dbehind: ['CJ Gotcher, Barbell Logic', 'https://barbell-logic.com/deadlift-se'], dmidF: ['CJ Gotcher, Barbell Logic', 'https://barbell-logic.com/deadlift-se'], dmidB: ['CJ Gotcher, Barbell Logic', 'https://barbell-logic.com/deadlift-se'],
+    dpre: ['Mia Inman, Starting Strength', 'https://startingstrength.com/training/hips-rising-early-in-the-deadlift'], dshoot: ['Mia Inman, Starting Strength', 'https://startingstrength.com/training/hips-rising-early-in-the-deadlift'], dpath: ['Barbell Logic', 'https://barbell-logic.com/deadlift-form-fixes/'],
+    darms: ['StrengthLog', 'https://www.strengthlog.com/deadlift-mistakes/'], dlock: ['IPF rules, Powerlifting Technique', 'https://powerliftingtechnique.com/ipf-technical-rules-change-deadlift-lockout/'], dback: ['Breaking Muscle', 'https://breakingmuscle.com/deadlift-mistakes/'],
+    sdepth: ['IPF depth rule, Powerlifting Technique', 'https://powerliftingtechnique.com/?p=37'], sshoot: ['Greg Nuckols, Stronger By Science', 'https://strongerbyscience.com/how-to-squat/'], sbar: ['Mehdi Hadim, StrongLifts', 'https://stronglifts.com/squat/'], sheels: ['Greg Nuckols, Stronger By Science', 'https://strongerbyscience.com/how-to-squat/'],
+    sknees: ['Greg Nuckols, Stronger By Science', 'https://strongerbyscience.com/how-to-squat/'], slock: ['Mehdi Hadim, StrongLifts', 'https://stronglifts.com/squat/'], sshift: ['Powerlifting Technique', 'https://powerliftingtechnique.com/fix-leaning-to-one-side-squat/'],
+    fdepth: [CA, 'https://catalystathletics.com/exercise/78/Front-Squat/'], fup: [CA, 'https://catalystathletics.com/exercise/78/Front-Squat/'], felb: ['CrossFit', 'https://www.crossfit.com/pro-coach/developing-the-front-squat'], fshoot: ['CrossFit', 'https://www.crossfit.com/pro-coach/developing-the-front-squat'],
     lock: ['IWF press-out rule, SportsEdTV', 'https://sportsedtv.com/blog/press-out-what-the-rules-say-what-the-jury-says/'] };
   /* Which fault tends to cause which, from the sources above. Only used between faults that were both found in this lift. */
   const LEADS = { start: ['hips', 'feetF'], ahead: ['feetF'], hips: ['over', 'arms', 'close', 'extend', 'feetF'], over: ['arms', 'close', 'extend', 'feetF', 'feetB'], arms: ['loop', 'elbows'], close: ['loop', 'elbows', 'feetF'], loop: ['elbows', 'feetF'],
-    width: ['extend', 'knees', 'depth'], elbows: ['rack'], dipdeep: ['dipline'], dipshallow: ['splitlen', 'frontshin', 'jtorso', 'lock'], dipline: ['splitlen', 'frontshin', 'jtorso', 'lock'], splitlen: ['frontshin'], backknee: ['jtorso'] };
+    width: ['extend', 'knees', 'depth'], elbows: ['rack'], dipdeep: ['dipline'], dipshallow: ['splitlen', 'frontshin', 'jtorso', 'lock'], dipline: ['splitlen', 'frontshin', 'jtorso', 'lock'], splitlen: ['frontshin'], backknee: ['jtorso'],
+    dbehind: ['dpre', 'dshoot'], dahead: ['dpath'], dmidF: ['dpath'], dpre: ['dshoot'], dshoot: ['dpath', 'dlock'], sheels: ['sbar', 'sshoot', 'fshoot'], sbar: ['sshoot', 'fshoot'], felb: ['fup'], fup: ['sbar', 'fshoot'] };
   const keyOf = f => f.key2 || (f.id.startsWith('lock') ? 'lock' : f.id);
   function link(out) { const bad = out.filter(f => f.verdict !== 'good'), sev = f => f.weight * (f.verdict === 'fix' ? 2 : 1); for (const f of bad) { f.causes = []; f.leads = []; }
     for (const a of bad) for (const b of bad) if (a !== b && (LEADS[keyOf(a)] || []).includes(keyOf(b)) && (a.phase[0] === 'j' || a.phase === 'dip') === (b.phase[0] === 'j' || b.phase === 'dip')) { a.leads.push(b.id); b.causes.push(a.id); }
@@ -159,8 +168,35 @@ const Lift = (() => {
   const isUp = g => g.bar.y > g.nose.y + 12;
   function overhead(S, a, b) { for (let i = Math.max(0,a); i <= Math.min(S.n-1,b); i++) if (isUp(S.F[i])) return i; return -1; }
 
+  /* ---------- deadlift and squats: sets of one or more reps ---------- */
+  // Deadlift rep: bent over with the bar below the knees, then standing tall with the hands still hanging by the hips.
+  function deadReps(S) { const F = S.F, H = S.height, out = []; let low = -1;
+    for (let i = 0; i < S.n; i++) { const g = F[i], down = g.bar.y < g.kn.y + .03*H && g.torso < 65, up = g.torso > 76 && g.knee > 148 && g.bar.y > g.kn.y + .1*H && g.bar.y < g.hip.y + .12*H;
+      if (down) low = i; else if (up && low >= 0) { let T = i; while (T < S.n-1 && S.ts[T+1] - S.ts[i] < .8 && F[T+1].bar.y > F[T].bar.y + .05) T++;
+        const from = out.length ? out.at(-1).T : 0, base = Math.min(...F.slice(Math.max(from, at(S, S.ts[low] - 1)), low+1).map(g => g.bar.y)), top = F[T].bar.y; if (top - base < .15*H) { low = -1; continue; }
+        let calm = false; for (let q = i; q < S.n && S.ts[q] - S.ts[i] < 1.2 && F[q].bar.y < F[q].hip.y + .14*H; q++) if (Math.abs(F[q].vy) < .2) { calm = true; break; } if (!calm) continue;      // a clean flies straight past this position
+        let t = T; while (t > low && F[t-1].bar.y > top - 1.5) t--; T = t; let L = T; while (L > from && F[L].bar.y > base + 2.5) L--; let K = L; while (K < T && F[K].bar.y < F[K].kn.y) K++;
+        let D = T; while (D < S.n-1 && F[D].bar.y > base + 4) D++; out.push({ L, K, T, D, end: T }); low = -1; } }
+    return out; }
+  // Squat rep: hands stay up by the shoulders while the hips go down and come back up.
+  const racked = (g, H) => g.wr.y > g.sh.y - .17*H && g.wr.y < g.nose.y + .12*H;
+  function squatReps(S) { const F = S.F, H = S.height, out = []; let i = 0;
+    while (i < S.n) { let a = i, b = -1, hi = F[i].hip.y, hiAt = i, done = false;      // hi: standing height before the rep
+      for (let j = i+1; j < S.n; j++) { const y = F[j].hip.y; if (b < 0) { if (y >= hi - .5) { hi = Math.max(hi*.999, y); hiAt = j; } if (hi - y > .13*H) b = j; }
+        else { if (y < F[b].hip.y) b = j; if (y > F[b].hip.y + .8*(hi - F[b].hip.y)) { let U = j; while (U < S.n-1 && S.ts[U] - S.ts[j] < 1.2 && F[U+1].hip.y > F[U].hip.y + .03) U++; const part = F.slice(hiAt, U+1); if (part.filter(g => racked(g, H)).length > part.length*.75) out.push({ A: hiAt, B: b, U, end: U }); i = j; done = true; break; } } }
+      if (!done) break; }
+    return out; }
+  // Bar in front or on the back? In a front rack the elbows point forward of the trunk; with the bar on the back they sit beside or behind it.
+  function rackSide(S, reps) { const v = []; for (const r of reps) for (let i = r.A; i <= r.U; i++) { const g = S.F[i], a = g.torso*Math.PI/180; v.push((g.el.x-g.sh.x)*Math.sin(a) - (g.el.y-g.sh.y)*Math.cos(a)); } return pct(v, .5); }
+  // A real pull is powered by the hips: the trunk or hips rise into it. Reaching for a rack or fixing your hair isn't.
+  function realPull(S, v) { const F = S.F, a = at(S, S.ts[v] - 1.2), q = F.slice(a, v+1); return F[v].torso - Math.min(...q.map(g => g.torso)) > 14 || Math.max(...q.map(g => g.hip.y)) - Math.min(...q.map(g => g.hip.y)) > .05*S.height; }
+  const STRENGTH = new Set(['deadlift', 'backsquat', 'frontsquat', 'squat']);
+
   function detect(S) {
-    const v = pullPeak(S), F = S.F;
+    let v = pullPeak(S); const F = S.F, sq = squatReps(S), dl = deadReps(S);
+    if ((sq.length || dl.length) && (v < 0 || !realPull(S, v) || (sq.length && sq[0].U < v))) {
+      if (sq.length) { const e = rackSide(S, sq); return e > 9 ? 'frontsquat' : e < 4 ? 'backsquat' : 'squat'; }
+      return 'deadlift'; }
     if (v < 0) { const i = overhead(S, 0, S.n-1); if (i > 0 && !isUp(F[0])) return 'jerk'; throw new Error('nolift'); }
     const u = overhead(S, v, at(S, S.ts[v] + .75));
     if (u >= 0) return 'snatch';
@@ -193,10 +229,10 @@ const Lift = (() => {
   const grade = (x, [w0, f0], up, tol = 0) => { const w = up ? w0 - tol : w0 + tol, f = up ? f0 - tol : f0 + tol; return up ? (x >= w ? 'good' : x >= f ? 'watch' : 'fix') : (x <= w ? 'good' : x <= f ? 'watch' : 'fix'); };
 
   /* First look, before the plates are known: which lift, when the bar is still, and where to look for plates. */
-  function plan(frames, aspect) { const S = prepare(frames, aspect), lift = detect(S), i1 = lift === 'jerk' ? jerk(S, 0).S0 : pull(S).L, still = [];
+  function plan(frames, aspect) { const S = prepare(frames, aspect), lift = detect(S), set = lift === 'deadlift' ? deadReps(S) : STRENGTH.has(lift) ? squatReps(S) : null, i1 = set ? set[0].L ?? set[0].A : lift === 'jerk' ? jerk(S, 0).S0 : pull(S).L, still = [];
     for (let k = 0; k < 6; k++) { const i = at(S, Math.max(S.ts[0], S.ts[i1] - .75 + k*.14)); if (i <= i1 && !still.includes(i)) still.push(i); }
-    const ready = lift === 'jerk' ? S.ts[jerk(S, 0).v] + .8 : S.ts[pull(S).v] + .2;
-    const settled = lift === 'jerk' ? S.ts[jerk(S, 0).v] + .8 : S.ts[pull(S).v] + .85;
+    const ready = set ? S.ts[set[0].end] + .3 : lift === 'jerk' ? S.ts[jerk(S, 0).v] + .8 : S.ts[pull(S).v] + .2;
+    const settled = set ? S.ts[set[0].end] + .3 : lift === 'jerk' ? S.ts[jerk(S, 0).v] + .8 : S.ts[pull(S).v] + .85;
     return { lift, S, ready, settled, still: still.length ? still : [i1], c: Math.abs(S.c), rad: PLATE/2/S.cm, body: S.P.map(p => [Math.min(...p.map(q => q.x)), Math.min(...p.map(q => q.y)), Math.max(...p.map(q => q.x)), Math.max(...p.map(q => q.y))]), hands: S.P.map(p => ({ l: { x: p[15].x, y: p[15].y }, r: { x: p[16].x, y: p[16].y } })) }; }
 
   function analyze(frames, aspect, opt = {}) {
@@ -206,12 +242,13 @@ const Lift = (() => {
     const ph = (id, name, i, note) => phases.push({ id, name, i, t: S.ts[i], note });
     const hiddenAt = [], NEED = { elbows: [I.sh, I.el], rack: [I.sh], jtorso: [I.sh], arms: [I.sh, I.el], extend: [I.hip, I.kn], depth: [I.hip, I.kn], lockcatch: [I.el], lockjcatch: [I.el], hips: [I.sh, I.hip], over: [I.sh], ahead: [I.sh] };
     const due = {}; let pullDue = null, jerkDue = null;
-    const add = o => { if ((o.need || NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['ahead','hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
+    const add = o => { if ((o.need || NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['ahead','hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend','dstart','dmid','dshoot','dpath','dback','sshoot','sbar'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
       Object.assign(o, o[o.verdict] || o.watch || {}); if (o.verdict === 'fix' && !o.fix) Object.assign(o, o.watch); delete o.good; delete o.watch; delete o.fix; const D = o.phase[0] === 'j' || o.phase === 'dip' ? jerkDue : pullDue; o.due = D?.[o.id] ?? D?.rest ?? 0; out.push(o); };
     const arm = [I.sh, I.el, I.wr], leg = [I.hip, I.kn, I.an], hipJ = [I.sh, I.hip, I.kn], back = [I.sh, I.hip];
     const front = S.off > 80; const X = {};
 
-    if (lift !== 'jerk') {
+    if (STRENGTH.has(lift)) strength();
+    else if (lift !== 'jerk') {
       const p = pull(S), sn = lift === 'snatch', pre = lift === 'cj' ? 'Clean: ' : '';
       const { L, K, P, E, C, U, top, v } = p; X.pull = p; { const t0 = S.ts[v] + .35; let up = C; while (up < S.n-1 && !(F[up].hip.y > F[C].hip.y + 5 && S.ts[up] > S.ts[C] + .15)) up++;      // standing back up proves that was the bottom
         const tc = Math.min(S.ts[E] + 1.35, up < S.n-1 && C > E ? Math.max(S.ts[up], S.ts[v] + .85) : Infinity); pullDue = { hips: t0, over: t0, arms: t0, extend: Math.max(t0, S.ts[E] + .25), lockcatch: Math.max(tc, S.ts[C] + .75), rest: tc }; Object.assign(due, { name: S.ts[v] + .85, setup: t0, knee: t0, power: t0, ext: t0, catch: tc, stand: Math.max(tc, S.ts[U] + .1) }); }
@@ -347,6 +384,118 @@ const Lift = (() => {
       lock(C, 'jcatch');
     }
 
+    /* Deadlift and squats. Every rep is measured. A fault counts when it shows on two reps, or on one rep of a set of three or fewer. */
+    function strength() {
+      const H = S.height, dead = lift === 'deadlift', frontS = lift === 'frontsquat'; const byHand = { ...S, F: F.map(g => ({ ...g, bar: g.wr })) }; let reps = dead ? deadReps(S) : squatReps(S); if (!reps.length) reps = dead ? deadReps(byHand) : []; const got = {}, hidden = {}, N = () => reps.length;
+      if (!reps.length) throw new Error('nolift'); X.reps = reps.length;
+      const mid = g => (g.he.x + g.to.x)/2, medOf = (a, b, f) => pct(F.slice(Math.max(0, a), Math.min(S.n, b+1)).map(f), .5), leg = g => deg(Math.atan2(g.hip.y - g.an.y, g.hip.x - g.an.x));
+      const put = (n, o, sev) => { if ((o.need || []).some(k => S.hides(o.key, k))) { hidden[o.id] = 1; return; } (got[o.id] ??= []).push({ ...o, n, sev }); };
+      const arm = [I.sh, I.el, I.wr], legs = [I.hip, I.kn, I.an];
+      reps.forEach((q, n) => dead ? pullRep(q, n) : squatRep(q, n));
+
+      function pullRep({ L, K, T: Z }, n) {
+        const g = F[L], a = at(S, S.ts[L] - .12), lean = medOf(a, L, g => deg(Math.atan2(g.sh.x-g.bar.x, Math.max(10, g.sh.y-g.bar.y)))), fwd = medOf(a, L, g => g.sh.x-g.bar.x);
+        put(n, { id: 'dstart', key2: lean < 0 ? 'dbehind' : 'dahead', phase: 'setup', key: L, pre: .4, post: .3, weight: 7, need: [I.sh], hl: [I.sh, I.wr], kind: 'overbar', verdict: lean >= 0 ? grade(lean, T.dLean, false, td) : lean < -3 - td ? 'watch' : 'good',
+          measure: `At lift-off: shoulder about ${R(Math.abs(fwd))} cm ${fwd >= 0 ? 'in front of' : 'behind'} the bar`,
+          good: { title: 'Shoulders start in the right place', saw: 'Your shoulders are just in front of the bar as it leaves the floor.', why: 'That is where a heavy bar leaves the floor, so nothing has to shift first.', cue: 'Armpits over the bar.', drill: 'Reinforce it: hold your setup for a breath before each pull.' },
+          watch: lean < 0 ? { title: 'Shoulders start behind the bar', saw: 'Your shoulders are behind the bar as it leaves the floor.', why: 'The hips have to swing up before the bar can move, which wastes effort and tips you forward.', cue: 'Hips a little higher, armpits over the bar.', drill: 'Paused deadlifts just off the floor, 4 sets of 3, light.' }
+            : { title: 'Shoulders start too far over the bar', saw: 'Your shoulders are well in front of the bar as it leaves the floor.', why: 'The bar tends to swing away from your shins, and your back does more of the lifting.', cue: 'Chest up, hips down a little.', drill: 'Paused deadlifts just off the floor, 4 sets of 3, light.' } }, Math.abs(lean - 8));
+        const off = medOf(a, L, g => g.bar.x - mid(g));
+        if (S.off < 30) put(n, { id: 'dmid', key2: off > 0 ? 'dmidF' : 'dmidB', phase: 'setup', key: L, pre: .4, post: .3, weight: 7, need: [I.he, I.to], hl: [], kind: 'plumb', verdict: grade(Math.abs(off), T.dMid, false, tx),
+          measure: `At lift-off: bar about ${R(Math.abs(off))} cm ${off > 0 ? 'in front of' : 'behind'} mid-foot`,
+          good: { title: 'Bar starts over mid-foot', saw: 'The bar leaves the floor over the middle of your foot.', why: 'That is your balance point, so the bar can travel straight up.', cue: 'Bar over your shoelaces.', drill: 'Reinforce it: look down and check the bar against your laces before every set.' },
+          watch: off > 0 ? { title: 'Bar starts too far forward', saw: 'The bar leaves the floor in front of the middle of your foot.', why: 'It pulls you onto your toes and makes the lift longer and heavier for your back.', cue: 'Bar over your shoelaces.', drill: 'Step in until the bar covers mid-foot, then bring your shins to it without moving it. Practice it on every warm-up set.' }
+            : { title: 'Bar starts too close to your ankles', saw: 'The bar leaves the floor behind the middle of your foot.', why: 'There is no room for your shins, so your weight goes to your heels and the bar gets pushed forward.', cue: 'Bar over your shoelaces.', drill: 'Step back a little so the bar covers mid-foot. Practice it on every warm-up set.' } }, Math.abs(off));
+        // hips lifting while the bar is still on the floor
+        let w0 = L; while (w0 > 0 && S.ts[L] - S.ts[w0] < 1.1 && F[w0-1].bar.y < F[L].bar.y + 1.5) w0--; const over = g => g.hip.y - g.bar.y, lo = arg(S, w0, L, g => -over(g)), pre = over(g) - over(F[lo]);      // against the bar, so a tilting phone can't fake it
+        put(n, { id: 'dpre', phase: 'setup', key: L, pre: Math.max(.5, S.ts[L]-S.ts[lo]+.15), post: .25, weight: 8, need: [I.hip], hl: [I.sh, I.hip, I.kn], kind: 'line', verdict: grade(pre, T.dPre, false, td/2),
+          measure: pre < 1.5 ? 'Hips stay put until the bar moves' : `Hips rise about ${R(pre)} cm before the bar leaves the floor`,
+          good: { title: 'Hips and bar leave together', saw: 'Your hips hold their height until the bar moves.', why: 'You start from the position you will actually pull from, so your legs push the bar instead of thin air.', cue: 'Squeeze the slack out, then push.', drill: 'Reinforce it: a 1-second squeeze on the bar before each rep.' },
+          watch: { title: 'Hips rise before the bar does', saw: 'You drop your hips, then they come back up while the bar is still on the floor.', why: 'That means the hips were set too low. Your body finds its real pulling position on the way up, and you lose tightness and leg drive doing it.', cue: 'Set your hips higher, then freeze your knees and push the floor.', drill: 'Set up, pull the slack out, hold 2 seconds without letting your hips move, then pull. 4 sets of 3 at 60–70%.' } }, pre);
+        const shoot = g.torso - Math.min(...F.slice(L, K+1).map(g => g.torso));
+        put(n, { id: 'dshoot', phase: 'knee', key: K, pre: S.ts[K]-S.ts[L]+.15, post: .1, weight: 9, need: [I.sh, I.hip], hl: [I.sh, I.hip], kind: 'line', verdict: grade(shoot, T.hipsShoot, false, td),
+          measure: `Back angle ${R(g.torso)}° at lift-off, ${R(F[K].torso)}° at the knee`,
+          good: { title: 'Hips and chest rise together', saw: 'Once the bar leaves the floor, your back keeps its angle until the bar reaches your knees.', why: 'Your legs do their share, and your back isn’t left to finish alone.', cue: 'Keep pushing the floor away.', drill: 'Reinforce it: deadlifts with a 1-second pause just below the knee.' },
+          watch: { title: 'Hips shoot up', saw: 'Your hips come up faster than your chest once the bar leaves the floor.', why: 'Your legs straighten too soon, so your back has to finish the lift from a worse position.', cue: 'Push the floor, chest with you.', drill: 'Paused deadlifts just below the knee, 4 sets of 3 at 60–70%.' } }, shoot);
+        const mx = arg(S, L, Z, g => g.bar.x), dr = F[mx].bar.x - medOf(a, L, g => g.bar.x);
+        put(n, { id: 'dpath', phase: 'knee', key: mx > L ? mx : K, pre: S.ts[Math.max(mx, K)]-S.ts[L]+.1, post: .3, weight: 7, hl: [], kind: 'path', verdict: grade(dr, T.dPath, false, tx),
+          measure: dr < 1.5 ? 'Bar doesn’t drift forward' : `Bar drifts about ${R(dr)} cm forward on the way up`,
+          good: { title: 'Bar stays close', saw: 'The bar goes up without swinging away from your legs.', why: 'The closer it stays, the lighter it is on your back.', cue: 'Drag it up your legs.', drill: 'Reinforce it: wear long socks and keep contact the whole way.' },
+          watch: { title: 'Bar swings away from your legs', saw: 'The bar moves forward as it comes off the floor.', why: 'Every centimeter forward makes it heavier for your back and harder to lock out.', cue: 'Squeeze your armpits, drag it up your legs.', drill: 'Straight-arm pulldowns, then paused deadlifts at mid-shin, 4 sets of 3, light.' } }, dr);
+        const ai = arg(S, L, Z, g => S.hides(F.indexOf(g), I.el) ? -999 : -g.elbow), ab = medOf(ai-2, ai+2, g => g.elbow);
+        put(n, { id: 'darms', phase: 'knee', key: ai, pre: .4, post: .3, weight: 6, need: [I.sh, I.el], hl: arm, kind: 'angle', deg: ab, verdict: grade(ab, T.dArms, true, td), measure: `Most bent: elbow ${R(ab)}°`,
+          good: { title: 'Arms stay straight', saw: 'Your arms hang like straps the whole way up.', why: 'The bar travels the shortest distance, and your biceps stay out of it.', cue: 'Long arms.', drill: 'Reinforce it: squeeze your triceps before you pull.' },
+          watch: { title: 'Arms bend in the pull', saw: 'Your elbows bend while the bar is moving.', why: 'It adds distance and puts your biceps at risk when it gets heavy.', cue: 'Long arms, hands are hooks.', drill: 'Squeeze your triceps and pull the slack out before every rep.' } }, -ab);
+        const end = at(S, S.ts[Z] + .7), kn = Math.max(...F.slice(Z, end+1).map(g => g.knee)), hp = Math.max(...F.slice(Z, end+1).map(g => g.hipA)), lv = [grade(kn, T.lockKnee, true, td), grade(hp, T.lockHip, true, td)], lw = lv.includes('fix') ? 'fix' : lv.includes('watch') ? 'watch' : 'good';
+        const tl = arg(S, Z, end, g => g.knee + g.hipA);
+        put(n, { id: 'dlock', phase: 'top', key: tl, pre: .6, post: .5, weight: 7, need: [I.hip, I.kn], hl: [I.sh, I.hip, I.kn, I.an], kind: 'line', verdict: lw, measure: `At the top: hips ${R(hp)}°, knees ${R(kn)}°`,
+          good: { title: 'Full lockout', saw: 'You finish with your knees and hips straight.', why: 'The rep is complete, and it would count in a meet.', cue: 'Stand tall.', drill: 'Reinforce it: hold the top for 2 seconds on your last rep.' },
+          watch: { title: 'Lockout isn’t finished', saw: 'Your hips or knees are still bent at the top.', why: 'In a meet that is a red light, and the last few degrees are where your glutes do the work.', cue: 'Squeeze your glutes, stand tall.', drill: 'Deadlifts with a 2-second hold at the top, 4 sets of 4.' } }, -(hp+kn));
+        // leaning back is measured against the legs, so a tilted phone doesn't matter
+        const bk = arg(S, Z, end, g => g.torso - leg(g)), lb = medOf(bk-3, bk+3, g => g.torso - leg(g));
+        put(n, { id: 'dback', phase: 'top', key: bk, pre: .6, post: .5, weight: 6, need: [I.sh, I.hip], hl: [I.sh, I.hip, I.an], kind: 'line', verdict: grade(lb, T.lean, false, td), measure: lb < 3 ? 'Trunk in line with your legs at the top' : `Trunk leans back about ${R(lb)}°${lb <= T.lean[0] ? ', which is normal' : ''}`,
+          good: { title: 'You finish tall', saw: 'Your shoulders end up back without over-arching.', why: 'The glutes finish the lift and your lower back is left out of it.', cue: 'Glutes tight, ribs down.', drill: 'Reinforce it: hold the top for 2 seconds on your last rep.' },
+          watch: { title: 'You lean back at the top', saw: 'Your trunk tips behind your hips to finish the lift.', why: 'That loads your lower back, and standing straight is all the lockout needs.', cue: 'Glutes tight, ribs down, stop at tall.', drill: 'Glute bridges, then light deadlifts stopping at straight, 3 sets of 8.' } }, lb);
+      }
+
+      function squatRep({ A, B, U }, n) {
+        const g = F[B], s0 = at(S, S.ts[A] - .25), base = k => medOf(s0, A, k), dep = g.hip.y - g.kn.y, half = at(S, S.ts[B] + .55*(S.ts[U]-S.ts[B])), D = frontS ? 'f' : 's';
+        put(n, { id: 'sdepth', key2: D+'depth', phase: 'bottom', key: B, pre: 1, post: .5, weight: 8, need: [I.hip, I.kn], hl: legs, kind: 'angle', deg: g.knee, verdict: grade(dep, T.depth, false, S.off > 55 ? 2 : 0),
+          measure: `Hips about ${R(Math.abs(dep))} cm ${dep > 0 ? 'above' : 'below'} your knees at the bottom`,
+          good: { title: 'Good depth', saw: 'Your hips get down to knee level or lower.', why: frontS ? 'Full depth builds the legs you need to stand up cleans.' : 'You train the whole range, and it is about what a meet judge looks for.', cue: 'Same depth every rep.', drill: 'Reinforce it: one paused set at the end of your warm-ups.' },
+          watch: { title: 'Squat is a bit high', saw: 'You turn around before your hips get down to your knees.', why: frontS ? 'Stopping short leaves you weak in the bottom of a clean.' : 'In a meet the hip crease has to drop below the top of the knee.', cue: 'Sit down between your hips.', drill: `Paused ${frontS ? 'front ' : ''}squats, 3 seconds at the bottom, 4 sets of 3. Drop the weight until you reach full depth, as long as it doesn’t hurt.` } }, dep);
+        // The bar sits on the shoulders, so the line from hip to bar gives the trunk angle even when a plate covers the shoulder.
+        const shift0 = base(mid) - base(g => g.bar.x), tr = g => S.ruler && !frontS ? deg(Math.atan2(g.bar.y-g.hip.y, g.bar.x+shift0-g.hip.x)) : g.torso, lo = arg(S, B, half, g => -tr(g)), shoot = tr(g) - tr(F[lo]);
+        put(n, { id: 'sshoot', key2: D+'shoot', phase: 'drive', key: lo, pre: S.ts[lo]-S.ts[B]+.25, post: .5, weight: 8, need: S.ruler && !frontS ? [I.hip] : [I.sh, I.hip], hl: [I.sh, I.hip], kind: 'line', verdict: grade(shoot, T.rise, false, td),
+          measure: `Trunk tips ${R(Math.max(0, shoot))}° further forward on the way up`,
+          good: { title: 'Hips and chest rise together', saw: 'Your trunk keeps its angle as you drive out of the bottom.', why: 'Your legs do the work, and the bar stays over your feet.', cue: 'Push your upper back into the bar.', drill: 'Reinforce it: paused squats, 3 sets of 3.' },
+          watch: { title: 'Hips shoot up first', saw: 'Out of the bottom your hips rise faster than your chest, so you tip forward.', why: 'The lift turns into a good morning. It often means your quads are the weak link.', cue: frontS ? 'Elbows up, drive your shoulders into the bar.' : 'Drive your traps back into the bar.', drill: frontS ? 'Paused front squats, 4 sets of 3, leading up with the elbows.' : 'Front squats or split squats, 3 sets of 8, plus paused back squats at 60–70%.' } }, shoot);
+        if (S.seeFeet) { const b0 = base(g => g.bar.x - g.an.x), e = arg(S, A, half, g => Math.abs(g.bar.x-g.an.x-b0)), off = medOf(e-1, e+1, g => g.bar.x-g.an.x) - b0;
+          put(n, { id: 'sbar', phase: 'bottom', key: e, pre: .8, post: .5, weight: 8, hl: [], kind: 'path', verdict: grade(Math.abs(off), T.sBar, false, tx), measure: Math.abs(off) < 1.5 ? 'Bar stays over the same spot' : `Bar moves up to ${R(Math.abs(off))} cm ${off > 0 ? 'forward' : 'back'} from where you stood`,
+            good: { title: 'Bar stays over your feet', saw: 'The bar goes down and up over the same part of your foot.', why: 'You stay balanced, so all your effort goes into the lift.', cue: 'Whole foot, straight line.', drill: 'Reinforce it: film one set from the side each week and compare.' },
+            watch: off > 0 ? { title: 'Bar drifts forward', saw: 'The bar moves toward your toes during the rep.', why: 'You get pulled onto your toes, and your back has to save the lift.', cue: 'Keep the bar over mid-foot.', drill: 'Tempo squats, 4 seconds down, 4 sets of 4 at 60%, feeling your whole foot.' }
+              : { title: 'Bar drifts back', saw: 'The bar moves toward your heels during the rep.', why: 'You end up fighting for balance instead of pushing.', cue: 'Bend knees and hips together.', drill: 'Tempo squats, 4 seconds down, 4 sets of 4 at 60%, feeling your whole foot.' } }, Math.abs(off)); }
+        if (S.off < 65) { const h0 = base(g => g.he.y-g.to.y), hk = arg(S, A, half, g => g.he.y-g.to.y), up = medOf(hk-2, hk+2, g => g.he.y-g.to.y) - h0;
+          put(n, { id: 'sheels', phase: 'bottom', key: hk, pre: .6, post: .5, weight: 8, need: [I.he, I.to], hl: [I.he, I.to], kind: 'line', verdict: grade(up, T.heel), measure: up < 2 ? 'Heels stay down' : `Heels lift about ${R(up)} cm`,
+            good: { title: 'Heels stay down', saw: 'Your feet stay flat through the whole rep.', why: 'A flat foot gives you a stable base to push from.', cue: 'Big toe, little toe, heel.', drill: 'Reinforce it: squat in flat or lifting shoes, not soft runners.' },
+            watch: { title: 'Heels come up', saw: 'Your heels lift as you reach the bottom.', why: 'Your weight goes to your toes and the bar follows. Tight ankles or weak quads are common reasons.', cue: 'Whole foot down.', drill: 'Test your ankles with a knee-to-wall stretch. If they’re tight, try lifting shoes and work on them daily.' } }, up); }
+        if (S.seeWidth) { const ki = arg(S, at(S, S.ts[B]-.15), half, g => -g.kneeW), kw = medOf(ki-2, ki+2, g => g.kneeW);
+          put(n, { id: 'sknees', phase: 'drive', key: ki, pre: .6, post: .5, weight: 8, need: [25, 26], hl: [25, 26], kind: 'line', verdict: grade(kw, T.kneeCave, true), measure: `Knees are ${R(kw*100)}% of ankle width at their closest`,
+            good: { title: 'Knees track out', saw: 'Your knees stay in line with your feet on the way up.', why: 'That keeps the drive strong and makes room for your hips.', cue: 'Knees over toes.', drill: 'Reinforce it: a light band above your knees on warm-up sets.' },
+            watch: { title: 'Knees cave in', saw: 'Your knees move well inside your feet as you drive up.', why: 'A small tick inward is common and usually fine. This much is worth cleaning up, especially if your knees hurt.', cue: 'Spread the floor.', drill: 'Squats with a light band above the knees, 4 sets of 5. Try a slightly narrower stance too.' } }, -kw);
+          const px = i => { const p = S.P[i]; return (((p[23].x+p[24].x)/2 - (p[27].x+p[28].x)/2)*S.cm - (F[i].hip.x-F[i].an.x)*S.c)/Math.max(.4, Math.sqrt(1-S.c*S.c)); }, z0 = pct(Array.from({ length: A-s0+1 }, (_, k) => px(s0+k)), .5);
+          if (S.off > 72) { let m = B; for (let i = at(S, S.ts[B]-.3); i <= half; i++) if (Math.abs(px(i)-z0) > Math.abs(px(m)-z0)) m = i; const sh = Math.abs(px(m)-z0);
+            put(n, { id: 'sshift', phase: 'drive', key: m, pre: .6, post: .5, weight: 7, hl: [23, 24], kind: 'line', verdict: grade(sh, T.shift), measure: `Hips move about ${R(sh)} cm to one side`,
+              good: { title: 'Hips stay centered', saw: 'Your hips go straight down and up between your feet.', why: 'Both legs are doing the same work.', cue: 'Even feet.', drill: 'Reinforce it: film a set from behind every few weeks.' },
+              watch: { title: 'Hips shift to one side', saw: 'Your hips slide toward one leg during the rep.', why: 'One side is doing more of the work. An uneven grip, stance or bar position often starts it.', cue: 'Push evenly through both feet.', drill: 'Check that grip and feet are even, then paused squats at 60%, 4 sets of 4. Add split squats for the weaker side.' } }, sh); } }
+        if (frontS) { put(n, { id: 'sup', key2: 'fup', phase: 'bottom', key: B, pre: .8, post: .5, weight: 7, need: [I.sh, I.hip], hl: [I.sh, I.hip], kind: 'line', verdict: grade(g.torso, T.fTorso, true, td), measure: `Trunk ${R(g.torso)}° at the bottom (90° is upright)`,
+            good: { title: 'Trunk stays upright', saw: 'Your chest stays tall at the bottom.', why: 'The bar rests on your shoulders instead of pulling you forward.', cue: 'Tall chest.', drill: 'Reinforce it: paused front squats.' },
+            watch: { title: 'Trunk tips forward', saw: 'Your chest drops toward the floor at the bottom.', why: 'The bar wants to roll off your shoulders and your upper back has to fight it.', cue: 'Elbows up, sit straight down.', drill: 'Front squats with a 3-second pause at the bottom, 4 sets of 3, light.' } }, -g.torso);
+          const ed = g.sh.y - g.el.y; put(n, { id: 'selb', key2: 'felb', phase: 'bottom', key: B, pre: .8, post: .5, weight: 7, need: [I.sh, I.el], hl: [I.sh, I.el], kind: 'line', verdict: grade(ed, T.elbowDrop, false, tx), measure: ed > 1 ? `Elbows about ${R(ed)} cm below your shoulders` : 'Elbows level with your shoulders or higher',
+            good: { title: 'Elbows stay high', saw: 'Your elbows hold their height at the bottom.', why: 'High elbows make the shelf the bar sits on.', cue: 'Elbows up.', drill: 'Reinforce it: lead every rep up with the elbows.' },
+            watch: { title: 'Elbows drop', saw: 'Your elbows sink as you reach the bottom.', why: 'The shelf tips, the bar slides forward and your chest follows it.', cue: 'Drive your elbows up as you go down.', drill: 'Front rack stretches, then paused front squats, 4 sets of 3, light.' } }, ed); }
+        const e2 = at(S, S.ts[U]+.4), kn = Math.max(...F.slice(U, e2+1).map(g => g.knee)), hp = Math.max(...F.slice(U, e2+1).map(g => g.hipA));
+        put(n, { id: 'slock', phase: 'top', key: arg(S, U, e2, g => g.knee+g.hipA), pre: .6, post: .3, weight: 4, need: [I.hip, I.kn], hl: [I.hip, I.kn, I.an], kind: 'angle', deg: kn, verdict: kn >= 158 - td && hp >= 150 - td ? 'good' : 'watch', measure: `At the top: hips ${R(hp)}°, knees ${R(kn)}°`,
+          good: { title: 'You stand all the way up', saw: 'Each rep ends with your knees and hips straight.', why: 'You get a full rep and a moment to brace for the next one.', cue: 'Stand tall, breathe, go.', drill: 'Reinforce it: one full breath at the top of every rep.' },
+          watch: { title: 'You cut the top short', saw: 'You start down again before your knees and hips are straight.', why: 'You lose your chance to reset your brace, and a judge wouldn’t count it.', cue: 'Finish tall, then breathe.', drill: 'Pause 1 second at the top of every rep.' } }, -(kn+hp));
+      }
+
+      /* One verdict per check for the whole set. */
+      const n = N(), rank = { good: 0, watch: 1, fix: 2 }, all = n > 1 ? (k, m) => k === n ? ` · all ${n} reps` : ` · ${k} of ${m} reps` : () => '', after = S.ts[reps[0].end]; pullDue = { rest: Infinity };
+      Object.assign(due, { name: dead ? after + 1.5 : after + .2, catch: dead ? after + 1.5 : after + .2 });
+      for (const id in got) { const L1 = got[id], bad = L1.filter(o => o.verdict !== 'good'), real = bad.length > 1 || (bad.length && L1.length < 4), pool = real ? bad : L1.filter(o => o.verdict === 'good');
+        pool.sort((a, b) => rank[b.verdict] - rank[a.verdict] || b.sev - a.sev); const o = pool[0]; if (real && bad.length > 1) pullDue[id] = S.ts[reps[bad.sort((a, b) => a.n - b.n)[1].n].end] + .3;
+        if (n > 1) o.measure += real ? ` (rep ${o.n+1})` + all(bad.length, L1.length) : all(pool.length, L1.length); o.rep = o.n; delete o.n; delete o.sev; delete o.need; add(o); }
+      for (const id in hidden) if (!got[id]) hiddenAt.push(id);
+      if (!dead && n > 2) { const d = reps.map(q => F[q.B].hip.y), sp = Math.max(...d) - Math.min(...d), w = reps[d.indexOf(Math.max(...d))]; add({ id: 'same', phase: 'bottom', key: w.B, pre: 1, post: .5, weight: 4, hl: legs, kind: 'line', verdict: grade(sp, T.same), measure: `Depth varies by about ${R(sp)} cm over ${n} reps`,
+        good: { title: 'Every rep looks the same', saw: 'You hit about the same depth on every rep.', why: 'Repeatable reps mean the weight suits you, and progress is easy to see.', cue: 'Same every time.', drill: 'Reinforce it: stop a set when the reps start to change.' },
+        watch: { title: 'Depth changes from rep to rep', saw: 'Some reps are clearly higher than others. This is your highest one.', why: 'It usually means you’re tiring or the weight is a bit much.', cue: 'Own the depth on rep one, then repeat it.', drill: 'Squat to a box or pins set at your depth, 4 sets of 5.' } }); }
+      const top = out.filter(f => f.verdict !== 'good').sort((a, b) => (b.verdict === 'fix') - (a.verdict === 'fix') || b.weight - a.weight)[0], q = reps[top?.rep ?? 0]; X.rep = (top?.rep ?? 0) + 1; X.peak = Math.max(...F.slice(dead ? q.L : q.B, q.end+1).map(g => g.vy));
+      if (dead) { ph('setup', 'Start', q.L, 'Bar leaves the floor'); ph('knee', 'Bar at knee', q.K, ''); ph('top', 'Lockout', q.T, ''); if (q.D > q.T + 3) ph('stand', F[q.D].bar.y < F[q.L].bar.y + 8 ? 'Bar back down' : 'Lowering', q.D, ''); }
+      else { const half = at(S, (S.ts[q.B]+S.ts[q.U])/2); ph('setup', 'Standing', q.A, 'Before the rep'); ph('bottom', 'Bottom', q.B, ''); ph('drive', 'Halfway up', half, ''); ph('top', 'Standing again', q.U, ''); }
+      for (const p of phases) due[p.id] = due.name;
+    }
+
     function lock(i, phase) {
       const e = F[i].elbow, later = Math.max(...F.slice(i, at(S, S.ts[i] + .7) + 1).map(g => g.elbow)), press = e < T.lockout[0] && later - e > 10;
       add({ id: 'lock' + phase, phase, key: i, pre: .3, post: .5, weight: 8, verdict: grade(e, T.lockout, true, td), hl: arm, kind: 'angle', deg: e, measure: `Elbow ${R(e)}° when you receive the bar`,
@@ -378,12 +527,14 @@ const Lift = (() => {
     const from = { side: 'the side', front: 'the front', back: 'behind', 'front corner': 'a front corner', 'back corner': 'a back corner' }[S.view];
     warn.push(`Filmed from ${from}` + (S.view === 'side' ? '.' : S.sigma > 2.6 ? '. Forward and back distances are harder to see from here, so treat those notes as estimates.' : '. Measurements are corrected for that angle.') + (S.ruler ? ' Distances are scaled from the plates (45 cm).' : ' I couldn’t get a reliable size from full-size plates, so distances assume an average-height lifter.') + (S.seeFeet ? '' : ' How far the feet jump forward or back can’t be measured from here.'));
     const moved = S.cam ? Math.max(...S.cam.map(m => { const q = shift(m, { x: aspect/2, y: .5 }); return Math.hypot(q.x-aspect/2, q.y-.5); })) : 0; if (moved > .025) warn.push('The phone moved while filming, so I corrected for that.');
-    if (hiddenAt.length) { const w = { start: 'start position', ahead: 'shoulder position at the start', frontshin: 'front shin', backknee: 'back knee', splitlen: 'split length', jknees: 'knee bend in the jerk', elbows: 'elbow height', rack: 'trunk position in the rack', jtorso: 'trunk position in the jerk', arms: 'arm bend', extend: 'full extension', depth: 'catch depth', lockcatch: 'lockout', lockjcatch: 'lockout', hips: 'back angle', over: 'shoulder position', feet: 'foot movement' }; warn.push('A plate hid the joints for: ' + [...new Set(hiddenAt.map(k => w[k]))].join(', ') + '. I left those out.'); }
-    const fps = (S.n - 1) / (S.ts[S.n-1] - S.ts[0]); if (fps < 22) warn.push('Few frames per second in this clip, so fast moments are approximate.');
+    if (hiddenAt.length) { const w = { start: 'start position', ahead: 'shoulder position at the start', frontshin: 'front shin', backknee: 'back knee', splitlen: 'split length', jknees: 'knee bend in the jerk', elbows: 'elbow height', rack: 'trunk position in the rack', jtorso: 'trunk position in the jerk', arms: 'arm bend', extend: 'full extension', depth: 'catch depth', lockcatch: 'lockout', lockjcatch: 'lockout', hips: 'back angle', over: 'shoulder position', feet: 'foot movement', dstart: 'shoulder position', dmid: 'bar over mid-foot', dpre: 'hips before lift-off', dshoot: 'back angle', darms: 'arm bend', dlock: 'lockout', dback: 'trunk at the top', sdepth: 'depth', sshoot: 'trunk on the way up', sheels: 'heels', sknees: 'knees', sup: 'trunk at the bottom', selb: 'elbow height', slock: 'lockout' }; warn.push('A plate hid the joints for: ' + [...new Set(hiddenAt.map(k => w[k]))].join(', ') + '. I left those out.'); }
+    const fps = (S.n - 1) / (S.ts[S.n-1] - S.ts[0]); if (fps < 22 && !STRENGTH.has(lift)) warn.push('Few frames per second in this clip, so fast moments are approximate.');
     const w1 = (X.hang ? 'hang ' : '') + (X.power ? 'power ' : ''), w2 = X.split ? 'split jerk' : 'jerk';
-    const nm = lift === 'snatch' ? w1 + 'snatch' : lift === 'clean' ? w1 + 'clean' : lift === 'jerk' ? w2 : w1 + 'clean and ' + w2;
+    const SET = { deadlift: 'deadlift', backsquat: 'back squat', frontsquat: 'front squat', squat: 'squat' };
+    if (SET[lift]) warn.push('I can’t see whether your back rounds, because the tracking has no points along the spine. Watch the loops for that, or ask a coach.');
+    const nm = SET[lift] ? SET[lift] + (X.reps > 1 ? `, ${X.reps} reps` : '') : lift === 'snatch' ? w1 + 'snatch' : lift === 'clean' ? w1 + 'clean' : lift === 'jerk' ? w2 : w1 + 'clean and ' + w2;
     return { lift, name: nm[0].toUpperCase() + nm.slice(1), view: S.view, phases: ph2, findings: out, S, stats: X, warn, due };
   }
-  return { analyze, plan, prepare, detect, plateSize, T };
+  return { analyze, deadReps, squatReps, rackSide, STRENGTH, plan, prepare, detect, plateSize, T };
 })();
 if (typeof module !== 'undefined') module.exports = Lift;
