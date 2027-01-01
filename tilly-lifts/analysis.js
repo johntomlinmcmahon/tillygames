@@ -205,6 +205,18 @@ const Lift = (() => {
     return overhead(S, at(S, S.ts[v] + .75), S.n - 1) >= 0 ? 'cj' : 'clean';
   }
 
+  /* Lowest point under the bar. Most lifters are there within 1.3 s, but some catch high and ride the bar down for longer. So keep following the
+     hips until they come back up 5 cm, or go a full second without sinking further. That stops before the dip of a jerk.
+     near = lowest point in the first 1.3 s. sure = when the bottom is certain, so nothing that depends on it is shown before then. */
+  function bottom(S, E) {
+    const F = S.F, w = at(S, S.ts[E] + 1.3), near = arg(S, E, w, g => -g.hip.y), rose = (i, c) => F[i].hip.y > F[c].hip.y + 5 && S.ts[i] > S.ts[c] + .15;
+    for (let i = near; i <= w; i++) if (rose(i, near)) return { C: near, near, sure: near > E ? S.ts[i] : S.ts[E] + 1.35 };
+    let C = near, mark = F[near].hip.y, t = S.ts[near];
+    for (let i = near; i < S.n; i++) { const y = F[i].hip.y; if (y < F[C].hip.y) C = i; if (y < mark - .5) { mark = y; t = S.ts[i]; }
+      if (i >= w && (rose(i, C) || S.ts[i] - t > 1)) return { C, near, sure: Math.max(S.ts[i], S.ts[E] + 1.35) }; }
+    return { C, near, sure: Infinity };
+  }
+
   function pull(S) {
     const F = S.F; let v = pullPeak(S); if (v < 0) v = arg(S, 0, S.n - 1, g => g.vy);
     const w = at(S, S.ts[v] - 2), base = Math.min(...F.slice(w, v+1).map(g => g.bar.y));
@@ -212,10 +224,10 @@ const Lift = (() => {
     let K = L; while (K < v && F[K].bar.y < F[K].kn.y) K++;
     let P = K; while (P < v && F[P].bar.y < F[P].kn.y + .62 * (F[P].hip.y - F[P].kn.y)) P++;
     const E = arg(S, P, at(S, S.ts[v] + .22), g => g.knee + g.hipA);
-    const C = arg(S, E, at(S, S.ts[E] + 1.3), g => -g.hip.y);
+    const { C, near, sure } = bottom(S, E);
     const tall = pct(F.map(g => g.hip.y), .92); let U = C; while (U < S.n - 1 && F[U].hip.y < tall * .96) U++;
     const top = arg(S, E, C, g => g.bar.y);
-    return { L, K, P, E, C, U, top, v };
+    return { L, K, P, E, C, near, sure, U, top, v };
   }
   function jerk(S, from) {
     const F = S.F; const v = arg(S, from, S.n - 1, g => (g.bar.y > g.sh.y - 18 ? g.vy : -9));
@@ -253,8 +265,8 @@ const Lift = (() => {
     if (STRENGTH.has(lift)) strength();
     else if (lift !== 'jerk') {
       const p = pull(S), sn = lift === 'snatch', pre = lift === 'cj' ? 'Clean: ' : '';
-      const { L, K, P, E, C, U, top, v } = p; X.pull = p; { const t0 = S.ts[v] + .35; let up = C; while (up < S.n-1 && !(F[up].hip.y > F[C].hip.y + 5 && S.ts[up] > S.ts[C] + .15)) up++;      // standing back up proves that was the bottom
-        const tc = Math.min(S.ts[E] + 1.35, up < S.n-1 && C > E ? Math.max(S.ts[up], S.ts[v] + .85) : Infinity); pullDue = { hips: t0, over: t0, arms: t0, extend: Math.max(t0, S.ts[E] + .25), lockcatch: Math.max(tc, S.ts[C] + .75), rest: tc }; Object.assign(due, { name: S.ts[v] + .85, setup: t0, knee: t0, power: t0, ext: t0, catch: tc, stand: Math.max(tc, S.ts[U] + .1) }); }
+      const { L, K, P, E, C, U, top, v } = p; X.pull = p; { const t0 = S.ts[v] + .35; const tc = Math.max(p.sure, S.ts[v] + .85);      // the bottom is certain by then
+        pullDue = { hips: t0, over: t0, arms: t0, extend: Math.max(t0, S.ts[E] + .25), lockcatch: Math.max(tc, S.ts[p.near] + .75), rest: tc }; Object.assign(due, { name: S.ts[v] + .85, setup: t0, knee: t0, power: t0, ext: t0, catch: tc, stand: Math.max(tc, S.ts[U] + .1) }); }
       ph('setup', pre + 'Start', L, 'Bar leaves the floor'); ph('knee', pre + 'Bar at knee', K, 'End of first pull');
       ph('power', pre + 'Power position', P, 'Bar at upper thigh'); ph('ext', pre + 'Full extension', E, 'Top of second pull');
       ph('catch', pre + (sn ? 'Bottom of catch' : 'Front rack catch'), C, 'Lowest point under the bar'); ph('stand', pre + 'Recovery', U, 'Standing');
@@ -296,7 +308,7 @@ const Lift = (() => {
           measure: `Bar about ${R(gap)} cm in front of the hip joint at its widest`,
           good: { title: 'Bar stays close through the second pull', saw: 'The bar travels up near your thigh into extension.', why: 'A close bar keeps the combined weight over your foot, so force goes up.', cue: 'Brush the thigh, don’t bang it.', drill: 'Reinforce it: tall-position lifts from the hip, light.' },
           watch: { title: 'Bar drifts away from the thigh', saw: 'There is daylight between your body and the bar during the second pull.', why: 'The further the bar is from you, the more it pulls you onto your toes.', cue: 'Sweep the bar in with your lats.', drill: 'Hang lifts from the knee, thinking “bar to me”, 5 sets of 3 at 60–70%.' } });
-        const le = sn ? C : Math.min(top, at(S, S.ts[E] + .16)), li = arg(S, E, le, g => g.bar.x), loop = F[li].bar.x - F[E].bar.x;   // in a clean, stop before the elbows turn over
+        const le = sn ? p.near : Math.min(top, at(S, S.ts[E] + .16)), li = arg(S, E, le, g => g.bar.x), loop = F[li].bar.x - F[E].bar.x;   // in a clean, stop before the elbows turn over
         add({ id: 'loop', phase: 'catch', key: li, pre: .35, post: .35, weight: 7, verdict: grade(loop, T.loop, false, tx), hl: [I.wr], kind: 'path',
           measure: `Bar moves about ${R(loop)} cm forward after extension`,
           good: { title: 'Bar path stays tight in the turnover', saw: 'After extension the bar goes up rather than out in front.', why: 'A small loop means you can pull straight under it.', cue: 'Elbows high and outside.', drill: 'Reinforce it: muscle ' + (sn ? 'snatches' : 'cleans') + ' in the warm-up.' },
@@ -339,7 +351,7 @@ const Lift = (() => {
         }
       }
       frontChecks(p.C, 'catch');
-      if (sn) lock(C, 'catch');
+      if (sn) lock(p.near, 'catch');      // a press-out happens as the bar is received, not later in the bottom
     }
 
     if (lift === 'jerk' || lift === 'cj') {
