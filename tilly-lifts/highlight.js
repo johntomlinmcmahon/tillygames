@@ -51,7 +51,7 @@ const Highlight = (() => {
       for (let k = 0; k < long*FPS; k++) out.push({ s, m, hold: k/FPS });
       if (M[m+1]) { const to = T[M[m+1].key], g = to-s; play(to, g > 4 ? Math.min(2.5, g/3.5) : clamp(g/1.05, .2, 1), { after: m }); }
       else { const to = Math.min(end, Math.max(s+.5, Math.min(s+2.4, T[P.at(-1).i]+.5))); play(to, clamp((to-s)/1, .3, 1), { after: m }); } });
-    for (let k = 0; k < 2*FPS; k++) out.push({ s, card: k/FPS }); return out; }
+    for (let k = 0; k < 4.5*FPS; k++) out.push({ s, card: k/FPS }); return out; }      // long enough to read the invitation and the address
 
   /* ---------- MP4 file (H.264, one video track, ready to stream) ---------- */
   function mp4(chunks, desc, color, sound) { const enc = new TextEncoder(), flat = a => { const n = a.reduce((t, x) => t + x.length, 0), o = new Uint8Array(n); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
@@ -120,14 +120,20 @@ const Highlight = (() => {
   function mark(c) { const A = ['Made with', '500 42px Barlow,system-ui,sans-serif', '#fff'], B = ['@tillylift', '700 84px "Barlow Condensed",Impact,sans-serif', '#ffd23f'], gap = 18; c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
     const w = [A, B].map(q => { c.font = q[1]; return c.measureText(q[0]).width; }); let x = (W-w[0]-gap-w[1])/2;
     for (const [k, q] of [A, B].entries()) { c.font = q[1]; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 18; c.shadowOffsetY = 2; c.fillStyle = q[2]; c.fillText(q[0], x, 1562); x += w[k]+gap; } c.restore(); }
-  function titles(c, V, o, n) { const r = V.rep, good = r.findings.filter(f => f.verdict === 'good').length, top = r.findings.find(f => f.verdict !== 'good' && V.M.includes(f)), fit = (t, size, w) => { do c.font = `700 ${size}px "Barlow Condensed",Impact,sans-serif`; while (c.measureText(t).width > w && (size -= 4) > 48); return size; };
+  function titles(c, V, o, n) { const r = V.rep, good = r.findings.filter(f => f.verdict === 'good').length, top = r.findings.find(f => f.verdict !== 'good' && V.M.includes(f));
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     const a = o.card == null && o.m == null && o.after == null ? Math.min(ease(n/FPS/.3), clamp((1.4-n/FPS)/.25, 0, 1)) : 0;
     if (o.card == null) { if (a > 0) { const b = V.title; c.save(); c.globalAlpha = a; c.fillStyle = '#1146c4'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 18); c.fill(); c.fillStyle = '#fff'; c.font = '500 42px Barlow,system-ui,sans-serif'; c.fillText('Technique check', b.x+36, b.y+64); c.font = `700 ${b.size}px "Barlow Condensed",Impact,sans-serif`; b.lines.forEach((l, j) => c.fillText(l, b.x+36, b.y + 76 + b.size*(.84 + j*.98))); c.restore(); } return; }
-    const q = ease(o.card/.3); c.save(); c.globalAlpha = q*.93; c.fillStyle = '#1146c4'; c.fillRect(0, 0, W, H); c.globalAlpha = q; c.fillStyle = '#fff'; fit(r.name, 120, W-160); c.fillText(r.name, 80, 640); if (top || good === r.findings.length) { c.font = '700 230px "Barlow Condensed",Impact,sans-serif'; c.fillStyle = '#ffd23f'; c.fillText(`${good}/${r.findings.length}`, 74, 872); c.fillStyle = '#fff'; c.font = '600 50px Barlow,system-ui,sans-serif'; c.fillText('checks look good', 80, 950); }
-    else { c.fillStyle = COL.good; c.font = '600 50px Barlow,system-ui,sans-serif'; c.fillText('Nailed it', 80, 740); c.fillStyle = '#fff'; V.M.slice(0, 5).forEach((f, j) => { fit(caption(f), 84, W-160); c.fillText(caption(f), 80, 836 + j*96); }); }      // only strengths were picked, so the card doesn't hint at anything else
-    if (top) { c.font = '500 42px Barlow,system-ui,sans-serif'; c.fillText('Working on', 80, 1080); c.font = '700 78px "Barlow Condensed",Impact,sans-serif'; let y = 1164, l = ''; for (const q of caption(top).split(' ')) { if (l && c.measureText(l + ' ' + q).width > W-200) { c.fillText(l, 80, y); y += 82; l = q; } else l = l ? l + ' ' + q : q; } c.fillText(l, 80, y); }
-    c.font = '600 44px Barlow,system-ui,sans-serif'; c.fillText('Check your lift free:', 80, 1366); c.fillStyle = '#ffd23f'; c.fillText(SITE, 80, 1424); c.restore(); }
+    /* The last screen speaks to whoever is watching: this lift's score, then what the app would do for theirs. Every claim must stay true of the live app.
+       It runs in the browser, so it says "no download" and never mentions an app store. Parts arrive one after another and then hold still. */
+    const all = top || good === r.findings.length, big = '"Barlow Condensed",Impact,sans-serif', body = 'Barlow,system-ui,sans-serif', part = (at, f) => { const p = ease(clamp((o.card-at)/.3, 0, 1)); if (p <= 0) return; c.save(); c.globalAlpha = p; c.translate(0, 26*(1-p)); f(); c.restore(); };
+    c.save(); c.globalAlpha = .95*ease(o.card/.3); c.fillStyle = '#1146c4'; c.fillRect(0, 0, W, H); c.restore();
+    part(.1, () => { c.fillStyle = '#fff'; c.font = `600 46px ${body}`; let t = r.name; while (c.measureText(t).width > W-160) t = t.slice(0, -2); c.fillText(t, 80, 330);
+const n = all ? `${good}/${r.findings.length}` : String(V.M.length), words = all ? ['checks', 'look good'] : [V.M.length === 1 ? 'thing' : 'things', 'done well'];
+      c.fillStyle = all ? '#ffd23f' : COL.good; c.font = `700 170px ${big}`; const w = c.measureText(n).width; c.fillText(n, 76, 490); c.fillStyle = '#fff'; c.font = `600 46px ${body}`; words.forEach((l, k) => c.fillText(l, 76+w+28, 436 + k*54)); });      // only strengths were picked, so the score stays out of it
+    part(.45, () => { c.fillStyle = '#fff'; c.font = `700 156px ${big}`; (all ? ['What would', 'your lift score?'] : ['How good is', 'your lift?']).forEach((l, k) => c.fillText(l, 76, 690 + k*146)); });
+    ['Snatch, clean, jerk, deadlift and squat', 'Film it on your phone, from any angle', 'See your bar path and bar speed', 'Know what to fix, and the drill to fix it'].forEach((l, k) => part(.8 + k*.18, () => { const y = 936 + k*70; c.strokeStyle = '#ffd23f'; c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(84, y-16); c.lineTo(98, y-2); c.lineTo(124, y-32); c.stroke(); c.fillStyle = '#fff'; c.font = `500 46px ${body}`; c.fillText(l, 150, y); }));
+    part(1.5, () => { c.fillStyle = '#ffd23f'; c.beginPath(); c.roundRect(76, 1196, W-152, 214, 28); c.fill(); c.fillStyle = '#0b1020'; c.textAlign = 'center'; c.font = `700 84px ${big}`; c.fillText('Try it free. No download.', W/2, 1292); c.font = `600 50px ${body}`; c.fillText(SITE, W/2, 1368); }); }
 
   const canvas = () => Object.assign(document.createElement('canvas'), { width: W, height: H }), nap = ms => new Promise(r => setTimeout(r, ms));
   async function make({ file, clip, rep, pick, sound = false, alive = () => {}, on = () => {} }) { const cfg = await encoderConfig(); if (!cfg) throw new Error('noencoder'); const M = pick ? choices(rep).filter(f => pick.includes(f)) : moments(rep); if (!M.length) throw new Error('nothing');
