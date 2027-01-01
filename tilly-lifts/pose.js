@@ -15,8 +15,9 @@ const PoseTracker = (() => {
   async function engine(g, CDN, MEM, wasm, model) { const lib = await import(CDN + 'vision_bundle.mjs'), f0 = g.fetch.bind(g);
     g.fetch = (u, o) => String(u && u.url || u) === MEM ? Promise.resolve(new Response(wasm, { headers: { 'content-type': 'application/wasm' } })) : f0(u, o);
     const p = await lib.PoseLandmarker.createFromOptions({ wasmLoaderPath: CDN + 'vision_wasm_internal.js', wasmBinaryPath: MEM }, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1 });
-    let clock = 0; return (img, dt) => { clock += Math.max(1, Math.round(dt || 33)); const r = p.detectForVideo(img, clock), l = r.landmarks[0]; return l ? { lm: l.map(q => ({ x: q.x, y: q.y, v: q.visibility })), w: r.worldLandmarks[0].map(q => ({ x: q.x, y: q.y, z: q.z })) } : null; }; }
-  const SRC = `const engine=${engine};let d;onmessage=async e=>{const m=e.data;try{if(m.wasm){d=await engine(self,m.CDN,m.MEM,m.wasm,m.model);postMessage({up:1});return}const im=await createImageBitmap(m.blob),t=performance.now(),out=d(im,m.dt);im.close();postMessage({id:m.id,out,ms:performance.now()-t})}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}};`;
+    // detect.fresh(): forget everything seen so far. The tracker carries memory from picture to picture, so without this the last video would colour the next one.
+    let clock = 0; const fresh = async () => { await p.setOptions({ runningMode: 'VIDEO' }); clock = 0; return null; }; return Object.assign((img, dt) => { clock += Math.max(1, Math.round(dt || 33)); const r = p.detectForVideo(img, clock), l = r.landmarks[0]; return l ? { lm: l.map(q => ({ x: q.x, y: q.y, v: q.visibility })), w: r.worldLandmarks[0].map(q => ({ x: q.x, y: q.y, z: q.z })) } : null; }, { fresh }); }
+  const SRC = `const engine=${engine};let d,line=Promise.resolve();onmessage=e=>{line=line.then(()=>work(e.data))};async function work(m){try{if(m.wasm){d=await engine(self,m.CDN,m.MEM,m.wasm,m.model);postMessage({up:1});return}if(!m.blob){await d.fresh();postMessage({id:m.id,out:null,ms:0});return}const im=await createImageBitmap(m.blob),t=performance.now(),out=d(im,m.dt);im.close();postMessage({id:m.id,out,ms:performance.now()-t})}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}};`;
   async function boot(onp) {
     const total = FILES.wasm[1] + FILES.model[1]; let got = 0; const tick = d => { got += d; onp(Math.min(1, got / total)); };
     const [wasm, model] = await Promise.all([read(FILES.wasm[0], tick), read(FILES.model[0], tick)]);
@@ -29,7 +30,7 @@ const PoseTracker = (() => {
         return { thread: true, detect: (blob, dt) => page ? page.then(d => d(blob, dt)) : new Promise((r, j) => { wait.set(++id, [r, j, blob, dt]); w.postMessage({ id, blob, dt }); }) }; }
       w.terminate(); }
     return { thread: false, detect: await inPage() };
-    async function inPage() { const d = await engine(window, CDN, MEM, wasm, model).catch(e => { job = null; console.error(e); throw new Error('tracker'); }); return async (blob, dt) => { await new Promise(r => setTimeout(r)); const im = await createImageBitmap(blob), t = performance.now(), out = d(im, dt); im.close(); return { out, ms: performance.now()-t }; }; }
+    async function inPage() { const d = await engine(window, CDN, MEM, wasm, model).catch(e => { job = null; console.error(e); throw new Error('tracker'); }); let line = Promise.resolve(); return (blob, dt) => line = line.catch(() => {}).then(async () => { await new Promise(r => setTimeout(r)); if (!blob) return { out: await d.fresh(), ms: 0 }; const im = await createImageBitmap(blob), t = performance.now(), out = d(im, dt); im.close(); return { out, ms: performance.now()-t }; }); }
   }
   return { load(onp) { return job ??= boot(onp).catch(e => { job = null; console.error(e); throw new Error('tracker'); }); } };
 })();

@@ -100,6 +100,7 @@ const Lift = (() => {
     const pair = (p, k, ax) => { const near = k, far = k % 2 ? k + 1 : k - 1; return p[near][ax]*(1-mix) + p[far][ax]*mix; };
     const ground = pct(P.map(p => pair(p, I.to, 'y')), .8), wi = c*c/SI**2, ww = 1/SW**2, sigma = 1/Math.sqrt(wi + ww);
     const foot0 = pct(P.map(p => pair(p, I.an, 'x')), .5), seeFeet = Math.abs(c) > .35;
+    const seen = (i, e) => { const l = frames[i].lm; return l ? Math.max(1e-3, Math.min(1, (Math.min(l[13+e].v ?? 1, l[15+e].v ?? 1) - .3)/.3)) : 1; };
     const F = P.map((p, i) => { const q = Q[i], g = {}, ax = pair(p, I.an, 'x'), A = seeFeet ? (ax - foot0)*cm/c : 0;
       for (const k in I) { const ri = (pair(p, I[k], 'x') - ax)*cm;
         const rw = ((pair(q, I[k], 'x') - pair(q, I.an, 'x'))*c + (pair(q, I[k], 'z') - pair(q, I.an, 'z'))*sn)*cw;
@@ -107,7 +108,7 @@ const Lift = (() => {
       g.bar = g.wr; g.nose = { x: 0, y: (ground - p[0].y)*cm }; g.t = ts[i];
       g.knee = ang(g.hip, g.kn, g.an); g.hipA = ang(g.sh, g.hip, g.kn);
       // a straight arm looks straight from anywhere; trust the arm that is less end-on to the camera
-      const arm = [0, 1].map(e => ({ a: ang(p[11+e], p[13+e], p[15+e]), w: (d(p[11+e], p[13+e]) + d(p[13+e], p[15+e]))**2 * (e === o ? 1 : 2*mix*.8) + 1e-9 }));
+      const arm = [0, 1].map(e => ({ a: ang(p[11+e], p[13+e], p[15+e]), w: (d(p[11+e], p[13+e]) + d(p[13+e], p[15+e]))**2 * (e === o ? 1 : 2*mix*.8) * seen(i, e) + 1e-9 }));      // an arm hidden behind a plate is a guess, and the tracker says so
       g.elbow = (arm[0].a*arm[0].w + arm[1].a*arm[1].w) / (arm[0].w + arm[1].w);
       const a3 = Math.max(ang3(q[11], q[13], q[15]), ang3(q[12], q[14], q[16])), k3 = sn*sn*.7; g.elbow = g.elbow*(1-k3) + a3*k3;   // from the front, a bend points at the camera: use depth
       g.torso = deg(Math.atan2(g.sh.y - g.hip.y, g.sh.x - g.hip.x)); if (g.torso < -90) g.torso += 360;    // 90 = upright, less = leaning forward
@@ -255,6 +256,7 @@ const Lift = (() => {
     const lift = opt.lift || detect(S), tx = (S.sigma - SI)*1.2, td = (S.sigma - SI)*2;   // tx, td: extra room (cm, degrees) when the angle hides depth
     const phases = [], out = [];
     const ph = (id, name, i, note) => phases.push({ id, name, i, t: S.ts[i], note });
+    const mid5 = (i, f) => pct(S.F.slice(Math.max(0, i-2), i+3).map(f), .5);      // the middle of five frames, so one shaky frame can't decide a check
     const hiddenAt = [], NEED = { elbows: [I.sh, I.el], rack: [I.sh], jtorso: [I.sh], arms: [I.sh, I.el], extend: [I.hip, I.kn], depth: [I.hip, I.kn], lockcatch: [I.el], lockjcatch: [I.el], hips: [I.sh, I.hip], over: [I.sh], ahead: [I.sh] };
     const due = {}; let pullDue = null, jerkDue = null;
     const add = o => { o.close ??= close; close = false; if ((o.need || NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['ahead','hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend','dstart','dmid','dshoot','dpath','dback','sshoot','sbar'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
@@ -297,13 +299,14 @@ const Lift = (() => {
           measure: beh > 0 ? `Shoulder about ${R(beh)} cm behind the bar at the knee` : `Shoulder about ${R(-beh)} cm in front of the bar at the knee`,
           good: { title: 'Shoulders stay over the bar', saw: 'As the bar passes your knee, your shoulders are still over or in front of it.', why: 'Staying over loads the hamstrings and gives you room to accelerate.', cue: 'Stay over, be patient.', drill: 'Reinforce it: hang lifts from just below the knee.' },
           watch: { title: 'You open up before the bar reaches the thigh', saw: 'Your shoulders are already behind the bar as it passes the knee.', why: 'Opening early uses up your hip drive before the bar is in position to receive it.', cue: 'Shoulders over the bar until it touches the thigh.', drill: 'Segment pulls: pause at the knee and mid-thigh, 4 sets of 2.' } });
-        const ai = arg(S, L, Math.max(L, at(S, S.ts[E] - .04)), g => S.hides(F.indexOf(g), I.el) ? -999 : -g.elbow), ab = F[ai].elbow;
+        // The bend has to last: the middle value of five frames, ending a tenth of a second before the peak, because arms rightly start to bend right at the top.
+        const ae = Math.max(L, at(S, S.ts[E] - .1)), bend = i => mid5(Math.min(i, Math.max(L, ae-2)), g => g.elbow), ai = arg(S, L, ae, g => S.hides(F.indexOf(g), I.el) ? -999 : -bend(F.indexOf(g))), ab = bend(ai);
         add({ id: 'arms', phase: 'power', key: ai, pre: .45, post: .2, weight: 8, verdict: grade(ab, T.armBend, true, td), hl: arm, kind: 'angle', deg: ab,
           measure: `Smallest elbow angle before extension: ${R(ab)}°`,
           good: { title: 'Long arms through the pull', saw: 'Your arms stay straight until the legs and hips have finished.', why: 'Straight arms pass all of your leg drive into the bar.', cue: 'Arms are ropes.', drill: 'Reinforce it: snatch- or clean-grip pulls with a shrug and no arm bend.' },
           watch: { title: 'Arms bend before the legs finish', saw: `Your elbows start to pull at ${S.ts[ai].toFixed(2)} s, before your hips and knees are straight.`, why: 'Bent arms absorb leg drive like a spring, and usually cost you bar height and speed under the bar.', cue: 'Legs first, arms last.', drill: 'Pull plus lift complex: 1 straight-arm pull, then 1 full lift, 5 sets at 65–75%.' } });
         let H = P; while (H < E && F[H].bar.y < F[H].hip.y - 6) H++;   // judge once the bar is at hip-crease height
-        const gi = arg(S, H, E, g => g.bar.x - g.hip.x), gap = F[gi].bar.x - F[gi].hip.x;
+        const gi = arg(S, H, E, g => mid5(F.indexOf(g), q => q.bar.x - q.hip.x)), gap = mid5(gi, g => g.bar.x - g.hip.x);
         add({ id: 'close', phase: 'power', key: gi, weight: 7, verdict: grade(gap, T.barGap, false, tx), hl: [I.hip, I.wr], kind: 'line',
           measure: `Bar about ${R(gap)} cm in front of the hip joint at its widest`,
           good: { title: 'Bar stays close through the second pull', saw: 'The bar travels up near your thigh into extension.', why: 'A close bar keeps the combined weight over your foot, so force goes up.', cue: 'Brush the thigh, don’t bang it.', drill: 'Reinforce it: tall-position lifts from the hip, light.' },
@@ -320,7 +323,7 @@ const Lift = (() => {
           watch: { title: 'You cut the pull short', saw: 'You start dropping under before your hips and knees are fully straight.', why: 'Unfinished extension leaves bar height behind and often puts the bar in front of you.', cue: 'Finish with your legs, be patient at the top.', drill: 'High-hang lifts with a clear finish, 5 sets of 2 at 65–75%.' } });
         // feet stay planted until extension: average the frames where a plate isn't covering them
         const seenFoot = []; for (let i = L; i < Math.max(L+1, at(S, S.ts[E] - .12)); i++) if (!S.hides(i, I.an) && !S.hides(i, I.he) && !S.hides(i, I.to)) seenFoot.push(F[i].an.x); X.feetHidden = seenFoot.length < 2 || S.hides(C, I.an);
-        const jump = X.feetHidden ? 0 : F[C].an.x - pct(seenFoot, .5);
+        const jump = X.feetHidden ? 0 : mid5(C, g => g.an.x) - pct(seenFoot, .5);
         const barBack = F[L].bar.x - F[C].bar.x, tidy = gap <= T.barGap[0] + tx && loop <= T.loop[0] + tx, along = jump < 0 && tidy && barBack > -jump - 7 - tx && barBack < -jump + 12 + tx;      // feet and bar travel back together, bar close
         add({ id: 'feet', key2: jump > 0 ? 'feetF' : 'feetB', phase: 'catch', key: C, pre: .55, weight: 6, verdict: jump >= 0 ? grade(jump, T.jumpFwd, false, tx) : along ? 'good' : grade(-jump, [T.jumpFwd[0]+2, T.jumpBack[1]], false, tx), hl: [I.he, I.to], kind: 'line',
           measure: Math.abs(jump) < 1.5 ? 'Feet land where they started' : `Feet land about ${R(Math.abs(jump))} cm ${jump > 0 ? 'forward' : 'back'}${jump < -4 ? `, bar about ${R(Math.abs(barBack))} cm ${barBack >= 0 ? 'back' : 'forward'}` : ''}`,
@@ -333,7 +336,7 @@ const Lift = (() => {
           good: power ? { title: 'Clean power catch', saw: 'You receive the bar well above parallel, so this is a power ' + (sn ? 'snatch' : 'clean') + '. The bar was high enough that you didn’t need depth.', why: 'It shows you have height to spare. The full lift would let you use it on heavier weights.', cue: 'Meet the bar, stay tight.', drill: 'Build on it: ride the same weight down into a full ' + (sn ? 'overhead' : 'front') + ' squat, 4 sets of 2.' } : { title: 'You sit in and use full depth', saw: 'You receive the bar and ride it down with the hip at or below the knee.', why: 'Depth lets you lift weights you can’t pull as high.', cue: 'Meet the bar, then sit.', drill: 'Reinforce it: pause 2 seconds in the bottom.' },
           watch: { title: 'High catch', saw: 'You receive the bar above parallel. It is close to a full lift, but you stop short.', why: 'If this was meant to be a full lift, you are missing the depth that lets you go heavier.', cue: 'Pull yourself down.', drill: (sn ? 'Snatch balance' : 'Tall cleans') + ', 4 sets of 3, light and fast.' } });
         if (sn) {
-          const mid = (F[C].he.x + F[C].to.x) / 2, off = F[C].bar.x - mid;
+          const off = mid5(C, g => g.bar.x - (g.he.x + g.to.x)/2);
           add({ id: 'overfoot', phase: 'catch', key: C, weight: 7, verdict: grade(Math.abs(off), T.overFoot, false, tx), hl: [I.wr], kind: 'plumb',
             measure: `Bar about ${R(Math.abs(off))} cm ${off >= 0 ? 'in front of' : 'behind'} mid-foot`,
             good: { title: 'Bar is stacked over your foot', saw: 'In the bottom, the bar sits close to the line of your mid-foot.', why: 'Stacked weight is held by your skeleton, so it stays up.', cue: 'Reach up and hold.', drill: 'Reinforce it: overhead squats with a 3-second pause.' },
@@ -366,7 +369,7 @@ const Lift = (() => {
         watch: dep < T.dip[0] ? { title: 'Dip is shallow', saw: 'You change direction before the legs are loaded.', why: 'A short dip gives you less push on the bar, so the arms have to help.', cue: 'Knees out, sit straight down a little further.', drill: 'Pause jerks: hold the dip 2 seconds, 5 sets of 2 at 65–75%.' }
           : { title: 'Dip is too deep', saw: 'You sink a long way before driving.', why: 'It is hard to reverse a deep dip fast, and the bar’s bend is wasted.', cue: 'Short and sharp.', drill: 'Dip and drive to a target: set pins or a band at the right depth.' } });
       {
-        const dr = F[D].bar.x - F[S0].bar.x;
+        const dr = mid5(D, g => g.bar.x) - mid5(S0, g => g.bar.x);
         add({ id: 'dipline', phase: 'dip', key: D, pre: .4, post: .25, weight: 9, verdict: grade(dr, T.dipDrift, false, tx), hl: back, kind: 'line',
           measure: `Bar moves about ${R(Math.abs(dr))} cm ${dr >= 0 ? 'forward' : 'back'} in the dip`,
           good: { title: 'Dip goes straight down', saw: 'Your trunk stays vertical and the bar goes down and up on one line.', why: 'A vertical dip sends the bar straight up over your base.', cue: 'Slide down a wall.', drill: 'Reinforce it: dip and drive with your back near an upright.' },
