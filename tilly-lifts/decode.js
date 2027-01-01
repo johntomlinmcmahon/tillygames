@@ -25,12 +25,16 @@ const FastVideo = (() => {
       for (const x of S) { x.t = x.t/scale - shift; } return { file, S, config, rot }; }
     return null; } catch (e) { console.warn('fast read unavailable', e); return null; } }
   /* Calls onFrame(time, VideoFrame) in order for a <= time <= b. keys: only the self-contained frames (about one a second). ready(): resolves when the page can take more. */
+  // Some phones' decoders go quiet without reporting an error. Six seconds with nothing out (while the page is showing and not busy itself) counts as stalled.
   async function run(V, a, b, { keys, onFrame, alive, ready }) { const S = V.S; let i0 = 0, i1 = 0; for (let i = 0; i < S.length; i++) { if (S[i].key && S[i].t <= a + 1e-3) i0 = i; if (S[i].t <= b + 1e-3) i1 = i; }
-    let err = null; const dec = new VideoDecoder({ output: f => { try { const t = f.timestamp/1e6; if (t >= a-.002 && t <= b+.002) onFrame(t, f); } catch (e) { err = e; } finally { f.close(); } }, error: e => { err = e; } }); dec.configure(V.config);
-    try { let i = i0; while (i <= i1) { let j = i+1; if (!keys) while (j <= i1 && !S[j].key && j-i < 60) j++; else while (j < S.length && !S[j].key) j++; const use = keys ? [S[i]] : S.slice(i, j), lo = Math.min(...use.map(x => x.o)), hi = Math.max(...use.map(x => x.o+x.n)), buf = new Uint8Array(await V.file.slice(lo, hi).arrayBuffer());
-        for (const x of use) { alive(); if (err) throw err; while (dec.decodeQueueSize > 6) { await new Promise(r => setTimeout(r, 2)); alive(); if (err) throw err; } await ready?.(); dec.decode(new EncodedVideoChunk({ type: x.key ? 'key' : 'delta', timestamp: Math.round(x.t*1e6), data: buf.subarray(x.o-lo, x.o-lo+x.n) })); }
+    let err = null, idle = 0, busy = false, fed = 0, got = 0, giveUp; const quiet = new Promise((_, j) => { giveUp = j; }); quiet.catch(() => {}); const watch = setInterval(() => { if (!document.hidden && !busy && ++idle >= 24) { err ??= new Error('stall'); giveUp(err); } }, 250);
+    const dec = new VideoDecoder({ output: f => { idle = 0; got++; try { const t = f.timestamp/1e6; if (t >= a-.002 && t <= b+.002) onFrame(t, f); } catch (e) { err = e; } finally { f.close(); } }, error: e => { err = e; } });
+    try { dec.configure(V.config); let i = i0; while (i <= i1) { let j = i+1; if (!keys) while (j <= i1 && !S[j].key && j-i < 60) j++; else while (j < S.length && !S[j].key) j++; const use = keys ? [S[i]] : S.slice(i, j), lo = Math.min(...use.map(x => x.o)), hi = Math.max(...use.map(x => x.o+x.n)), buf = new Uint8Array(await V.file.slice(lo, hi).arrayBuffer());
+        for (const x of use) { alive(); if (err) throw err; while (dec.decodeQueueSize > 6) { await new Promise(r => setTimeout(r, 2)); alive(); if (err) throw err; } busy = true; await ready?.(); busy = false; idle = 0; fed++; dec.decode(new EncodedVideoChunk({ type: x.key ? 'key' : 'delta', timestamp: Math.round(x.t*1e6), data: buf.subarray(x.o-lo, x.o-lo+x.n) })); }
         i = j; }
-      await dec.flush(); if (err) throw err; } finally { if (dec.state !== 'closed') dec.close(); } }
+      await Promise.race([dec.flush(), quiet]).catch(e => { if (e.message !== 'stall' || got < fed) throw e; err = null; }); if (err) throw err; } finally { clearInterval(watch); if (dec.state !== 'closed') dec.close(); } }
   const paint = (c, f, rot, W, H) => { c.save(); c.translate(W/2, H/2); c.rotate(rot*Math.PI/180); const q = rot % 180 ? [H, W] : [W, H]; c.drawImage(f, -q[0]/2, -q[1]/2, q[0], q[1]); c.restore(); };
-  return { open, run, paint };
+  // The same video without the phone's decoder chip, for when that chip stalls. Null if the browser can't.
+  async function soft(V) { const config = { ...V.config, hardwareAcceleration: 'prefer-software' }; return V.soft ? null : (await VideoDecoder.isConfigSupported(config).catch(() => null))?.supported ? { ...V, config, soft: true } : null; }
+  return { open, run, soft, paint };
 })();

@@ -22,11 +22,14 @@ const PoseTracker = (() => {
     const [wasm, model] = await Promise.all([read(FILES.wasm[0], tick), read(FILES.model[0], tick)]);
     if (window.Worker && window.OffscreenCanvas) { const w = new Worker(URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })));
       const ok = await new Promise(r => { const t = setTimeout(() => r(false), 15000), end = v => { clearTimeout(t); r(v); }; w.onmessage = e => { if (e.data.err) console.warn('tracker thread', e.data.err); end(!!e.data.up); }; w.onerror = e => { console.warn('tracker thread', e.message); end(false); }; w.postMessage({ CDN, MEM, wasm, model }); });
-      if (ok) { const wait = new Map(); let id = 0; w.onmessage = e => { const q = wait.get(e.data.id); wait.delete(e.data.id); if (q) e.data.err ? q[1](new Error(e.data.err)) : q[0]({ out: e.data.out, ms: e.data.ms }); };
-        return { thread: true, detect: (blob, dt) => new Promise((r, j) => { wait.set(++id, [r, j]); w.postMessage({ id, blob, dt }); }) }; }
+      if (ok) { const wait = new Map(); let id = 0, idle = 0, page = null; w.onmessage = e => { idle = 0; const q = wait.get(e.data.id); wait.delete(e.data.id); if (q) e.data.err ? q[1](new Error(e.data.err)) : q[0]({ out: e.data.out, ms: e.data.ms }); };
+        // A phone can shut a background thread down without a word. After 20 seconds of silence, carry on in the page with the frames it still owes.
+        const rescue = () => { console.warn('tracker thread stalled'); w.terminate(); page = inPage(); let chain = Promise.resolve(); for (const [r, j, blob, dt] of wait.values()) chain = chain.then(() => page).then(d => d(blob, dt)).then(r, j); wait.clear(); };
+        setInterval(() => { if (page || !wait.size) idle = 0; else if (!document.hidden && ++idle >= 40) rescue(); }, 500);
+        return { thread: true, detect: (blob, dt) => page ? page.then(d => d(blob, dt)) : new Promise((r, j) => { wait.set(++id, [r, j, blob, dt]); w.postMessage({ id, blob, dt }); }) }; }
       w.terminate(); }
-    const d = await engine(window, CDN, MEM, wasm, model);
-    return { thread: false, detect: async (blob, dt) => { await new Promise(r => setTimeout(r)); const im = await createImageBitmap(blob), t = performance.now(), out = d(im, dt); im.close(); return { out, ms: performance.now()-t }; } };
+    return { thread: false, detect: await inPage() };
+    async function inPage() { const d = await engine(window, CDN, MEM, wasm, model).catch(e => { job = null; console.error(e); throw new Error('tracker'); }); return async (blob, dt) => { await new Promise(r => setTimeout(r)); const im = await createImageBitmap(blob), t = performance.now(), out = d(im, dt); im.close(); return { out, ms: performance.now()-t }; }; }
   }
   return { load(onp) { return job ??= boot(onp).catch(e => { job = null; console.error(e); throw new Error('tracker'); }); } };
 })();
