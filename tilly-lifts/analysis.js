@@ -146,7 +146,7 @@ const Lift = (() => {
       // about 72 cm further along the bar. The rise of the hands against the plate is a noisier second opinion; it takes over if they clash (a zoomed lens).
       const l = link[0], s0 = l.t.size({ y: l.mp + l.be*(stand[2]-l.mh) }), D = .75*Math.max(1, aspect)*PLATE/(2*s0), geo = 1 + 72*Math.abs(c)/D;
       cm = PLATE/2/s0 * (Math.abs(Math.log(geo/l.be)) > .35 ? l.be : geo**.75 * l.be**.25); }
-    const h = cm * seg / .779, big = [...T].sort((p, q) => p.cm - q.cm)[0]; return h > 132 && h < 218 ? { cm, T, k: big.k } : null; }      // outside that, these aren't full-size plates
+    const h = cm * seg / .779, big = [...T].sort((p, q) => p.cm - q.cm)[0]; return h > (T.length > 1 ? 138 : 150) && h < (T.length > 1 ? 212 : 200) ? { cm, T, k: big.k } : null; }      // outside that, these aren't full-size plates
   function barFromPlates(F, ts, pl, ruler, c) { const n = F.length, i0 = pl.i0, h0 = { ...F[i0].bar }, res = [];
     for (const t of ruler.T) { const e = F.map((g, i) => { if (i < i0) return { x: 0, y: 0 }; const q = t.pos[i-i0]; if (!q) return null; return { y: q.y - (g.bar.y-h0.y), x: Math.abs(c) > .5 ? q.x/c - (g.bar.x-h0.x) : 0 }; });
       const idx = e.map((q, i) => q ? i : -1).filter(i => i >= 0); let k = 0; res.push({ w: t.good, e: e.map((q, i) => { if (q) return q; while (k < idx.length-1 && idx[k+1] < i) k++; const a = idx[k], b = idx[Math.min(k+1, idx.length-1)], m = b > a ? Math.min(1, (i-a)/(b-a)) : 0; return { x: e[a].x*(1-m)+e[b].x*m, y: e[a].y*(1-m)+e[b].y*m }; }) }); }
@@ -175,7 +175,9 @@ const Lift = (() => {
       if (down) low = i; else if (up && low >= 0) { let T = i; while (T < S.n-1 && S.ts[T+1] - S.ts[i] < .8 && F[T+1].bar.y > F[T].bar.y + .05) T++;
         const from = out.length ? out.at(-1).T : 0, base = Math.min(...F.slice(Math.max(from, at(S, S.ts[low] - 1)), low+1).map(g => g.bar.y)), top = F[T].bar.y; if (top - base < .15*H) { low = -1; continue; }
         let calm = false; for (let q = i; q < S.n && S.ts[q] - S.ts[i] < 1.2 && F[q].bar.y < F[q].hip.y + .14*H; q++) if (Math.abs(F[q].vy) < .2) { calm = true; break; } if (!calm) continue;      // a clean flies straight past this position
-        let t = T; while (t > low && F[t-1].bar.y > top - 1.5) t--; T = t; let L = T; while (L > from && F[L].bar.y > base + 2.5) L--; let K = L; while (K < T && F[K].bar.y < F[K].kn.y) K++;
+        let t = T; while (t > low && F[t-1].bar.y > top - 1.5) t--; T = t;
+        // Lift-off, judged against the planted feet: a phone tilting while it films makes a resting bar seem to creep.
+        const up = g => g.bar.y - g.an.y, rest = Math.min(...F.slice(Math.max(from, at(S, S.ts[low] - 1)), low+1).map(up)); let L = T; while (L > from && up(F[L]) > rest + 2.5) L--; const cap = at(S, S.ts[L] + .35); while (L < cap && L+3 < T && up(F[L+1]) < rest + 8 && (up(F[L+3]) - up(F[L]))/(S.ts[L+3] - S.ts[L]) < .18*100) L++; let K = L; while (K < T && F[K].bar.y < F[K].kn.y) K++;
         let D = T; while (D < S.n-1 && F[D].bar.y > base + 4) D++; out.push({ L, K, T, D, end: T }); low = -1; } }
     return out; }
   // Squat rep: hands stay up by the shoulders while the hips go down and come back up.
@@ -226,7 +228,8 @@ const Lift = (() => {
     return { S0, D, E, C, U, v };
   }
 
-  const grade = (x, [w0, f0], up, tol = 0) => { const w = up ? w0 - tol : w0 + tol, f = up ? f0 - tol : f0 + tol; return up ? (x >= w ? 'good' : x >= f ? 'watch' : 'fix') : (x <= w ? 'good' : x <= f ? 'watch' : 'fix'); };
+  let close = false;      // a result just inside its limit is fine as a tip, but not something to celebrate in a video
+  const grade = (x, [w0, f0], up, tol = 0) => { const w = up ? w0 - tol : w0 + tol; close = Math.abs(x-w) < Math.abs(f0-w0)*.3; const f = up ? f0 - tol : f0 + tol; return up ? (x >= w ? 'good' : x >= f ? 'watch' : 'fix') : (x <= w ? 'good' : x <= f ? 'watch' : 'fix'); };
 
   /* First look, before the plates are known: which lift, when the bar is still, and where to look for plates. */
   function plan(frames, aspect) { const S = prepare(frames, aspect), lift = detect(S), set = lift === 'deadlift' ? deadReps(S) : STRENGTH.has(lift) ? squatReps(S) : null, i1 = set ? set[0].L ?? set[0].A : lift === 'jerk' ? jerk(S, 0).S0 : pull(S).L, still = [];
@@ -242,7 +245,7 @@ const Lift = (() => {
     const ph = (id, name, i, note) => phases.push({ id, name, i, t: S.ts[i], note });
     const hiddenAt = [], NEED = { elbows: [I.sh, I.el], rack: [I.sh], jtorso: [I.sh], arms: [I.sh, I.el], extend: [I.hip, I.kn], depth: [I.hip, I.kn], lockcatch: [I.el], lockjcatch: [I.el], hips: [I.sh, I.hip], over: [I.sh], ahead: [I.sh] };
     const due = {}; let pullDue = null, jerkDue = null;
-    const add = o => { if ((o.need || NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['ahead','hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend','dstart','dmid','dshoot','dpath','dback','sshoot','sbar'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
+    const add = o => { o.close ??= close; close = false; if ((o.need || NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['ahead','hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend','dstart','dmid','dshoot','dpath','dback','sshoot','sbar'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
       Object.assign(o, o[o.verdict] || o.watch || {}); if (o.verdict === 'fix' && !o.fix) Object.assign(o, o.watch); delete o.good; delete o.watch; delete o.fix; const D = o.phase[0] === 'j' || o.phase === 'dip' ? jerkDue : pullDue; o.due = D?.[o.id] ?? D?.rest ?? 0; out.push(o); };
     const arm = [I.sh, I.el, I.wr], leg = [I.hip, I.kn, I.an], hipJ = [I.sh, I.hip, I.kn], back = [I.sh, I.hip];
     const front = S.off > 80; const X = {};
@@ -389,7 +392,7 @@ const Lift = (() => {
       const H = S.height, dead = lift === 'deadlift', frontS = lift === 'frontsquat'; const byHand = { ...S, F: F.map(g => ({ ...g, bar: g.wr })) }; let reps = dead ? deadReps(S) : squatReps(S); if (!reps.length) reps = dead ? deadReps(byHand) : []; const got = {}, hidden = {}, N = () => reps.length;
       if (!reps.length) throw new Error('nolift'); X.reps = reps.length;
       const mid = g => (g.he.x + g.to.x)/2, medOf = (a, b, f) => pct(F.slice(Math.max(0, a), Math.min(S.n, b+1)).map(f), .5), leg = g => deg(Math.atan2(g.hip.y - g.an.y, g.hip.x - g.an.x));
-      const put = (n, o, sev) => { if ((o.need || []).some(k => S.hides(o.key, k))) { hidden[o.id] = 1; return; } (got[o.id] ??= []).push({ ...o, n, sev }); };
+      const put = (n, o, sev) => { if ((o.need || []).some(k => S.hides(o.key, k))) { hidden[o.id] = 1; return; } (got[o.id] ??= []).push({ ...o, n, sev, close }); close = false; };
       const arm = [I.sh, I.el, I.wr], legs = [I.hip, I.kn, I.an];
       reps.forEach((q, n) => dead ? pullRep(q, n) : squatRep(q, n));
 
@@ -407,7 +410,7 @@ const Lift = (() => {
           watch: off > 0 ? { title: 'Bar starts too far forward', saw: 'The bar leaves the floor in front of the middle of your foot.', why: 'It pulls you onto your toes and makes the lift longer and heavier for your back.', cue: 'Bar over your shoelaces.', drill: 'Step in until the bar covers mid-foot, then bring your shins to it without moving it. Practice it on every warm-up set.' }
             : { title: 'Bar starts too close to your ankles', saw: 'The bar leaves the floor behind the middle of your foot.', why: 'There is no room for your shins, so your weight goes to your heels and the bar gets pushed forward.', cue: 'Bar over your shoelaces.', drill: 'Step back a little so the bar covers mid-foot. Practice it on every warm-up set.' } }, Math.abs(off));
         // hips lifting while the bar is still on the floor
-        let w0 = L; while (w0 > 0 && S.ts[L] - S.ts[w0] < 1.1 && F[w0-1].bar.y < F[L].bar.y + 1.5) w0--; const over = g => g.hip.y - g.bar.y, lo = arg(S, w0, L, g => -over(g)), pre = over(g) - over(F[lo]);      // against the bar, so a tilting phone can't fake it
+        let w0 = L; while (w0 > 0 && S.ts[L] - S.ts[w0] < 1.1 && F[w0-1].bar.y - F[w0-1].an.y < g.bar.y - g.an.y + 1.5) w0--; const over = g => g.hip.y - g.bar.y, hi = arg(S, w0, Math.min(K, L+2), over), lo = arg(S, w0, hi, g => -over(g)), pre = over(F[hi]) - over(F[lo]);      // against the bar, so a tilting phone can't fake it
         put(n, { id: 'dpre', phase: 'setup', key: L, pre: Math.max(.5, S.ts[L]-S.ts[lo]+.15), post: .25, weight: 8, need: [I.hip], hl: [I.sh, I.hip, I.kn], kind: 'line', verdict: grade(pre, T.dPre, false, td/2),
           measure: pre < 1.5 ? 'Hips stay put until the bar moves' : `Hips rise about ${R(pre)} cm before the bar leaves the floor`,
           good: { title: 'Hips and bar leave together', saw: 'Your hips hold their height until the bar moves.', why: 'You start from the position you will actually pull from, so your legs push the bar instead of thin air.', cue: 'Squeeze the slack out, then push.', drill: 'Reinforce it: a 1-second squeeze on the bar before each rep.' },
