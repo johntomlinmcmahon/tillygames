@@ -4,9 +4,28 @@ const Lift = (() => {
   const T = {
     hipsShoot: [5, 10], shouldersBehind: [2, 6], armBend: [155, 142], barGap: [22, 30], loop: [8, 14],
     kneeExt: [160, 150], hipExt: [165, 154], jumpFwd: [4, 10], jumpBack: [10, 20], lockout: [163, 150],
-    overFoot: [10, 16], frontTorso: [64, 54], elbowDrop: [12, 20], dip: [6, 13.5], dipDrift: [4, 7.5],
-    jerkTorso: [80, 72], tilt: [3, 6], kneeCave: [0.85, 0.7], stance: [25, 32], shin: [13, 23], shinBack: [14, 26], backKnee: [114, 166], split: [0.36, 0.66], hipStart: [0.06, 0.66]
+    overFoot: [10, 16], frontTorso: [64, 54], elbowDrop: [12, 20], dip: [8.5, 13.5], dipDrift: [4, 7.5],
+    jerkTorso: [80, 72], tilt: [3, 6], kneeCave: [0.85, 0.7], stance: [25, 32], shin: [5, 15], shinBack: [14, 26], backKnee: [114, 166], split: [0.36, 0.66], hipStart: [0.06, 0.66]
   };
+  // Where each tip comes from. A tip with no entry says so on its card.
+  const CA = 'Greg Everett, Catalyst Athletics', cat = (n, t) => [CA, 'https://www.catalystathletics.com/article/' + n + '/' + t + '/'], SRC = {
+    start: cat(1902, 'Jumping-Forward-in-the-Snatch-or-Clean-Error-Correction'), feetF: cat(1902, 'Jumping-Forward-in-the-Snatch-or-Clean-Error-Correction'), feetB: cat(2041, 'Jumping-Backward-in-the-Snatch-Clean-When-How-to-Fix-It'),
+    hips: cat(2215, 'Fix-the-Hips-Shooting-Up-in-the-Snatch-Clean'), over: cat(1746, 'Snatch-and-Clean-Extension-Be-Patient'), extend: cat(1746, 'Snatch-and-Clean-Extension-Be-Patient'), arms: cat(1904, 'Arm-Bend-in-the-Snatch-Clean-Its-Still-Not-the-Solution-to-'),
+    close: cat(2076, 'Keeping-the-Bar-Close-The-3-Biggest-Mistakes-Youre-Making'), loop: cat(2082, 'A-Vertical-Bar-Path-in-the-Turnover-is-Too-Far-Forward'), rack: cat(2091, 'The-Clean-Dont-Just-Fall-Down-Turn-It-Over'), elbows: cat(2091, 'The-Clean-Dont-Just-Fall-Down-Turn-It-Over'),
+    depth: cat(135, 'Proper-Foot-Position-in-the-Squat'), width: ['Jim Schmitz, U.S. Olympic team coach', 'https://ironmind.com/articles/jim-schmitz-on-the-lifts/Jumping-the-Feet-Too-Wide/'], knees: ['Greg Everett, Performance Menu', 'https://performancemenu.com/article/980/Greg-Everett'],
+    dip: ['Dresdin Archibald, Breaking Muscle', 'https://breakingmuscle.com/the-fundamental-aspects-of-the-dip-perfecting-your-jerk/'], dipline: [CA, 'https://www.catalystathletics.com/video/1547/Fix-Your-Forward-Dip-In-The-Jerk'], jtorso: cat(1977, 'Improving-Your-Footwork-in-the-Split-Jerk'),
+    frontshin: cat(2050, 'The-Effects-of-Knee-Position-in-the-Split-Jerk'), backknee: cat(2050, 'The-Effects-of-Knee-Position-in-the-Split-Jerk'), splitlen: cat(2050, 'The-Effects-of-Knee-Position-in-the-Split-Jerk'),
+    lock: ['IWF press-out rule, SportsEdTV', 'https://sportsedtv.com/blog/press-out-what-the-rules-say-what-the-jury-says/'] };
+  /* Which fault tends to cause which, from the sources above. Only used between faults that were both found in this lift. */
+  const LEADS = { start: ['hips', 'feetF'], hips: ['over', 'arms', 'close', 'extend', 'feetF'], over: ['arms', 'close', 'extend', 'feetF', 'feetB'], arms: ['loop', 'elbows'], close: ['loop', 'elbows', 'feetF'], loop: ['elbows', 'feetF'],
+    width: ['extend', 'knees', 'depth'], elbows: ['rack'], dipdeep: ['dipline'], dipshallow: ['splitlen', 'frontshin', 'jtorso', 'lock'], dipline: ['splitlen', 'frontshin', 'jtorso', 'lock'], splitlen: ['frontshin'], backknee: ['jtorso'] };
+  const keyOf = f => f.key2 || (f.id.startsWith('lock') ? 'lock' : f.id);
+  function link(out) { const bad = out.filter(f => f.verdict !== 'good'), sev = f => f.weight * (f.verdict === 'fix' ? 2 : 1); for (const f of bad) { f.causes = []; f.leads = []; }
+    for (const a of bad) for (const b of bad) if (a !== b && (LEADS[keyOf(a)] || []).includes(keyOf(b)) && (a.phase[0] === 'j' || a.phase === 'dip') === (b.phase[0] === 'j' || b.phase === 'dip')) { a.leads.push(b.id); b.causes.push(a.id); }
+    const find = id => bad.find(f => f.id === id), reach = (f, seen = new Set()) => { for (const id of f.leads) if (!seen.has(id) && id !== f.id) { seen.add(id); reach(find(id), seen); } return seen; };
+    for (const f of bad) f.all = [...reach(f)]; const roots = bad.filter(f => !f.causes.length), score = f => sev(f) + .6*f.all.reduce((t, id) => t + sev(find(id)), 0); let top = null; for (const f of roots) if (!top || score(f) > score(top)) top = f;
+    for (const f of bad) { const c = f.causes.map(find).sort((x, y) => score(y) - score(x))[0]; if (c) f.from = c.title; if (f.all.length) f.behind = f.leads.map(id => find(id).title); delete f.causes; delete f.leads; }
+    return top; }
   const R = Math.round, deg = r => r * 180 / Math.PI;
   const ang = (a, b, c) => { const u = [a.x - b.x, a.y - b.y], v = [c.x - b.x, c.y - b.y];
     return deg(Math.acos(Math.max(-1, Math.min(1, (u[0]*v[0] + u[1]*v[1]) / (Math.hypot(...u) * Math.hypot(...v) + 1e-9))))); };
@@ -241,11 +260,12 @@ const Lift = (() => {
         // feet stay planted until extension: average the frames where a plate isn't covering them
         const seenFoot = []; for (let i = L; i < Math.max(L+1, at(S, S.ts[E] - .12)); i++) if (!S.hides(i, I.an) && !S.hides(i, I.he) && !S.hides(i, I.to)) seenFoot.push(F[i].an.x); X.feetHidden = seenFoot.length < 2 || S.hides(C, I.an);
         const jump = X.feetHidden ? 0 : F[C].an.x - pct(seenFoot, .5);
-        add({ id: 'feet', phase: 'catch', key: C, pre: .55, weight: 6, verdict: jump >= 0 ? grade(jump, T.jumpFwd, false, tx) : grade(-jump, T.jumpBack, false, tx), hl: [I.he, I.to], kind: 'line',
-          measure: Math.abs(jump) < 1.5 ? 'Feet land where they started' : `Feet land about ${R(Math.abs(jump))} cm ${jump > 0 ? 'forward' : 'back'}`,
-          good: { title: 'Feet land in place', saw: 'You land on the same line you pulled from.', why: 'That is a good sign your balance was right through the pull.', cue: 'Quick feet, flat landing.', drill: 'Reinforce it: chalk your foot line and check it after each single.' },
+        const barBack = F[L].bar.x - F[C].bar.x, tidy = gap <= T.barGap[0] + tx && loop <= T.loop[0] + tx, along = jump < 0 && tidy && barBack > -jump - 7 - tx && barBack < -jump + 12 + tx;      // feet and bar travel back together, bar close
+        add({ id: 'feet', key2: jump > 0 ? 'feetF' : 'feetB', phase: 'catch', key: C, pre: .55, weight: 6, verdict: jump >= 0 ? grade(jump, T.jumpFwd, false, tx) : along ? 'good' : grade(-jump, [T.jumpFwd[0]+2, T.jumpBack[1]], false, tx), hl: [I.he, I.to], kind: 'line',
+          measure: Math.abs(jump) < 1.5 ? 'Feet land where they started' : `Feet land about ${R(Math.abs(jump))} cm ${jump > 0 ? 'forward' : 'back'}${jump < -4 ? `, bar about ${R(Math.abs(barBack))} cm ${barBack >= 0 ? 'back' : 'forward'}` : ''}`,
+          good: jump < -4 ? { title: 'You move back with the bar', saw: 'Your feet land behind where they started, and the bar travels back with you.', why: 'A backward jump is fine when feet and bar move together and you land in balance.', cue: 'Land balanced, whole foot.', drill: 'Check it: chalk your start line and see that the distance is the same on every rep.' } : { title: 'Feet land in place', saw: 'You land on the same line you pulled from.', why: 'That is a good sign your balance was right through the pull.', cue: 'Quick feet, flat landing.', drill: 'Reinforce it: chalk your foot line and check it after each single.' },
           watch: jump > 0 ? { title: 'You jump forward to meet the bar', saw: 'Your feet land ahead of where they started.', why: 'The bar got in front of you during the pull, and you are chasing it.', cue: 'Push through the whole foot for longer.', drill: 'Lifts with a pause at the knee, heels heavy, 5 sets of 2 at 70%.' }
-            : { title: 'You jump back', saw: 'Your feet land behind where they started, by more than the few centimeters that is normal.', why: 'Jumping back this far usually means some of your drive is going backward instead of up into the bar.', cue: 'Drive straight up.', drill: 'Stand on a line and do hang lifts, landing within a few centimeters.' } });
+            : { title: 'You jump back without the bar', saw: 'Your feet land behind where they started, and the bar doesn’t come back with you by the same amount.', why: 'That leaves the bar in front of you. It often comes from opening the hips early or pulling with the weight on your heels.', cue: 'Balance over the whole foot.', drill: 'Segment pulls with a pause at mid-thigh, then the full lift, 5 sets of 1+1 at 70%.' } });
         const below = F[C].kn.y - F[C].hip.y, power = below < -12; X.power = power;
         add({ id: 'depth', phase: 'catch', key: C, weight: 3, verdict: below > -4 || power ? 'good' : 'watch', hl: leg, kind: 'angle',
           measure: below > 0 ? `Hips about ${R(below)} cm below the knee` : `Hips about ${R(-below)} cm above the knee`,
@@ -278,10 +298,10 @@ const Lift = (() => {
       ph('jstart', pre + 'Start', S0, 'Before the dip'); ph('dip', pre + 'Bottom of dip', D, 'Change of direction'); ph('jext', pre + 'Drive', E, 'Legs finish');
       ph('jcatch', pre + 'Receive', C, 'Lowest point under the bar'); ph('jstand', pre + 'Recovery', U, 'Feet together');
       if (!X.peak) X.peak = F[j.v].vy;
-      const dep = (F[S0].hip.y - F[D].hip.y) / S.height * 100, dv = dep >= T.dip[0] && dep <= T.dip[1] ? 'good' : dep < T.dip[0]-2 || dep > T.dip[1]+3 ? 'fix' : 'watch';
-      add({ id: 'dip', phase: 'dip', key: D, pre: .4, post: .3, weight: 7, verdict: dv, hl: leg, kind: 'angle',
+      const top0 = k => Math.max(...F.slice(Math.max(0, S0-6), S0+2).map(g => g[k].y)), drop = k => top0(k) - Math.min(...F.slice(Math.max(0, D-2), D+3).map(g => g[k].y)), dep = (S.ruler ? (drop('hip') + drop('bar'))/2 : drop('hip')) / S.height * 100, dv = dep >= T.dip[0] && dep <= T.dip[1] ? 'good' : dep < T.dip[0]-2 || dep > T.dip[1]+3 ? 'fix' : 'watch';
+      add({ id: 'dip', key2: dep < T.dip[0] ? 'dipshallow' : 'dipdeep', phase: 'dip', key: D, pre: .4, post: .3, weight: 7, verdict: dv, hl: leg, kind: 'angle',
         measure: `Dip is about ${dep.toFixed(0)}% of your height`,
-        good: { title: 'Good dip depth', saw: 'You dip deep enough to load the legs, and turn it around quickly.', why: 'About a tenth of your height is where most lifters get the best drive.', cue: 'Smooth down, violent up.', drill: 'Reinforce it: jerk dips with a 2-second hold.' },
+        good: { title: 'Good dip depth', saw: 'You dip deep enough to load the legs, and turn it around quickly.', why: 'Research on elite lifters puts the best depth near 11% of height.', cue: 'Smooth down, violent up.', drill: 'Reinforce it: jerk dips with a 2-second hold.' },
         watch: dep < T.dip[0] ? { title: 'Dip is shallow', saw: 'You change direction before the legs are loaded.', why: 'A short dip gives you less push on the bar, so the arms have to help.', cue: 'Knees out, sit straight down a little further.', drill: 'Pause jerks: hold the dip 2 seconds, 5 sets of 2 at 65–75%.' }
           : { title: 'Dip is too deep', saw: 'You sink a long way before driving.', why: 'It is hard to reverse a deep dip fast, and the bar’s bend is wasted.', cue: 'Short and sharp.', drill: 'Dip and drive to a target: set pins or a band at the right depth.' } });
       {
@@ -302,7 +322,7 @@ const Lift = (() => {
           measure: `Front shin ${R(Math.abs(shin))}° ${Math.abs(shin) < 3 ? 'from vertical' : rear ? 'behind vertical' : 'forward of vertical'}`,
           good: { title: 'Front shin is upright', saw: 'In the split, your front knee stays stacked over your foot.', why: 'An upright shin pushes straight up into the bar and keeps strain off the knee.', cue: 'Knee over the ankle.', drill: 'Reinforce it: presses in the split, pausing 2 seconds to check the shin.' },
           watch: rear ? { title: 'Front foot reaches too far', saw: 'Your front shin leans back, with the foot well ahead of the knee.', why: 'You end up behind the bar, and it is hard to push back up from there.', cue: 'Step down, not out.', drill: 'Split jerks to chalked foot marks, 5 sets of 2 at 60–70%.' }
-            : { title: 'Front knee pushes past the foot', saw: 'Your front shin tips forward in the split, so the knee travels out over the toes.', why: 'Your weight slides onto the front knee and the bar drifts forward with it. It usually means the front step was too short.', cue: 'Punch the front foot further out.', drill: 'Tall split jerks to chalked foot marks, 5 sets of 3, light.' } });
+            : { title: 'Front knee gets ahead of the ankle', saw: 'Your front shin tips forward in the split, so the knee sits in front of the ankle instead of above it.', why: 'The front leg gets weaker and less stable as the knee moves forward. Aim for the knee above the ankle or just behind it.', cue: 'Kick the heel out under the knee.', drill: 'Jerk balance: start in a short split, dip, drive and step the front foot out, 4 sets of 3, light.' } });
         add({ id: 'backknee', phase: 'jcatch', key: C, pre: .35, post: .5, weight: 5, need: [25+bk, 27+bk], verdict: bend >= T.backKnee[0] - td && bend <= T.backKnee[1] + td ? 'good' : 'watch', hl: ids(bk), kind: 'angle', deg: bend, measure: `Back knee ${R(bend)}°`,
           good: { title: 'Back knee is soft', saw: 'Your back leg has a slight bend as you receive the jerk.', why: 'A soft back knee lets your hips drop straight down and shares the load between both legs.', cue: 'Back heel up, knee soft.', drill: 'Reinforce it: split-stance holds with the bar overhead, 3 sets of 10 seconds.' },
           watch: bend > 140 ? { title: 'Back leg is nearly straight', saw: 'Your back knee is almost locked as you receive the jerk.', why: 'A straight back leg tips the hips and pushes you forward onto the front foot.', cue: 'Soften the back knee.', drill: 'Split jerk behind the neck with a 2-second pause in the split, 4 sets of 3, light.' }
@@ -332,15 +352,17 @@ const Lift = (() => {
       if (phase === 'catch' && S.off > 25) { const s0 = F[X.pull.L].stance, s1 = F[i].stance, wide = s1 / S.height * 100;
         add({ id: 'width', phase, key: i, pre: .6, weight: 6, verdict: grade(wide, T.stance), hl: [I.an, I.an % 2 ? I.an+1 : I.an-1], kind: 'line', measure: `Feet about ${R(s1)} cm apart at the ankles, from ${R(s0)} cm at the start`,
           good: { title: 'Feet land in a squat stance', saw: 'Your feet move out only as far as you need.', why: 'You can sit straight down from here and stand the weight up.', cue: 'Hip width to squat width.', drill: 'Reinforce it: mark your landing with chalk.' },
-          watch: { title: 'Feet land wide', saw: 'You jump your feet out wide to get under the bar, a little past a typical squat stance.', why: 'A wide landing blocks depth and pulls the knees inside the feet, so it stops working as the bar gets heavier.', cue: 'Land in your squat stance.', drill: 'Chalk your front squat stance and land in it: tall cleans or hang lifts, 5 sets of 2 at 60–70%.' } }); }
+          watch: { title: 'Feet land wide', saw: 'You jump your feet out wide to get under the bar, a little past a typical squat stance.', why: 'A wide landing blocks depth and pulls the knees inside the feet, so it stops working as the bar gets heavier.', cue: 'Land in your squat stance.', drill: 'Three-part drill: one rep from the thigh without moving your feet, one from the knee, one from the floor, landing in a chalk outline. 5 sets, light.' } }); }
       const kw = F[i].kneeW;
       if (phase === 'catch' && S.seeWidth && !X.power) add({ id: 'knees', phase, key: i, post: .8, weight: 7, verdict: grade(kw, T.kneeCave, true), hl: [25, 26], kind: 'line', measure: `Knees are ${R(kw*100)}% of ankle width`,
         good: { title: 'Knees track out', saw: 'Your knees stay in line with your feet in the bottom.', why: 'That makes room for your hips and keeps the drive strong.', cue: 'Knees over toes.', drill: 'Reinforce it: paused front squats.' },
         watch: { title: 'Knees cave in', saw: 'Your knees move inside your feet.', why: 'You lose drive out of the bottom, and it is worth cleaning up before loads rise.', cue: 'Spread the floor.', drill: 'Tempo front squats with a light band above the knees, 4 sets of 5.' } });
     }
 
-    const rank = { fix: 0, watch: 1, good: 2 };
+    for (const f of out) f.src = SRC[keyOf(f)] || SRC[f.id] || null;
+    const root = link(out), rank = { fix: 0, watch: 1, good: 2 };
     out.sort((a, b) => rank[a.verdict] - rank[b.verdict] || b.weight - a.weight);
+    if (root) { out.splice(out.indexOf(root), 1); out.unshift(root); }      // the likely cause comes first
     const seenI = new Set(), ph2 = phases.sort((a, b) => a.i - b.i).filter(p => !seenI.has(p.id) && seenI.add(p.id));
     const warn = [];
     if (S.conf < .6) warn.push('Parts of your body were hard to see. Plates or people may be in the way.');
