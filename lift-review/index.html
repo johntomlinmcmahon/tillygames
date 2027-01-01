@@ -149,6 +149,7 @@ function paint(cv, i, o = {}) { const c = cv.getContext('2d'), W = cv.width, H =
   else if (f.kind==='plumb') { const w=hands(i), I=rep.S.I, m=(P[I.he].x+P[I.to].x)/2, g=rep.S.ground; c.setLineDash([7*u,6*u]); ln({x:m,y:g},{x:m,y:w.y},3,col); c.setLineDash([]); ln({x:m,y:w.y},w,5,col); }
   else for (let j=1;j<h.length;j++) ln(P[h[j-1]],P[h[j]],7,col);
   for (const j of h) { c.fillStyle=col;c.beginPath();c.arc(...X(P[j]),6*u,0,7);c.fill(); }
+  if (f.kind==='overbar') { const w=P[h[1]], q=P[h[0]]; c.setLineDash([6*u,5*u]); ln(w,{x:w.x,y:q.y-(w.y-q.y)*.15},3,'#fff'); c.setLineDash([]); }
   if (f.kind==='shin') { const a=P[h[1]], k=P[h[0]]; c.setLineDash([6*u,5*u]); ln(a,{x:a.x,y:k.y-(a.y-k.y)*.25},3,'#fff'); c.setLineDash([]); }
   if (f.kind==='angle' && f.deg != null) { const v=X(P[h[1]]), t=Math.round(f.deg)+'°'; c.font=`700 ${22*u}px "Barlow Condensed",sans-serif`; const tw=c.measureText(t).width, x=Math.min(W-tw-16*u,v[0]+16*u), y=v[1]-10*u; c.fillStyle='#0b1020';c.fillRect(x-6*u,y-20*u,tw+12*u,27*u);c.fillStyle=col;c.fillText(t,x,y); }
   return ok; }
