@@ -5,7 +5,7 @@ const Lift = (() => {
     hipsShoot: [5, 10], shouldersBehind: [2, 6], armBend: [155, 142], barGap: [22, 30], loop: [8, 14],
     kneeExt: [160, 150], hipExt: [165, 154], jumpFwd: [4, 10], jumpBack: [10, 20], lockout: [163, 150],
     overFoot: [10, 16], frontTorso: [64, 54], elbowDrop: [12, 20], dip: [6, 13.5], dipDrift: [4, 7.5],
-    jerkTorso: [80, 72], tilt: [3, 6], kneeCave: [0.85, 0.7], stance: [25, 32]
+    jerkTorso: [80, 72], tilt: [3, 6], kneeCave: [0.85, 0.7], stance: [25, 32], shin: [13, 23], shinBack: [14, 26], backKnee: [114, 166], split: [0.36, 0.66], hipStart: [0.06, 0.66]
   };
   const R = Math.round, deg = r => r * 180 / Math.PI;
   const ang = (a, b, c) => { const u = [a.x - b.x, a.y - b.y], v = [c.x - b.x, c.y - b.y];
@@ -84,6 +84,8 @@ const Lift = (() => {
       g.torso = deg(Math.atan2(g.sh.y - g.hip.y, g.sh.x - g.hip.x)); if (g.torso < -90) g.torso += 360;    // 90 = upright, less = leaning forward
       const split = (q[27].x-q[28].x)*c + (q[27].z-q[28].z)*sn; g.split = Math.abs(split)*cw;
       const side = (a, b) => Math.abs((q[a].x-q[b].x)*sn - (q[a].z-q[b].z)*c); g.stance = side(27, 28)*cw; g.kneeW = side(25, 26) / (side(27, 28) + 1e-6);
+      const leg = o => { const pt = k => { const ri = (p[k].x - p[27+o].x)*cm, rw = ((q[k].x-q[27+o].x)*c + (q[k].z-q[27+o].z)*sn)*cw; return { x: (ri*c/SI**2 + rw*ww)/(wi + ww), y: (ground - p[k].y)*cm }; }, h = pt(23+o), k = pt(25+o), a = pt(27+o);
+        return { shin: deg(Math.atan2(k.x-a.x, k.y-a.y)), knee: (ang(h, k, a) + ang3(q[23+o], q[25+o], q[27+o]))/2, at: ((q[27+o].x-(q[27].x+q[28].x)/2)*c + (q[27+o].z-(q[27].z+q[28].z)/2)*sn)*cw, hip: -h.x }; }; g.legs = [leg(0), leg(1)];
       g.barImg = { x: pair(raw[i], I.wr, 'x'), y: pair(raw[i], I.wr, 'y') }; return g; });
     if (ruler) { ruler.big = found.tracks[ruler.k]; }
     if (ruler) barFromPlates(F, ts, plates, ruler, c);
@@ -184,7 +186,7 @@ const Lift = (() => {
     const ph = (id, name, i, note) => phases.push({ id, name, i, t: S.ts[i], note });
     const hiddenAt = [], NEED = { elbows: [I.sh, I.el], rack: [I.sh], jtorso: [I.sh], arms: [I.sh, I.el], extend: [I.hip, I.kn], depth: [I.hip, I.kn], lockcatch: [I.el], lockjcatch: [I.el], hips: [I.sh, I.hip], over: [I.sh] };
     const due = {}; let pullDue = null, jerkDue = null;
-    const add = o => { if ((NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
+    const add = o => { if ((o.need || NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
       Object.assign(o, o[o.verdict] || o.watch || {}); if (o.verdict === 'fix' && !o.fix) Object.assign(o, o.watch); delete o.good; delete o.watch; delete o.fix; const D = o.phase[0] === 'j' || o.phase === 'dip' ? jerkDue : pullDue; o.due = D?.[o.id] ?? D?.rest ?? 0; out.push(o); };
     const arm = [I.sh, I.el, I.wr], leg = [I.hip, I.kn, I.an], hipJ = [I.sh, I.hip, I.kn], back = [I.sh, I.hip];
     const front = S.off > 80; const X = {};
@@ -200,6 +202,12 @@ const Lift = (() => {
       X.hang = F[L].bar.y > F[L].kn.y + 2; if (X.hang) phases.splice(1, 1);
       {
         const shoot = F[L].torso - F[K].torso;
+        const hs = (F[L].hip.y - F[L].kn.y) / Math.max(5, F[L].sh.y - F[L].kn.y), lowHip = hs < T.hipStart[0];
+        if (!X.hang) add({ id: 'start', phase: 'setup', key: L, pre: .35, post: .35, weight: 5, need: [I.hip, I.kn], verdict: hs >= T.hipStart[0] && hs <= T.hipStart[1] ? 'good' : 'watch', hl: leg, kind: 'angle', deg: F[L].knee,
+          measure: `At lift-off: knees ${R(F[L].knee)}°, hips ${R(Math.abs(F[L].hip.y - F[L].kn.y))} cm ${F[L].hip.y >= F[L].kn.y ? 'above' : 'below'} the knees`,
+          good: { title: 'Strong leg position off the floor', saw: 'Your hips sit above your knees and below your shoulders as the bar leaves the floor.', why: 'Your legs can push from here without your back having to take over.', cue: 'Push the floor away.', drill: 'Reinforce it: hold your start position for 2 seconds before each warm-up rep.' },
+          watch: lowHip ? { title: 'Hips start too low', saw: 'Your hips are level with or below your knees as the bar leaves the floor.', why: 'The hips have to rise before the bar can move, which shifts you forward.', cue: 'Hips up until your shins load.', drill: 'Lift-offs: pull to just below the knee and pause, 4 sets of 3.' }
+            : { title: 'Hips start too high', saw: 'Your legs are already nearly straight as the bar leaves the floor.', why: 'Your back does the work your legs should be doing.', cue: 'Sit in and feel your legs.', drill: 'Lift-offs from a 2-second hold in the start position, 4 sets of 3.' } });
         if (!X.hang) add({ id: 'hips', phase: 'knee', key: K, pre: S.ts[K]-S.ts[L]+.15, post: .1, weight: 9, verdict: grade(shoot, T.hipsShoot, false, td), hl: back, kind: 'line',
           measure: `Back angle ${R(F[L].torso)}° at the floor, ${R(F[K].torso)}° at the knee`,
           good: { title: 'Hips and shoulders rise together', saw: 'Your hips don’t shoot up ahead of your chest. Your back never tips over as the bar comes to the knee.', why: 'That keeps you balanced over the foot and saves your back for the second pull.', cue: 'Keep pushing the floor away.', drill: 'Reinforce it: a 2-second pause at the knee on your warm-up sets.' },
@@ -210,7 +218,7 @@ const Lift = (() => {
           good: { title: 'Shoulders stay over the bar', saw: 'As the bar passes your knee, your shoulders are still over or just ahead of it.', why: 'Staying over loads the hamstrings and gives you room to accelerate.', cue: 'Stay over, be patient.', drill: 'Reinforce it: hang lifts from just below the knee.' },
           watch: { title: 'You open up before the bar reaches the thigh', saw: 'Your shoulders are already behind the bar as it passes the knee.', why: 'Opening early uses up your hip drive before the bar is in position to receive it.', cue: 'Shoulders over the bar until it touches the thigh.', drill: 'Segment pulls: pause at the knee and mid-thigh, 4 sets of 2.' } });
         const ai = arg(S, L, Math.max(L, at(S, S.ts[E] - .04)), g => S.hides(F.indexOf(g), I.el) ? -999 : -g.elbow), ab = F[ai].elbow;
-        add({ id: 'arms', phase: 'power', key: ai, pre: .45, post: .2, weight: 8, verdict: grade(ab, T.armBend, true, td), hl: arm, kind: 'angle',
+        add({ id: 'arms', phase: 'power', key: ai, pre: .45, post: .2, weight: 8, verdict: grade(ab, T.armBend, true, td), hl: arm, kind: 'angle', deg: ab,
           measure: `Smallest elbow angle before extension: ${R(ab)}°`,
           good: { title: 'Long arms through the pull', saw: 'Your arms stay straight until the legs and hips have finished.', why: 'Straight arms pass all of your leg drive into the bar.', cue: 'Arms are ropes.', drill: 'Reinforce it: snatch- or clean-grip pulls with a shrug and no arm bend.' },
           watch: { title: 'Arms bend before the legs finish', saw: `Your elbows start to pull at ${S.ts[ai].toFixed(2)} s, before your hips and knees are straight.`, why: 'Bent arms absorb leg drive like a spring, and usually cost you bar height and speed under the bar.', cue: 'Legs first, arms last.', drill: 'Pull plus lift complex: 1 straight-arm pull, then 1 full lift, 5 sets at 65–75%.' } });
@@ -226,7 +234,7 @@ const Lift = (() => {
           good: { title: 'Bar path stays tight in the turnover', saw: 'After extension the bar goes up rather than out in front.', why: 'A small loop means you can pull straight under it.', cue: 'Elbows high and outside.', drill: 'Reinforce it: muscle ' + (sn ? 'snatches' : 'cleans') + ' in the warm-up.' },
           watch: { title: 'Bar loops out in front', saw: 'The bar swings forward after your hips finish, so you have to chase it.', why: 'This often comes from hitting the bar out with the hips instead of driving up through the floor.', cue: 'Drive up, not through.', drill: 'No-foot ' + (sn ? 'snatches' : 'cleans') + ' at 60–70%, 5 sets of 2.' } });
         const kv = grade(F[E].knee, T.kneeExt, true, td), hv = grade(F[E].hipA, T.hipExt, true, td), ord = ['good', 'watch', 'fix'];
-        add({ id: 'extend', phase: 'ext', key: E, weight: 8, verdict: ord[Math.max(ord.indexOf(kv), ord.indexOf(hv))], hl: hv === 'good' && kv !== 'good' ? leg : hipJ, kind: 'angle',
+        add({ id: 'extend', phase: 'ext', key: E, weight: 8, verdict: ord[Math.max(ord.indexOf(kv), ord.indexOf(hv))], hl: hv === 'good' && kv !== 'good' ? leg : hipJ, kind: 'angle', deg: hv === 'good' && kv !== 'good' ? F[E].knee : F[E].hipA,
           measure: `At the top: hips ${R(F[E].hipA)}°, knees ${R(F[E].knee)}°`,
           good: { title: 'You finish the pull', saw: 'Hips and knees both reach full extension before you go under.', why: 'This is where the bar gets its height. You are using all of it.', cue: 'Stand tall, then move fast.', drill: 'Reinforce it: high pulls, 3 sets of 3 after your main lifts.' },
           watch: { title: 'You cut the pull short', saw: 'You start dropping under before your hips and knees are fully straight.', why: 'Unfinished extension leaves bar height behind and often puts the bar in front of you.', cue: 'Finish with your legs, be patient at the top.', drill: 'High-hang lifts with a clear finish, 5 sets of 2 at 65–75%.' } });
@@ -266,7 +274,7 @@ const Lift = (() => {
     }
 
     if (lift === 'jerk' || lift === 'cj') {
-      const j = jerk(S, X.pull ? X.pull.U : 0), pre = lift === 'cj' ? 'Jerk: ' : ''; X.jerk = j; { const t0 = S.ts[j.v] + .5, tc = S.ts[j.E] + .8; jerkDue = { dip: t0, dipline: t0, lockjcatch: S.ts[j.C] + .8, rest: tc }; Object.assign(due, { jstart: t0, dip: t0, jext: tc, jcatch: tc, jstand: Infinity }); } const { S0, D, E, C, U } = j;
+      const j = jerk(S, X.pull ? X.pull.U : 0), pre = lift === 'cj' ? 'Jerk: ' : ''; X.jerk = j; { const t0 = S.ts[j.v] + .5, tc = S.ts[j.E] + .8; jerkDue = { dip: t0, dipline: t0, lockjcatch: S.ts[j.C] + .8, rest: Math.max(tc, S.ts[j.C] + .5) }; Object.assign(due, { jstart: t0, dip: t0, jext: tc, jcatch: tc, jstand: Infinity }); } const { S0, D, E, C, U } = j;
       ph('jstart', pre + 'Start', S0, 'Before the dip'); ph('dip', pre + 'Bottom of dip', D, 'Change of direction'); ph('jext', pre + 'Drive', E, 'Legs finish');
       ph('jcatch', pre + 'Receive', C, 'Lowest point under the bar'); ph('jstand', pre + 'Recovery', U, 'Feet together');
       if (!X.peak) X.peak = F[j.v].vy;
@@ -287,13 +295,32 @@ const Lift = (() => {
           good: { title: 'Hips are under the bar', saw: 'Your trunk is upright as you receive the jerk.', why: 'Shoulders over hips is the strongest place to hold weight overhead.', cue: 'Drop straight between your feet.', drill: 'Reinforce it: overhead split-squat holds.' },
           watch: { title: 'Trunk leans as you receive', saw: 'Your hips aren’t directly under your shoulders in the catch.', why: 'A leaning trunk leaves the bar in front of or behind your base.', cue: 'Hips under, ribs down.', drill: 'Tall jerks, 4 sets of 3, landing with a vertical trunk.' } });
       }
-      frontChecks(C, 'jcatch'); X.split = F[C].split > 32;
+      // leg position, read over the third of a second after landing so one blurred frame can't decide it
+      const hold = F.slice(C, at(S, S.ts[C] + .35) + 1), med = f => pct(hold.map(f), .5), span = med(g => Math.abs(g.legs[0].at - g.legs[1].at)) / S.height; X.split = span > .17;
+      if (X.split) { const fr = med(g => g.legs[0].at - g.legs[1].at) > 0 ? 0 : 1, bk = 1 - fr, shin = med(g => g.legs[fr].shin), bend = med(g => g.legs[bk].knee), ids = o => [23+o, 25+o, 27+o], rear = shin < 0;
+        add({ id: 'frontshin', phase: 'jcatch', key: C, pre: .35, post: .5, weight: 8, need: [25+fr, 27+fr], verdict: rear ? grade(-shin, T.shinBack, false, td) : grade(shin, T.shin, false, td), hl: [25+fr, 27+fr], kind: 'shin',
+          measure: `Front shin ${R(Math.abs(shin))}° ${Math.abs(shin) < 3 ? 'from vertical' : rear ? 'behind vertical' : 'forward of vertical'}`,
+          good: { title: 'Front shin is upright', saw: 'In the split, your front knee stays stacked over your foot.', why: 'An upright shin pushes straight up into the bar and keeps strain off the knee.', cue: 'Knee over the ankle.', drill: 'Reinforce it: presses in the split, pausing 2 seconds to check the shin.' },
+          watch: rear ? { title: 'Front foot reaches too far', saw: 'Your front shin leans back, with the foot well ahead of the knee.', why: 'You end up behind the bar, and it is hard to push back up from there.', cue: 'Step down, not out.', drill: 'Split jerks to chalked foot marks, 5 sets of 2 at 60–70%.' }
+            : { title: 'Front knee pushes past the foot', saw: 'Your front shin tips forward in the split, so the knee travels out over the toes.', why: 'Your weight slides onto the front knee and the bar drifts forward with it. It usually means the front step was too short.', cue: 'Punch the front foot further out.', drill: 'Tall split jerks to chalked foot marks, 5 sets of 3, light.' } });
+        add({ id: 'backknee', phase: 'jcatch', key: C, pre: .35, post: .5, weight: 5, need: [25+bk, 27+bk], verdict: bend >= T.backKnee[0] - td && bend <= T.backKnee[1] + td ? 'good' : 'watch', hl: ids(bk), kind: 'angle', deg: bend, measure: `Back knee ${R(bend)}°`,
+          good: { title: 'Back knee is soft', saw: 'Your back leg has a slight bend as you receive the jerk.', why: 'A soft back knee lets your hips drop straight down and shares the load between both legs.', cue: 'Back heel up, knee soft.', drill: 'Reinforce it: split-stance holds with the bar overhead, 3 sets of 10 seconds.' },
+          watch: bend > 140 ? { title: 'Back leg is nearly straight', saw: 'Your back knee is almost locked as you receive the jerk.', why: 'A straight back leg tips the hips and pushes you forward onto the front foot.', cue: 'Soften the back knee.', drill: 'Split jerk behind the neck with a 2-second pause in the split, 4 sets of 3, light.' }
+            : { title: 'Back knee drops too low', saw: 'Your back knee bends a long way as you receive the jerk.', why: 'The weight sinks onto the back leg and the recovery gets slow.', cue: 'Push the floor apart.', drill: 'Split-stance holds, 3 sets of 10 seconds, with both legs pushing evenly.' } });
+        const short = span < T.split[0]; add({ id: 'splitlen', phase: 'jcatch', key: C, pre: .35, post: .5, weight: 6, need: [27, 28], verdict: span >= T.split[0] && span <= T.split[1] ? 'good' : 'watch', hl: [27, 28], kind: 'line', measure: `Feet about ${R(span*S.height)} cm apart front to back, ${R(span*100)}% of your height`,
+          good: { title: 'Good split length', saw: 'Your feet land far enough apart to get your hips under the bar.', why: 'This length gives you room to go lower without losing balance.', cue: 'Same split every rep.', drill: 'Reinforce it: chalk your footprints and land on them.' },
+          watch: short ? { title: 'Split is short', saw: 'Your feet land close together front to back.', why: 'A short split keeps you high, so the bar has to be driven further, and it pushes the front knee forward.', cue: 'Split longer, hips straight down.', drill: 'Footwork drill: split to chalked marks without weight, 3 sets of 5, then with the bar.' }
+            : { title: 'Split is very long', saw: 'Your feet land a long way apart.', why: 'It takes longer to get there and is hard to stand up from.', cue: 'Quick feet, shorter step.', drill: 'Split to chalked marks, 3 sets of 5, moving faster each set.' } });
+      } else { const kn = med(g => g.knee); add({ id: 'jknees', phase: 'jcatch', key: C, weight: 5, need: [I.hip, I.kn], verdict: kn <= 166 + td ? 'good' : 'watch', hl: leg, kind: 'angle', deg: kn, measure: `Knees ${R(kn)}° when you receive the bar`,
+          good: { title: 'You catch the jerk on bent knees', saw: 'You drop under the bar and receive it with your knees bent.', why: 'Bent knees absorb the bar and mean you didn’t have to drive it as high.', cue: 'Punch and sit.', drill: 'Reinforce it: push jerk with a 2-second pause in the catch.' },
+          watch: { title: 'You land on straight legs', saw: 'Your knees are almost straight as you receive the bar.', why: 'The bar had to be driven all the way up, so heavier weights will finish as a press.', cue: 'Drop under it.', drill: 'Tall jerks, 4 sets of 3, light.' } }); }
+      frontChecks(C, 'jcatch');
       lock(C, 'jcatch');
     }
 
     function lock(i, phase) {
       const e = F[i].elbow, later = Math.max(...F.slice(i, at(S, S.ts[i] + .7) + 1).map(g => g.elbow)), press = e < T.lockout[0] && later - e > 10;
-      add({ id: 'lock' + phase, phase, key: i, pre: .3, post: .5, weight: 8, verdict: grade(e, T.lockout, true, td), hl: arm, kind: 'angle', measure: `Elbow ${R(e)}° when you receive the bar`,
+      add({ id: 'lock' + phase, phase, key: i, pre: .3, post: .5, weight: 8, verdict: grade(e, T.lockout, true, td), hl: arm, kind: 'angle', deg: e, measure: `Elbow ${R(e)}° when you receive the bar`,
         good: { title: 'Solid lockout', saw: 'Your arms are straight as you receive the bar.', why: 'Locked arms are strong, and there is no press-out for a referee to call.', cue: 'Punch and hold.', drill: 'Reinforce it: hold every overhead rep for 2 seconds.' },
         watch: { title: press ? 'You press the bar out' : 'Arms are soft overhead', saw: press ? 'You receive on bent elbows, then straighten them under load.' : 'Your elbows don’t fully lock.', why: 'In competition a press-out is a no-lift, and soft arms fail first when it gets heavy.', cue: 'Punch up as your feet land.', drill: phase === 'jcatch' ? 'Tall jerks and jerk supports, 4 sets of 3.' : 'Drop snatches, 4 sets of 3, landing on locked arms.' } });
     }
@@ -320,7 +347,7 @@ const Lift = (() => {
     const from = { side: 'the side', front: 'the front', back: 'behind', 'front corner': 'a front corner', 'back corner': 'a back corner' }[S.view];
     warn.push(`Filmed from ${from}` + (S.view === 'side' ? '.' : S.sigma > 2.6 ? '. Forward and back distances are harder to see from here, so treat those notes as estimates.' : '. Measurements are corrected for that angle.') + (S.ruler ? ' Distances are scaled from the plates (45 cm).' : ' I couldn’t get a reliable size from full-size plates, so distances assume an average-height lifter.') + (S.seeFeet ? '' : ' How far the feet jump forward or back can’t be measured from here.'));
     const moved = S.cam ? Math.max(...S.cam.map(m => { const q = shift(m, { x: aspect/2, y: .5 }); return Math.hypot(q.x-aspect/2, q.y-.5); })) : 0; if (moved > .025) warn.push('The phone moved while filming, so I corrected for that.');
-    if (hiddenAt.length) { const w = { elbows: 'elbow height', rack: 'trunk position in the rack', jtorso: 'trunk position in the jerk', arms: 'arm bend', extend: 'full extension', depth: 'catch depth', lockcatch: 'lockout', lockjcatch: 'lockout', hips: 'back angle', over: 'shoulder position', feet: 'foot movement' }; warn.push('A plate hid the joints for: ' + [...new Set(hiddenAt.map(k => w[k]))].join(', ') + '. I left those out.'); }
+    if (hiddenAt.length) { const w = { start: 'start position', frontshin: 'front shin', backknee: 'back knee', splitlen: 'split length', jknees: 'knee bend in the jerk', elbows: 'elbow height', rack: 'trunk position in the rack', jtorso: 'trunk position in the jerk', arms: 'arm bend', extend: 'full extension', depth: 'catch depth', lockcatch: 'lockout', lockjcatch: 'lockout', hips: 'back angle', over: 'shoulder position', feet: 'foot movement' }; warn.push('A plate hid the joints for: ' + [...new Set(hiddenAt.map(k => w[k]))].join(', ') + '. I left those out.'); }
     const fps = (S.n - 1) / (S.ts[S.n-1] - S.ts[0]); if (fps < 22) warn.push('Few frames per second in this clip, so fast moments are approximate.');
     const w1 = (X.hang ? 'hang ' : '') + (X.power ? 'power ' : ''), w2 = X.split ? 'split jerk' : 'jerk';
     const nm = lift === 'snatch' ? w1 + 'snatch' : lift === 'clean' ? w1 + 'clean' : lift === 'jerk' ? w2 : w1 + 'clean and ' + w2;
