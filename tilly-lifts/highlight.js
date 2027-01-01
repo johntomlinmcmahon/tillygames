@@ -116,8 +116,10 @@ const Highlight = (() => {
       c.save(); c.globalAlpha = out*inn; const k = .88 + .12*inn; c.translate(b.x+b.w/2, b.y+b.h/2); c.scale(k, k); c.translate(-b.w/2, -b.h/2); c.fillStyle = '#0b1020'; c.beginPath(); c.roundRect(0, 0, b.w, b.h, 18); c.fill(); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = col; c.font = '600 42px Barlow,system-ui,sans-serif'; c.fillText(TAG[f.verdict], 36, 60); c.fillStyle = '#fff'; c.font = `700 ${b.size}px "Barlow Condensed",Impact,sans-serif`; b.lines.forEach((l, j) => c.fillText(l, 36, 72 + b.size*(.84 + j*.98))); c.restore(); }
     return u; }
 
-  // The name, in the same place on every frame. Captions end at 1480, and Instagram covers roughly the last 340 px with the post's own text.
-  function mark(c) { c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 16; c.fillStyle = '#fff'; c.font = '700 60px "Barlow Condensed",Impact,sans-serif'; c.fillText('Tilly Lift', W/2, 1564); c.restore(); }
+  // The credit, in the same place on every frame: a quiet "Made with", then the account name large. Captions end at 1480, and Instagram covers roughly the last 340 px.
+  function mark(c) { const A = ['Made with', '500 42px Barlow,system-ui,sans-serif', '#fff'], B = ['@tillylift', '700 84px "Barlow Condensed",Impact,sans-serif', '#ffd23f'], gap = 18; c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+    const w = [A, B].map(q => { c.font = q[1]; return c.measureText(q[0]).width; }); let x = (W-w[0]-gap-w[1])/2;
+    for (const [k, q] of [A, B].entries()) { c.font = q[1]; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 18; c.shadowOffsetY = 2; c.fillStyle = q[2]; c.fillText(q[0], x, 1562); x += w[k]+gap; } c.restore(); }
   function titles(c, V, o, n) { const r = V.rep, good = r.findings.filter(f => f.verdict === 'good').length, top = r.findings.find(f => f.verdict !== 'good' && V.M.includes(f)), fit = (t, size, w) => { do c.font = `700 ${size}px "Barlow Condensed",Impact,sans-serif`; while (c.measureText(t).width > w && (size -= 4) > 48); return size; };
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     const a = o.card == null && o.m == null && o.after == null ? Math.min(ease(n/FPS/.3), clamp((1.4-n/FPS)/.25, 0, 1)) : 0;
@@ -125,7 +127,7 @@ const Highlight = (() => {
     const q = ease(o.card/.3); c.save(); c.globalAlpha = q*.93; c.fillStyle = '#1146c4'; c.fillRect(0, 0, W, H); c.globalAlpha = q; c.fillStyle = '#fff'; fit(r.name, 120, W-160); c.fillText(r.name, 80, 640); if (top || good === r.findings.length) { c.font = '700 230px "Barlow Condensed",Impact,sans-serif'; c.fillStyle = '#ffd23f'; c.fillText(`${good}/${r.findings.length}`, 74, 872); c.fillStyle = '#fff'; c.font = '600 50px Barlow,system-ui,sans-serif'; c.fillText('checks look good', 80, 950); }
     else { c.fillStyle = COL.good; c.font = '600 50px Barlow,system-ui,sans-serif'; c.fillText('Nailed it', 80, 740); c.fillStyle = '#fff'; V.M.slice(0, 5).forEach((f, j) => { fit(caption(f), 84, W-160); c.fillText(caption(f), 80, 836 + j*96); }); }      // only strengths were picked, so the card doesn't hint at anything else
     if (top) { c.font = '500 42px Barlow,system-ui,sans-serif'; c.fillText('Working on', 80, 1080); c.font = '700 78px "Barlow Condensed",Impact,sans-serif'; let y = 1164, l = ''; for (const q of caption(top).split(' ')) { if (l && c.measureText(l + ' ' + q).width > W-200) { c.fillText(l, 80, y); y += 82; l = q; } else l = l ? l + ' ' + q : q; } c.fillText(l, 80, y); }
-    c.font = '600 44px Barlow,system-ui,sans-serif'; c.fillText('Check your lift free:', 80, 1400); c.fillStyle = '#ffd23f'; c.fillText(SITE, 80, 1458); c.restore(); }
+    c.font = '600 44px Barlow,system-ui,sans-serif'; c.fillText('Check your lift free:', 80, 1366); c.fillStyle = '#ffd23f'; c.fillText(SITE, 80, 1424); c.restore(); }
 
   const canvas = () => Object.assign(document.createElement('canvas'), { width: W, height: H }), nap = ms => new Promise(r => setTimeout(r, ms));
   async function make({ file, clip, rep, pick, sound = false, alive = () => {}, on = () => {} }) { const cfg = await encoderConfig(); if (!cfg) throw new Error('noencoder'); const M = pick ? choices(rep).filter(f => pick.includes(f)) : moments(rep); if (!M.length) throw new Error('nothing');
