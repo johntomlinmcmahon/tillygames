@@ -38,20 +38,26 @@ const Plates = (() => {
     top.sort((p, q) => q.s + .4*q.lip - p.s - .4*p.lip); return top.slice(0, 3).map(p => ({ ...p, end: 0 })); }
   function climb(G, p, st) { for (let k = st; k > .4; k /= 2) for (let it = 0; it < 12; it++) { let up = false; for (const [dx, dy, db, dr] of [[k,0,0,0],[-k,0,0,0],[0,k,0,0],[0,-k,0,0],[0,0,k,0],[0,0,-k,0],[0,k/2,k/2,0],[0,-k/2,k/2,0],[0,k/2,-k/2,0],[0,-k/2,-k/2,0],[0,0,0,.02],[0,0,0,-.02]]) { const r = Math.max(.82, Math.min(1, p.r+dr)), s = rim(G, p.x+dx, p.y+dy, p.b+db, r); if (s > p.s + 1e-4) { p.s = s; p.x += dx; p.y += dy; p.b += db; p.r = r; up = true; } } if (!up) break; } return p; }
   function find(G, h, rad, c) { if (c < .3) return slab(G, h, rad); if (c > .87) return disc(G, h, rad, c); const mx = (h.l.x+h.r.x)/2, my = (h.l.y+h.r.y)/2, out = []; let ux = h.r.x-h.l.x, uy = h.r.y-h.l.y; const L = Math.hypot(ux, uy);
-    const ends = c > .93 ? [0] : [-1, 1]; if (L > 4) { ux /= L; uy /= L; } else { ux = 1; uy = 0; } if (ux < 0) { ux = -ux; uy = -uy; } if (Math.abs(uy) > .8) uy = Math.sign(uy)*.8;
-    for (const e of ends) { let best = { s: 0 }; const reach = rad*4.6*Math.sqrt(Math.max(0, 1-c*c)) + rad*.7, r0 = Math.max(.16, c);
-      for (let b = rad*.62; b <= rad*1.7; b *= 1.06) for (const r of [r0*.86, r0, Math.min(1, r0*1.14)]) for (let t = e ? Math.max(rad*.35, L*.3) : -rad*.8; t <= reach; t += 2.5) for (let v = -rad*.7; v <= rad*.7; v += 2.5) {
-        const cx = mx + (e || 1)*t*ux, cy = my + (e || 1)*t*uy + v, q = rim(G, cx, cy, b, r) * (1 - .12*Math.abs(Math.log(b/rad))); if (q > best.s) best = { s: q, x: cx, y: cy, b, r }; }
-      if (best.s) { let z = best; for (let b = z.b*.94; b <= z.b*1.06; b += .7) for (let r = z.r*.92; r <= Math.min(1, z.r*1.08); r += z.r*.04) for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) { const q = rim(G, z.x+dx, z.y+dy, b, r); if (q > best.s) best = { s: q, x: z.x+dx, y: z.y+dy, b, r }; }
-        out.push({ ...best, end: e }); } }
+    const ends = c > .93 ? [0] : [-1, 1]; if (L > 4) { ux /= L; uy /= L; } else { ux = 1; uy = 0; } if (ux < 0) { ux = -ux; uy = -uy; } if (Math.abs(uy) > .8) uy = Math.sign(uy)*.8; const phi = L > 15 ? Math.atan2(uy, ux) : 0;      // plates tilt in the picture with the bar
+    for (const e of ends) { const all = []; const reach = rad*4.6*Math.sqrt(Math.max(0, 1-c*c)) + rad*.7, r0 = Math.max(.16, c);
+      for (let b = rad*.62; b <= rad*1.7; b *= 1.06) for (const r of e ? [r0*.84, r0, r0*1.2, r0*1.45].filter(r => r < 1.02) : [r0*.86, r0, Math.min(1, r0*1.14)]) for (let t = e ? Math.max(rad*.35, L*.55, rad*1.7*Math.sqrt(Math.max(0, 1-c*c))) : -rad*.8;/* plates are always outside the hands, and at least 60 cm out along the bar */  t <= reach; t += 2.5) for (let v = -rad*.7; v <= rad*.7; v += 2.5) {
+        const cx = mx + (e || 1)*t*ux, cy = my + (e || 1)*t*uy + v, q = rim(G, cx, cy, b, r, phi) * (1 - .12*Math.abs(Math.log(b/rad))); if (q > .15) all.push({ s: q, x: cx, y: cy, b, r }); }
+      all.sort((p, q) => q.s - p.s); const tops = []; for (const p of all.slice(0, 1500)) if (tops.length < (e ? 5 : 1) && !tops.some(t => Math.hypot(t.x-p.x, t.y-p.y) < rad*.3 && Math.abs(Math.log(t.b/p.b)) < .12)) tops.push(p);
+      for (let best of tops) { let z = best; for (let b = z.b*.94; b <= z.b*1.06; b += .7) for (let r = z.r*.92; r <= Math.min(1, z.r*1.08); r += z.r*.04) for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) { const q = rim(G, z.x+dx, z.y+dy, b, r, phi); if (q > best.s) best = { s: q, x: z.x+dx, y: z.y+dy, b, r }; }
+        out.push({ ...best, end: e, phi }); } }
     return out; }
 
   const move = (p, from, to) => from.cam && to.cam ? Camera.map(Camera.inv(to.cam), Camera.map(from.cam, p)) : p;
-  const near = (G, p, q, b) => { const e = p.end ? 2 : 6; let m = 0; for (let dx = -e; dx <= e; dx += 2) for (let dy = -e; dy <= e; dy += 2) m = Math.max(m, fit(G, p, q.x+dx, q.y+dy, b, p.r)); return m; };
+  const near = (G, p, q, b) => { const e = p.end ? 2 : 6; let m = 0; for (let dx = -e; dx <= e; dx += 2) for (let dy = -e; dy <= e; dy += 2) m = Math.max(m, fit(G, p, q.x+dx, q.y+dy, b, p.r, p.phi || 0)); return m; };
   /* Several still frames before lift-off vote for each plate. */
   function init(items, rad, c) { const cand = []; for (const it of items) for (const p of find(it.G, it.h, rad, c)) cand.push({ ...p, at: it });
-    const ends = [...new Set(cand.map(p => p.end))], out = [];
-    for (const e of ends) { let top = null; for (const p of cand.filter(p => p.end === e)) { p.s = items.reduce((a, it) => { const q = move(p, p.at, it); return a + near(it.G, p, q, p.b); }, 0) / items.length; if (!top || p.s > top.s) top = p; }
+    const ends = [...new Set(cand.map(p => p.end))], out = []; for (const p of cand) p.s = items.reduce((a, it) => { const q = move(p, p.at, it); return a + near(it.G, p, q, p.b); }, 0) / items.length;
+    // Both ends sit equally far from the grip, so in the picture each plate's size is in proportion to its distance from the hands. A pair that breaks this has locked onto the wrong edge.
+    const far = p => Math.hypot(p.x-(p.at.h.l.x+p.at.h.r.x)/2, p.y-(p.at.h.l.y+p.at.h.r.y)/2); let pair = null;
+    // A plate is 22.5 cm from hub to rim and sits roughly 75 cm out along the bar, so its size must also suit its distance.
+    for (const p of cand) p.u = p.end && !p.slab ? p.s - .5*Math.min(1, Math.max(0, Math.abs(Math.log(p.b/far(p)/(.3/Math.sqrt(Math.max(.25, 1-c*c))))) - .3)) : p.s;
+    if (ends.length > 1 && cand.every(p => !p.slab)) { let m = -9; for (const p of cand) if (p.end < 0) for (const q of cand) if (q.end > 0) { const v = p.u + q.u - .6*Math.min(1, Math.max(0, Math.abs(Math.log(p.b/far(p)*far(q)/q.b)) - .1)); if (v > m) { m = v; pair = [p, q]; } } }
+    for (const e of ends) { let top = pair ? pair[e < 0 ? 0 : 1] : null; if (!top) for (const p of cand.filter(p => p.end === e)) if (!top || p.u > top.u) top = p;
       // bumper plates have a lip inside the edge: step out to the largest ring that still fits in every frame
       if (top && !top.end) { let out = null; for (let k = 1.04; k < 1.24; k += .015) { const v = items.reduce((a, it) => a + near(it.G, top, move(top, top.at, it), top.b*k), 0)/items.length; if (v > top.s*.9 && (!out || v > out.v || k > out.k + .06)) out = { k, v }; } if (out) { const it = top.at, z = climb(it.G, { ...top, b: top.b*out.k, s: 0 }, 2); if (z.b > top.b*1.02) top = { ...top, x: z.x, y: z.y, b: z.b, r: z.r }; } }
       if (top && top.s > (top.slab ? .22 : top.end ? .34 : .29)) out.push(top); }
@@ -82,7 +88,7 @@ const Plates = (() => {
       if (!g && out && !(i <= i0 && plan.still.includes(i))) return out; if (!g) throw new Error('need frame ' + i);
       const p = H*.05, bb = [body[0]*H-p, body[1]*H-p, body[2]*H+p, body[3]*H+p], q0 = plan.rad*H*2.6, near0 = [a.x-q0, a.y-q0, a.x+q0, a.y+q0];
       if (i <= i0) { const cam = seeCam(g, [bb, near0]); if (plan.still.includes(i)) items.push({ G: grad(g, W, H), h, cam }); let tr = null;
-        if (i === i0) { const last = items.at(-1); st = init(items, plan.rad*H, plan.c).map(p => begin(last.G, { ...p, ...move(p, p.at, last) })); tr = st.map(s => give(s, 0, edge(last.G, s, 0))); items.length = 0; }
+        if (i === i0) { const last = items.at(-1); st = init(items, plan.rad*H, plan.c).map(p => begin(last.G, { ...p, ...move(p, p.at, last) })); tr = st.map(s => give(s, s.phi || 0, edge(last.G, s, s.phi || 0))); items.length = 0; }
         return out = { cam: norm(cam), tr }; }
       const bx = st.map(s => { const q = s.b*2.1 + Math.min(60, 3*s.lost) + 20; return [s.x-q, s.y-q, s.x+q, s.y+q]; }); let phi = 0;
       if (plan.c < .95) { const [p, q] = st.length > 1 ? [st[0], st[1]] : [h.l, h.r]; let dx = q.x-p.x, dy = q.y-p.y; if (dx < 0) { dx = -dx; dy = -dy; } if (dx > 15) phi = Math.max(-.8, Math.min(.8, Math.atan2(dy, dx))); }
