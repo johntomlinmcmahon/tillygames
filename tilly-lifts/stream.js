@@ -25,8 +25,9 @@ const LiftStream = (() => {
     const snap = (t, src) => { V && src !== video ? FastVideo.paint(c, src, V.rot, W, H) : c.drawImage(src, 0, 0, W, H); jobs++; return { t, blob: new Promise(r => cv.toBlob(x => { jobs--; r(x); }, 'image/jpeg', .82)) }; };
     const ready = async () => { while (jobs > 6) { await wait(3); alive(); } };
     const read = async (a, b, { keys, rate, gap }, onFrame) => { let last = -1; const take = (t, src) => { if (last >= 0 && t-last < gap*.8) return; last = t; onFrame(t, src); };
-      if (V) try { await FastVideo.run(V, a, b, { keys, alive, ready, onFrame: take }); if (last >= 0) return; } catch (e) { if (e.message === 'stop') throw e; console.warn('fast read failed, playing instead', e); }
-      V = null; await playThrough(video, last < 0 ? a : last+gap, b, rate, gap, alive, take); };
+      while (V) { try { await FastVideo.run(V, last < 0 ? a : last+gap*.8, b, { keys, alive, ready, onFrame: take }); if (last >= 0) return; } catch (e) { if (e.message === 'stop') throw e; console.warn('fast read failed, trying another way', e.message); }
+        V = await FastVideo.soft(V); }
+      await playThrough(video, last < 0 ? a : last+gap, b, rate, gap, alive, take); };
 
     /* 1. Find the lift. Self-contained frames come about once a second and cost almost nothing to read. */
     const clock = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2, '0')}`;
@@ -60,7 +61,11 @@ const LiftStream = (() => {
     let over = false, fault = null; tracking.then(() => { over = true; wake(); }, e => { fault = e; over = true; wake(); });
     let bg = null, plan = null, pushed = 0, cam = [], tracks = null, lastPlan = 0, lastN = 0, rep = null, S = null, sN = 0, plateFault = false;
     const clip = { frames: fs, W, H, asp }; on.clip(clip);
+    let mark = '', quiet = 0, plateQuiet = 0, plateMark = -1, tick = performance.now();      // nothing may wait forever: count the time without progress while the page is showing
     try { for (;;) { alive(); if (fault) throw fault; const all = over && ended, n = all ? fs.length : done+1;
+        { const t = performance.now(), dt = document.hidden ? 0 : Math.min(250, t-tick), m = [fs.length, done, cam.length, pushed, over, ended].join(); tick = t; quiet = m === mark ? quiet+dt : 0; mark = m; if (quiet > 60000) throw new Error('stall');
+          plateQuiet = pushed > cam.length && cam.length === plateMark ? plateQuiet+dt : 0; plateMark = cam.length; if (plateQuiet > 15000 && !plateFault) { console.warn('plates stalled'); plateFault = true; } }
+        if (all && n < 12 && !plan) throw new Error(n ? 'nolifter' : 'stall');
         const now = n ? fs[n-1].t-fs[0].t : 0, past = rep && now > (rep.due.catch ?? 0); on.status(!plan ? 'Watching for the bar to move' : plan.lift === 'jerk' || rep?.lift === 'cj' ? 'Checking the jerk' : Lift.STRENGTH.has(rep?.lift || plan.lift) ? 'Checking your reps' : !past ? 'Checking the pull and catch' : rep.lift === 'snatch' ? 'Checking the recovery' : 'Checking what comes after the clean', .12+.86*Math.min(1, Math.max(0, done)/expect));
         if (!plan) { if (n >= 12 && (all || (n-lastPlan >= 5 && fs[n-1].t-fs[0].t > 1))) { lastPlan = n; let p = null; try { p = Lift.plan(frames(n), asp); } catch (e) { if (all) throw e; } if (p && (all || p.ready <= fs[n-1].t-fs[0].t)) { plan = p; S = p.S; sN = n; time.plan = performance.now(); on.check('pull', p.lift === 'jerk' ? 'Jerk from the shoulders detected' : p.lift.includes('squat') ? 'First squat rep seen' : p.lift === 'deadlift' ? 'Bar lifted off the floor' : 'Pull detected'); on.check('view', `Filmed from ${({ side: 'the side', front: 'the front', back: 'behind' })[S.view] || 'a ' + S.view}`); bg = await Plates.background({ W, H, plan: { still: p.still, c: p.c, rad: p.rad } }); } } if (!plan) { await news(); continue; } }
         if (n-sN >= 6 || (all && sN < n)) { S = Lift.prepare(frames(n), asp); sN = n; }
