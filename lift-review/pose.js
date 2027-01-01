@@ -1,0 +1,32 @@
+/* Body tracking: MediaPipe Tasks Vision 1.5.0 (Apache-2.0), pose model on the CPU so it doesn't depend on the phone's graphics driver.
+   Runs in a background thread so video reading, plate tracking and the page itself carry on at the same time; falls back to the page if it can't.
+   Everything is hosted beside this page and read once, with progress. */
+const PoseTracker = (() => {
+  const CDN = new URL('lib/', location.href).href, MEM = 'https://mem.invalid/engine.wasm';
+  const FILES = { wasm: ['pose/vision_wasm_internal.wasm', 13793926], model: ['pose/pose_full.task', 9397614] };
+  let job;
+  async function read(path, tick) {
+    const r = await fetch(path); if (!r.ok) throw new Error('tracker');
+    const rd = r.body?.getReader(); if (!rd) { const b = await r.arrayBuffer(); tick(b.byteLength); return new Uint8Array(b); }
+    const parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); tick(value.length); }
+    return new Uint8Array(await new Blob(parts).arrayBuffer());
+  }
+  // Shared by both homes: builds the tracker, returns detect(image, msSinceLast).
+  async function engine(g, CDN, MEM, wasm, model) { const lib = await import(CDN + 'vision_bundle.mjs'), f0 = g.fetch.bind(g);
+    g.fetch = (u, o) => String(u && u.url || u) === MEM ? Promise.resolve(new Response(wasm, { headers: { 'content-type': 'application/wasm' } })) : f0(u, o);
+    const p = await lib.PoseLandmarker.createFromOptions({ wasmLoaderPath: CDN + 'vision_wasm_internal.js', wasmBinaryPath: MEM }, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1 });
+    let clock = 0; return (img, dt) => { clock += Math.max(1, Math.round(dt || 33)); const r = p.detectForVideo(img, clock), l = r.landmarks[0]; return l ? { lm: l.map(q => ({ x: q.x, y: q.y, v: q.visibility })), w: r.worldLandmarks[0].map(q => ({ x: q.x, y: q.y, z: q.z })) } : null; }; }
+  const SRC = `const engine=${engine};let d;onmessage=async e=>{const m=e.data;try{if(m.wasm){d=await engine(self,m.CDN,m.MEM,m.wasm,m.model);postMessage({up:1});return}const im=await createImageBitmap(m.blob),t=performance.now(),out=d(im,m.dt);im.close();postMessage({id:m.id,out,ms:performance.now()-t})}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}};`;
+  async function boot(onp) {
+    const total = FILES.wasm[1] + FILES.model[1]; let got = 0; const tick = d => { got += d; onp(Math.min(1, got / total)); };
+    const [wasm, model] = await Promise.all([read(FILES.wasm[0], tick), read(FILES.model[0], tick)]);
+    if (window.Worker && window.OffscreenCanvas) { const w = new Worker(URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })));
+      const ok = await new Promise(r => { const t = setTimeout(() => r(false), 15000), end = v => { clearTimeout(t); r(v); }; w.onmessage = e => { if (e.data.err) console.warn('tracker thread', e.data.err); end(!!e.data.up); }; w.onerror = e => { console.warn('tracker thread', e.message); end(false); }; w.postMessage({ CDN, MEM, wasm, model }); });
+      if (ok) { const wait = new Map(); let id = 0; w.onmessage = e => { const q = wait.get(e.data.id); wait.delete(e.data.id); if (q) e.data.err ? q[1](new Error(e.data.err)) : q[0]({ out: e.data.out, ms: e.data.ms }); };
+        return { thread: true, detect: (blob, dt) => new Promise((r, j) => { wait.set(++id, [r, j]); w.postMessage({ id, blob, dt }); }) }; }
+      w.terminate(); }
+    const d = await engine(window, CDN, MEM, wasm, model);
+    return { thread: false, detect: async (blob, dt) => { await new Promise(r => setTimeout(r)); const im = await createImageBitmap(blob), t = performance.now(), out = d(im, dt); im.close(); return { out, ms: performance.now()-t }; } };
+  }
+  return { load(onp) { return job ??= boot(onp).catch(e => { job = null; console.error(e); throw new Error('tracker'); }); } };
+})();
