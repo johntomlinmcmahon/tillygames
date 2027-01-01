@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { site, games } = JSON.parse(readFileSync(join(root, 'games.json'), 'utf8'));
+const { site, games, tools = [] } = JSON.parse(readFileSync(join(root, 'games.json'), 'utf8'));
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const abs = p => site.url + p;
 const write = (rel, text) => { const f = join(root, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); };
@@ -72,6 +72,25 @@ const card = g => `      <li class="card">
         </div>
       </li>`;
 
+// Tools are not games: no details page, play count or player count. The card opens the tool itself.
+const toolCard = t => `      <li class="card">
+        <img src="${t.cover}" alt="" width="1024" height="500" loading="lazy">
+        <div class="body">
+          <h3><a href="${t.url}">${esc(t.title)}</a></h3>
+          <p class="meta">${esc(t.kind)}</p>
+          <p class="blurb">${esc(t.cardBlurb)}</p>
+        </div>
+      </li>`;
+const toolSection = tools.length ? `
+<section id="tools" aria-labelledby="tools-title">
+  <div class="wrap">
+    <h2 id="tools-title">Tools</h2>
+    <ul class="grid">
+${tools.map(toolCard).join('\n')}
+    </ul>
+  </div>
+</section>` : '';
+
 const home = head({
   title: `${site.name} - free games to play in your browser`,
   desc: `${site.name} makes calm, friendly games you can play free in your browser. Play ${games.map(g => g.title).join(', ')} and more.`,
@@ -103,7 +122,7 @@ ${games.map(card).join('\n')}
       <li class="card soon"><div><b>More on the way</b>New games are coming to Tilly Games.</div></li>
     </ul>
   </div>
-</section>
+</section>${toolSection}
 </main>
 <script src="/js/plays.js"></script>
 ` + foot(privacyLinks);
@@ -199,7 +218,7 @@ ${others.map(card).join('\n')}
 }
 
 // ---------- sitemap ----------
-const urls = ['/', ...games.map(g => `/game/${g.slug}/`), ...games.map(g => g.playUrl)];
+const urls = ['/', ...games.map(g => `/game/${g.slug}/`), ...games.map(g => g.playUrl), ...tools.map(t => t.url)];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${abs(u)}</loc></url>`).join('\n')}\n</urlset>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${abs('/sitemap.xml')}\n`);
 console.log(`Built home + ${games.length} game page(s).`);
