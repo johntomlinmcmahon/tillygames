@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tilly Lifts - technique check for barbell lifts | Tilly Games</title>
+<title>Tilly Lift - technique check for barbell lifts | Tilly Games</title>
 <meta name="description" content="Upload a phone video of a snatch, clean, jerk, deadlift or squat from any angle and get coaching tips with slow-motion loops, bar path and bar speed. Free, and the video never leaves your phone.">
 <!-- Nothing may be sent anywhere but this site and the visit counter, so a lifter's video can't leave their phone. This also blocks the tracker library's own usage log. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://gc.zgo.at; worker-src 'self' blob:; connect-src 'self' blob: data: https://tillygames.goatcounter.com; img-src 'self' blob: data: https://tillygames.goatcounter.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="theme-color" content="#1146c4">
 <link rel="canonical" href="https://www.tillygames.com/tilly-lifts/">
-<meta property="og:title" content="Tilly Lifts">
+<meta property="og:title" content="Tilly Lift">
 <meta property="og:description" content="Upload one lift, filmed from any angle, and get coaching tips with slow-motion loops. The video stays on your phone.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.tillygames.com/tilly-lifts/">
@@ -55,7 +55,7 @@ button.q{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px va
 @media(max-width:760px){#top .in{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section id="top" class="band empty"><div class="in">
- <div><a class="home" href="/"><img src="/img/tilly-logo.svg" alt="" width="28" height="28">Tilly Games</a><h1>Tilly Lifts</h1>
+ <div><a class="home" href="/"><img src="/img/tilly-logo.svg" alt="" width="28" height="28">Tilly Games</a><h1>Tilly Lift</h1>
   <p class="lead">Upload a snatch, clean, jerk, deadlift, back squat or front squat, filmed from any angle. The app works out which lift it is, then shows you what to keep and what to change.</p>
   <div id="slot"><label class="btn up" id="pick"><span id="upl">Choose a lift video</span><input id="file" type="file" accept="video/*" aria-label="Choose a lift video"></label>
    <div id="prog" hidden><div class="pr"><span id="pmsg"></span><button id="stop" type="button">Cancel</button></div><div class="tr"><i id="pbar"></i></div></div>
@@ -236,7 +236,7 @@ addEventListener('click', e => { const b = e.target.closest('[data-p],[data-jump
 /* One tip as a short looping clip, small enough for a text message. */
 async function makeClip(c) { const { GIFEncoder, quantize, applyPalette } = await import('./lib/gifenc.esm.js'), g = GIFEncoder(), W = 320, H = 348, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = cv.getContext('2d', { willReadFrequently: true }), T = rep.S.ts, st = Math.max(1, Math.round((c.f.i1-c.f.i0)/15)), ids = []; for (let i = c.f.i0; i <= c.f.i1; i += st) ids.push(i); if (!ids.includes(c.f.key)) { ids.push(c.f.key); ids.sort((a, b) => a-b); }
   for (const i of ids) { await clip.ready(i); paint(cv, i, { f: c.f, box: c.box }); const d = x.getImageData(0, 0, W, H).data, pal = quantize(d, 128); g.writeFrame(applyPalette(d, pal), W, H, { palette: pal, delay: i === c.f.key ? 1200 : 140 }); await new Promise(r => setTimeout(r)); }
-  g.finish(); return new File([g.bytes()], `tilly-lifts-${c.f.id}.gif`, { type: 'image/gif' }); }
+  g.finish(); return new File([g.bytes()], `tilly-lift-${c.f.id}.gif`, { type: 'image/gif' }); }
 async function gif(c, b) { const text = `${c.f.title}. Cue: ${c.f.cue}`; if (!c.file) { b.disabled = true; b.textContent = 'Making clip…'; try { c.file = await makeClip(c); } catch (e) { console.error(e); b.disabled = false; b.textContent = 'Couldn’t make it. Try again'; return; } b.disabled = false; }
   const how = await send(c.file, text); b.textContent = how === 'tap' ? 'Ready. Tap to send' : how === 'saved' ? 'Clip saved' : 'Share this clip'; }
 
@@ -289,14 +289,14 @@ const canSend = f => { try { return !!navigator.share && !!navigator.canShare?.(
 const keepFile = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
 /* Opens the phone's own share sheet with the file attached. 'tap': the phone wants a fresh tap first. 'saved': no share sheet here, so it was downloaded. */
 async function send(file, text) { if (!canSend(file)) { keepFile(file); return 'saved'; } try { await navigator.share({ files: [file], text }); return 'sent'; } catch (e) { return e.name === 'AbortError' ? 'closed' : e.name === 'NotAllowedError' ? 'tap' : (keepFile(file), 'saved'); } }
-function message() { const r = rep, bad = r.findings.filter(f => f.verdict !== 'good'), good = r.findings.length - bad.length; return [`${r.name}: ${good} of ${r.findings.length} checks look good.`, ...bad.slice(0, 3).map(f => `Work on: ${f.title.toLowerCase()}. Cue: “${f.cue.replace(/[.]$/, '')}”`), `Checked with Tilly Lifts: ${HERE}`].join('\n'); }
+function message() { const r = rep, bad = r.findings.filter(f => f.verdict !== 'good'), good = r.findings.length - bad.length; return [`${r.name}: ${good} of ${r.findings.length} checks look good.`, ...bad.slice(0, 3).map(f => `Work on: ${f.title.toLowerCase()}. Cue: “${f.cue.replace(/[.]$/, '')}”`), `Checked with Tilly Lift: ${HERE}`].join('\n'); }
 /* Draw the picture as soon as the report is done, so Share opens at once. */
-function prepare(r) { pic = null; making = picture().then(b => { if (rep === r) pic = new File([b], 'tilly-lifts.jpg', { type: 'image/jpeg' }); }).catch(e => console.error(e)); }
+function prepare(r) { pic = null; making = picture().then(b => { if (rep === r) pic = new File([b], 'tilly-lift.jpg', { type: 'image/jpeg' }); }).catch(e => console.error(e)); }
 async function picture() { await document.fonts.ready; const r = rep, W = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = 3600; const c = cv.getContext('2d'), T = (s, w) => `${w || 700} ${s}px "Barlow Condensed",Impact,sans-serif`, B = (s, w) => `${w || 500} ${s}px Barlow,system-ui,sans-serif`;
   const wrap = (t, x, y, w, font, col, lh) => { c.font = font; c.fillStyle = col; let line = ''; for (const q of String(t).split(' ')) { if (line && c.measureText(line + ' ' + q).width > w) { c.fillText(line, x, y); y += lh; line = q; } else line = line ? line + ' ' + q : q; } c.fillText(line, x, y); return y + lh; };
   const shot = async (i, w, h, f) => { await clip.ready(i); const k = document.createElement('canvas'); k.width = w; k.height = h; const R = rep.box, want = w/h, b = { ...R }; if (b.w/b.h < want) { const q = b.h*want; b.x -= (q-b.w)/2; b.w = q; } else { const q = b.w/want; b.y -= (q-b.h)*.7; b.h = q; } paint(k, i, { f, box: b }); return k; };
   const bad = r.findings.filter(f => f.verdict !== 'good'), good = r.findings.filter(f => f.verdict === 'good'); c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.fillRect(0, 0, W, cv.height);
-  c.fillStyle = '#1146c4'; c.fillRect(0, 0, W, 300); c.font = B(34, 600); c.fillStyle = '#fff'; c.fillText('Tilly Lifts', 56, 84); c.textAlign = 'right'; c.font = B(28); c.fillText('tillygames.com/tilly-lifts', W-56, 84); c.textAlign = 'left'; let fs = 84; c.font = T(fs); while (c.measureText(r.name).width > W-112 && fs > 48) c.font = T(fs -= 4); c.fillText(r.name, 56, 180); c.font = B(40); c.fillText(`${good.length} of ${r.findings.length} checks look good`, 56, 248);
+  c.fillStyle = '#1146c4'; c.fillRect(0, 0, W, 300); c.font = B(34, 600); c.fillStyle = '#fff'; c.fillText('Tilly Lift', 56, 84); c.textAlign = 'right'; c.font = B(28); c.fillText('tillygames.com/tilly-lifts', W-56, 84); c.textAlign = 'left'; let fs = 84; c.font = T(fs); while (c.measureText(r.name).width > W-112 && fs > 48) c.font = T(fs -= 4); c.fillText(r.name, 56, 180); c.font = B(40); c.fillText(`${good.length} of ${r.findings.length} checks look good`, 56, 248);
   let y = 340; const ph = r.phases.filter(p => !['stand', 'jstand', 'jstart'].includes(p.id)), pick = ph.length > 5 ? [0, .25, .5, .75, 1].map(k => ph[Math.round(k*(ph.length-1))]) : ph, gw = (W-112-16*(pick.length-1))/pick.length, gh = Math.round(gw*1.2);
   for (const [n, p] of pick.entries()) c.drawImage(await shot(p.i, Math.round(gw), gh), 56+n*(gw+16), y); for (const [n, p] of pick.entries()) wrap(p.name.replace(/^.*: /, ''), 56+n*(gw+16), y+gh+34, gw, B(25, 600), '#11161f', 30); y += gh + 110;
   const lead = bad.length ? bad.slice(0, 3) : good.slice(0, 1); c.font = T(56); c.fillStyle = '#11161f'; c.fillText(bad.length ? 'Work on' : 'Best habit', 56, y+20); y += 52;
