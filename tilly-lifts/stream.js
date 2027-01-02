@@ -5,7 +5,8 @@
 const LiftStream = (() => {
   const GAP = 1/31, wait = ms => new Promise(r => setTimeout(r, ms));
   const once = (el, ok, ms = 8000) => new Promise((r, j) => { const t = setTimeout(() => { off(); j(new Error('timeout')); }, ms), y = () => { off(); r(); }, n = () => { off(); j(new Error('decode')); }, off = () => { clearTimeout(t); el.removeEventListener(ok, y); el.removeEventListener('error', n); }; el.addEventListener(ok, y); el.addEventListener('error', n); });
-  async function seek(v, t) { t = Math.max(0, Math.min(t, v.duration-.02)); if (Math.abs(v.currentTime-t) < .001) return; const p = once(v, 'seeked'); v.currentTime = t; await p; }
+  async function seek(v, t) { if (!isFinite(v.duration)) throw new Error('decode');      // the player has no video open
+    t = Math.max(0, Math.min(t, v.duration-.02)); if (Math.abs(v.currentTime-t) < .001) return; const p = once(v, 'seeked'); v.currentTime = t; await p; }
   async function reopen(v) { const u = v.src || v.dataset.src; const p = once(v, 'loadeddata', 10000); v.src = u; v.load(); await p; }
   /* Plan B for reading: step through the clip at fixed times. Playing it is quicker but drops different frames each time, so that is only the last resort. */
   async function playThrough(v, a, b, rate, gap, alive, onFrame) { let last = -1, stuck = false, k = 0;
@@ -17,11 +18,13 @@ const LiftStream = (() => {
         v.requestVideoFrameCallback(cb); v.play().catch(() => { stuck = true; fin(res); }); }); v.playbackRate = 1; }
     if (stuck) for (let t = last < 0 ? a : last+gap; t <= b; t += gap) { alive(); await seek(v, t); onFrame(t, v); await wait(0); } }
 
-  /* The part where the hands get above mid-trunk, plus the pull before it. Walking in and out is dropped. */
-  function trim(co, a, b) { const m = (l, i, j) => (l[i].y+l[j].y)/2, up = co.map((f, i) => ({ ...f, i })).filter(f => f.lm && m(f.lm,15,16) < m(f.lm,23,24) - .55*(m(f.lm,23,24)-m(f.lm,11,12))); if (!up.length) return null;
-    let g = [up[0]], best = g; for (let i = 1; i < up.length; i++) { if (up[i].t-up[i-1].t > 4) g = []; g.push(up[i]); if (g.length > best.length) best = g; }
+  /* A camera cut: most of the picture changes at once and nothing lines up any more. Panning with the lifter changes a lot too, but still lines up. */
+  function cut(p, q) { const n = p.length; let d = 0, mp = 0, mq = 0; for (let i = 0; i < n; i++) { d += Math.abs(p[i]-q[i]) > 25; mp += p[i]/n; mq += q[i]/n; } if (d < n*.5) return false; let c = 0, x = 0, y = 0; for (let i = 0; i < n; i++) { const u = p[i]-mp, v = q[i]-mq; c += u*v; x += u*u; y += v*v; } return c/Math.sqrt(x*y+1e-9) < .3; }
+  /* The part where the hands get above mid-trunk, plus the pull before it. Walking in and out is dropped. Never across a camera cut: clips joined together are separate lifts. */
+  function trim(co, a, b) { const part = [0]; for (let i = 1; i < co.length; i++) part[i] = part[i-1] + cut(co[i-1].small, co[i].small); const m = (l, i, j) => (l[i].y+l[j].y)/2, up = co.map((f, i) => ({ ...f, i })).filter(f => f.lm && m(f.lm,15,16) < m(f.lm,23,24) - .55*(m(f.lm,23,24)-m(f.lm,11,12))); if (!up.length) return null;
+    let g = [up[0]], best = g; for (let i = 1; i < up.length; i++) { if (up[i].t-up[i-1].t > 4 || part[up[i].i] !== part[up[i-1].i]) g = []; g.push(up[i]); if (g.length > best.length) best = g; }
     if (best.at(-1).t-best[0].t < 1.1) return null;      // hands went up for a moment only (fixing hair, reaching for a rack): not enough to tell which part is the lift
-    const before = co[best[0].i-1]?.t ?? a, after = co[best.at(-1).i+1]?.t ?? b; return [Math.max(a, before-2.6), Math.min(b, after+.4)]; }
+    const k = part[best[0].i], mine = co.filter((_, i) => part[i] === k), lo = k ? mine[0].t : a, hi = k < part.at(-1) ? mine.at(-1).t : b, before = co[best[0].i-1]?.t ?? a, after = co[best.at(-1).i+1]?.t ?? b; const r = [Math.max(lo, before-2.6), Math.min(hi, after+.4)]; r.joined = part.at(-1) > 0; return r; }
 
   async function run({ file, video, a, b, pose, alive, on }) {
     const s = Math.min(1, 720/Math.max(video.videoWidth, video.videoHeight)), W = Math.round(video.videoWidth*s), H = Math.round(video.videoHeight*s), asp = W/H, time = { start: performance.now() };
@@ -29,26 +32,34 @@ const LiftStream = (() => {
     let V = await FastVideo.open(file); Plates.load(); let jobs = 0;
     // The preview holds one of the phone's few video decoders. Hand it back while the fast reader works, and restore it afterwards.
     const url = video.src; if (V) { video.dataset.src = url; video.removeAttribute('src'); video.load(); }
+    const tiny = () => { tc.drawImage(cv, 0, 0, tw, th); return Plates.toGray(tc.getImageData(0, 0, tw, th).data, tw*th); };
     const snap = (t, src) => { V && src !== video ? FastVideo.paint(c, src, V.rot, W, H) : c.drawImage(src, 0, 0, W, H); jobs++; return { t, blob: picture() }; };
     const picture = () => { const p = new Promise((r, j) => cv.toBlob(x => { jobs--; x ? r(x) : j(new Error('memory')); }, 'image/jpeg', .82)); p.catch(() => {}); return p; };      // no picture back means the phone is out of memory
     const ready = async () => { while (jobs > 6) { await wait(3); alive(); } };
     const read = async (a, b, { keys, rate, gap }, onFrame) => { let last = -1; const take = (t, src) => { if (last >= 0 && t-last < gap*.8) return; last = t; onFrame(t, src); };
-      let again = true; while (V) { try { await FastVideo.run(V, last < 0 ? a : last+gap*.8, b, { keys, alive, ready, onFrame: take }); if (last >= 0) return; } catch (e) { if (e.message === 'stop') throw e; console.warn('fast read failed, trying another way', e.message); if (again && e.message !== 'stall') { again = false; await wait(400); continue; } }
-        V = await FastVideo.soft(V); }
-      if (!video.getAttribute('src')) await reopen(video); await playThrough(video, last < 0 ? a : last+gap, b, rate, gap, alive, take); };
+      /* Edited and shared clips can have a frame missing, and a strict decoder then refuses everything up to the next self-contained frame.
+         Try once more (phones also fail for a moment), then carry on from that next frame. What has been read is never thrown away. */
+      let from = a, fails = 0; while (V) { const was = last; try { await FastVideo.run(V, Math.max(from, last < 0 ? a : last+gap*.8), b, { keys, alive, ready, onFrame: take }); if (last >= 0) return; }
+        catch (e) { if (e.message === 'stop' || e.message === 'memory') throw e; console.warn('fast read failed after', last.toFixed(2), e.message); if (e.message !== 'stall') { fails = last > was ? 1 : fails+1; await wait(400); alive();
+            if (fails === 1) continue;
+            if (last >= 0 && fails < 5) { const k = V.S.find(x => x.key && x.t > Math.max(from, last) + 1e-3), t = k ? k.t : b; lost.push([last, Math.min(t, b)]); if (t >= b) return; from = t; continue; } } }
+        V = await FastVideo.soft(V); fails = 0; }
+      try { if (!video.getAttribute('src')) await reopen(video); await playThrough(video, last < 0 ? a : last+gap, b, rate, gap, alive, take); }
+      catch (e) { if (e.message === 'stop' || e.message === 'memory' || last < a+2) throw e; console.warn('reading stopped early at', last.toFixed(2), e.message); lost.push([last, b]); } };
+    let lost = [], joined = false;
 
     /* 1. Find the lift. Self-contained frames come about once a second and cost almost nothing to read. */
     const clock = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2, '0')}`;
     // on.check(id, text): reported only when the app has actually seen it, and corrected if the whole lift shows otherwise
     let said = ''; const first = l => l === 'jerk' ? 'Jerk from the shoulders detected' : l.includes('squat') ? 'First squat rep seen' : l === 'deadlift' ? 'Bar lifted off the floor' : 'Pull detected';
-    if (b-a > 6) { on.status('Finding the lift', .02); await pose.detect(null); const look = async keys => { const co = []; await read(a, b, { keys, rate: 4, gap: keys ? .25 : .3 }, (t, src) => co.push(snap(t, src))); if (keys && V && co.some((f, i) => i && f.t-co[i-1].t > 1.6)) return null;
+    if (b-a > 6) { on.status('Finding the lift', .02); await pose.detect(null); const look = async keys => { const co = []; await read(a, b, { keys, rate: 4, gap: keys ? .25 : .3 }, (t, src) => { const f = snap(t, src); f.small = tiny(); co.push(f); }); if (keys && V && co.some((f, i) => i && (f.t-co[i-1].t > 1.6 || cut(co[i-1].small, f.small)))) return null;      // too far apart, or a camera cut that needs pinning down
         for (let i = 0; i < co.length; i++) { alive(); co[i].lm = (await pose.detect(await co[i].blob, i ? (co[i].t-co[i-1].t)*1000 : 33)).out?.lm; on.status('Finding the lift', .02+.1*i/co.length); } return trim(co, a, b); };
-      const r = (V && await look(true)) || await look(false); [a, b] = r || [a, Math.min(b, a+40)]; on.check('find', r ? `Lift found between ${clock(a)} and ${clock(b)}` : 'Checking your whole clip'); } else on.check('find', 'Using the part you picked');
+      joined = false; const r = (V && await look(true).catch(e => { if (e.message === 'stop') throw e; return null; })) || await look(false); joined = !!r?.joined; [a, b] = r || [a, Math.min(b, a+40)]; on.check('find', r ? `Lift found between ${clock(a)} and ${clock(b)}` : 'Checking your whole clip'); } else on.check('find', 'Using the part you picked');
     await pose.detect(null); time.found = performance.now();      // so picking the part by hand and letting the app find it start the tracker the same way
 
     /* 2. Read the lift. Runs alongside everything below. */
     const fs = [], lm = [], w = [], held = [], gap = Math.max(GAP, (b-a)/420), expect = Math.max(1, Math.round((b-a)/Math.max(gap, 1/30))); let ended = false, broke = null;
-    const reading = read(a, b, { rate: .8, gap }, (t, src) => { const f = snap(t, src); tc.drawImage(cv, 0, 0, tw, th); f.small = Plates.toGray(tc.getImageData(0, 0, tw, th).data, tw*th); fs.push(f); }).catch(e => { broke = e; }).finally(() => { ended = true; time.read = performance.now(); });
+    const reading = read(a, b, { rate: .8, gap }, (t, src) => { const f = snap(t, src); f.small = tiny(); fs.push(f); }).catch(e => { broke = e; }).finally(() => { ended = true; time.read = performance.now(); });
     const moved = (i, j) => { const p = fs[i].small, q = fs[j].small; let n = 0; for (let k = 0; k < p.length; k++) if (Math.abs(p[k]-q[k]) > 12) n++; return n > p.length*.002; };
 
     // Still = nothing changes in the picture, or hands and hips have barely moved against the feet lately (works when the phone itself is moving).
@@ -89,7 +100,8 @@ const LiftStream = (() => {
           let lift = null; try { lift = Lift.detect(Lift.prepare(frames(m), asp)); } catch { if (finish) lift = plan.lift; }
           if (lift) try { const r = Lift.analyze(frames(m), asp, { found, lift }); rep = r; if (first(lift) !== first(said)) { said = lift; on.check('pull', first(said)); } } catch (e) { if (finish) throw e; }
           if (finish && tracks?.length && !rep.S.ruler) on.check('plates', 'Plates weren’t clear enough to measure from');
-          if (finish) { time.end = performance.now(); rep.time = { total: (time.end-time.start)/1000, find: (time.found-time.start)/1000, read: (time.read-time.found)/1000, pose: (time.pose-time.found)/1000, each: spent/count, tracked: count, frames: n, fast: !!V, threads: pose.thread && bg.thread }; on.done(rep); return rep; }
+          if (finish) { time.end = performance.now(); { const m = lost.filter(([p, q]) => q-p > .3 && p < b+1 && q > a).sort((p, q) => p[0]-q[0])[0]; if (m) rep.warn.unshift(`I couldn’t read all of this video. It may be damaged from about ${clock(m[0])} to ${clock(Math.ceil(m[1]))}, so I skipped that part.`);
+            if (joined) rep.warn.unshift(`This video has more than one clip joined together. I checked the one from ${clock(a)} to ${clock(b)}. To check another, trim to just that part.`); } rep.time = { total: (time.end-time.start)/1000, find: (time.found-time.start)/1000, read: (time.read-time.found)/1000, pose: (time.pose-time.found)/1000, each: spent/count, tracked: count, frames: n, fast: !!V, threads: pose.thread && bg.thread }; on.done(rep); return rep; }
           if (rep) on.update(rep, fs[m-1].t-fs[0].t); }
         await news(); }
     } finally { bg?.close(); over = true; } }

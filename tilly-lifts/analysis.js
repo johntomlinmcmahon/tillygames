@@ -157,7 +157,7 @@ const Lift = (() => {
       // about 72 cm further along the bar. The rise of the hands against the plate is a noisier second opinion; it takes over if they clash (a zoomed lens).
       const l = link[0], s0 = l.t.size({ y: l.mp + l.be*(stand[2]-l.mh) }), D = .75*Math.max(1, aspect)*PLATE/(2*s0), geo = 1 + 72*Math.abs(c)/D;
       cm = PLATE/2/s0 * (pl.rides ? geo : Math.abs(Math.log(geo/l.be)) > .35 ? l.be : geo**.75 * l.be**.25); }
-    const h = cm * seg / .779, big = [...T].sort((p, q) => p.cm - q.cm)[0]; return h > (T.length > 1 ? 138 : 150) && h < (T.length > 1 ? 212 : 200) ? { cm, T, k: big.k } : null; }      // outside that, these aren't full-size plates
+    const h = cm * seg / .779, big = [...T].sort((p, q) => p.cm - q.cm)[0]; return h > (T.length > 1 ? 138 : 150) && h < (T.length > 1 ? 203 : 200) ? { cm, T, k: big.k } : null; }      // outside that, these aren't full-size plates
   function barFromPlates(F, ts, pl, ruler, c) { const n = F.length, i0 = pl.i0, res = []; const h0 = { ...F[i0].bar };
     for (const t of ruler.T) { const e = F.map((g, i) => { if (i < i0) return { x: 0, y: 0 }; const q = t.pos[i-i0]; if (!q) return null; return { y: q.y - (g.bar.y-h0.y), x: Math.abs(c) > .5 ? q.x/c - (g.bar.x-h0.x) : 0 }; });
       const idx = e.map((q, i) => q ? i : -1).filter(i => i >= 0); let k = 0; res.push({ w: t.good, e: e.map((q, i) => { if (q) return q; while (k < idx.length-1 && idx[k+1] < i) k++; const a = idx[k], b = idx[Math.min(k+1, idx.length-1)], m = b > a ? Math.min(1, (i-a)/(b-a)) : 0; return { x: e[a].x*(1-m)+e[b].x*m, y: e[a].y*(1-m)+e[b].y*m }; }) }); }
@@ -246,7 +246,9 @@ const Lift = (() => {
     return { L, K, P, E, C, near, sure, U, top, v };
   }
   function jerk(S, from) {
-    const F = S.F; const v = arg(S, from, S.n - 1, g => (g.bar.y > g.sh.y - 18 ? g.vy : -9));
+    const F = S.F, over = i => { const e = at(S, S.ts[i] + .7); for (let j = i; j <= e; j++) if (F[j].bar.y > F[j].sh.y + .2*S.height) return true; return false; };
+    let v = -1; for (let i = from; i < S.n; i++) if (F[i].bar.y > F[i].sh.y - 18 && (v < 0 || F[i].vy > F[v].vy) && over(i)) v = i;      // a jerk ends overhead. Settling the bar on the shoulders is quick too, but doesn't
+    if (v < 0) v = arg(S, from, S.n - 1, g => (g.bar.y > g.sh.y - 18 ? g.vy : -9));
     const b = Math.max(from, at(S, S.ts[v] - .75)), D = arg(S, b, v, g => -g.hip.y);
     const tall = Math.max(...F.slice(b, D+1).map(g => g.hip.y));
     let S0 = D; while (S0 > b && F[S0].hip.y < tall - 1.5) S0--;
@@ -276,6 +278,8 @@ const Lift = (() => {
 
   function analyze(frames, aspect, opt = {}) {
     let S = prepare(frames, aspect, opt.found); const lift = opt.lift || detect(S), fit = (S, found) => { if (!lift.includes('squat')) return S; const Z = inReps(S, frames, aspect, found); return squatReps(Z).length === squatReps(S).length ? Z : S; }; S = fit(S, opt.found);
+    if (S.ruler && !opt.found.rides) {      // While the lifter holds the bar, the plates can't wander off from the hands. If they do, the tracker has lost them (good tracks stay within 15% of height).
+      const up = S.F.filter((g, i) => i >= opt.found.i0 && g.wr.y > g.sh.y - .05*S.height), away = up.filter(g => Math.abs(g.bar.y - g.wr.y) > .17*S.height).length; if (away > Math.max(4, up.length*.03)) S = prepare(frames, aspect, { ...opt.found, tracks: [] }); }
     if (S.ruler && lift.includes('squat')) {      // a plate on the bar goes down with the lifter. One that stays put is part of the rack or the wall.
       const q = squatReps(S)[0], t = S.ruler.big, i0 = opt.found.i0, k0 = q && Math.max(q.A, i0), a = q && t[k0-i0], b = q && t[q.B-i0], sh = i => (S.P[i][11].y+S.P[i][12].y)/2;
       if (q && (!a || !b || b.y - a.y < .5*(sh(q.B) - sh(k0)))) { const bare = { ...opt.found, tracks: [] }; S = fit(prepare(frames, aspect, bare), bare); } }
