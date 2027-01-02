@@ -116,7 +116,7 @@ const Plates = (() => {
   /* The same follower in a background thread (or in the page if threads aren't available). push(blob|null, hand, body) -> promise of {cam, tr}. */
   const SRC = `let f,c,W,H;onmessage=async e=>{const m=e.data;try{if(m.init){({W,H}=m.init);f=Plates.follower(m.init);c=new OffscreenCanvas(W,H).getContext('2d',{willReadFrequently:true});postMessage({up:1});return}
     let g=null;if(m.blob){const im=await createImageBitmap(m.blob);c.drawImage(im,0,0,W,H);im.close();g=Plates.toGray(c.getImageData(0,0,W,H).data,W*H)}postMessage({id:m.id,out:f(g,m.hand,m.body)})}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}};`;
-  let source; const load = () => source ??= Promise.all(['camera.js', 'plates.js'].map(u => fetch(u).then(r => { if (!r.ok) throw 0; return r.text(); }))).then(t => t.join('\n')).catch(() => null);
+  let source; const load = () => source ??= Promise.all(['camera.js', 'plates.js'].map(u => fetch(u + (window.BUILD ? '?v=' + BUILD : '')).then(r => { if (!r.ok) throw 0; return r.text(); }))).then(t => t.join('\n')).catch(() => null);
   async function background(opts) { const txt = await load(); if (txt && window.Worker && window.OffscreenCanvas) { const w = new Worker(URL.createObjectURL(new Blob([txt, '\n', SRC], { type: 'text/javascript' }))), wait = new Map(); let id = 0;
       const ok = await new Promise(r => { const t = setTimeout(() => r(false), 4000); w.onmessage = e => { clearTimeout(t); r(!!e.data.up); }; w.onerror = () => { clearTimeout(t); r(false); }; w.postMessage({ init: opts }); });
       if (ok) { let order = Promise.resolve(); w.onmessage = e => { const q = wait.get(e.data.id); wait.delete(e.data.id); if (q) e.data.err ? q[1](new Error(e.data.err)) : q[0](e.data.out); };

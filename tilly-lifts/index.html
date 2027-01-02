@@ -55,7 +55,7 @@ button.q{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px va
 @media(max-width:760px){#top .in{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section id="top" class="band empty"><div class="in">
- <div><a class="home" href="/"><img src="/img/tilly-logo.svg" alt="" width="28" height="28">Tilly Games</a><h1>Tilly Lift</h1>
+ <div><a class="home" href="/"><img src="/img/tilly-logo.svg" alt="" width="28" height="28">Tilly Games</a> <span id="ver" style="float:right;line-height:44px;font-size:14px;opacity:.75"></span><h1>Tilly Lift</h1>
   <p class="lead">Upload a snatch, clean, jerk, deadlift, back squat or front squat, filmed from any angle. The app works out which lift it is, then shows you what to keep and what to change.</p>
   <div id="slot"><label class="btn up" id="pick"><span id="upl">Choose a lift video</span><input id="file" type="file" accept="video/*" aria-label="Choose a lift video"></label>
    <div id="prog" hidden><div class="pr"><span id="pmsg"></span><button id="stop" type="button">Cancel</button></div><div class="tr"><i id="pbar"></i></div></div>
@@ -129,7 +129,9 @@ svg{display:block;width:100%;height:300px}svg text{font:500 13px Barlow,sans-ser
 
 <div id="pill" hidden><button id="pilg" type="button"><span id="pilt" aria-live="polite"></span><b id="pila"></b></button><button id="pilx" type="button" aria-label="Hide this bar">×</button><i id="pilb"></i></div>
 
-<script src="analysis.js"></script><script src="camera.js"></script><script src="plates.js"></script><script src="pose.js"></script><script src="decode.js"></script><script src="stream.js"></script><script src="sounds.js"></script><script src="highlight.js"></script>
+<!-- Raise this number in every release. It makes phones fetch the new files instead of saved old ones, and shows which version is running. -->
+<script>window.BUILD = 52;document.getElementById("ver").textContent = "Version " + BUILD;</script>
+<script src="analysis.js?v=52"></script><script src="camera.js?v=52"></script><script src="plates.js?v=52"></script><script src="pose.js?v=52"></script><script src="decode.js?v=52"></script><script src="stream.js?v=52"></script><script src="sounds.js?v=52"></script><script src="highlight.js?v=52"></script>
 <script>
 {
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
