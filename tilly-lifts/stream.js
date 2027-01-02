@@ -68,7 +68,7 @@ const LiftStream = (() => {
     /* 4. Follow the plates and work out tips on everything seen so far. */
     let wake = () => {}; const news = () => new Promise(r => { wake = r; setTimeout(r, 60); }), frames = n => Array.from({ length: n }, (_, i) => ({ t: fs[i].t-fs[0].t, lm: lm[i], w: w[i] }));
     let over = false, fault = null; tracking.then(() => { over = true; wake(); }, e => { fault = e; over = true; wake(); });
-    let bg = null, plan = null, pushed = 0, cam = [], tracks = null, lastPlan = 0, lastN = 0, rep = null, S = null, sN = 0, plateFault = false;
+    let bg = null, plan = null, pushed = 0, cam = [], feet = [], tracks = null, lastPlan = 0, lastN = 0, rep = null, S = null, sN = 0, plateFault = false;
     const clip = { frames: fs, W, H, asp }; on.clip(clip);
     let mark = '', quiet = 0, plateQuiet = 0, plateMark = -1, tick = performance.now();      // nothing may wait forever: count the time without progress while the page is showing
     try { for (;;) { alive(); if (fault) throw fault; const all = over && ended, n = all ? fs.length : done+1;
@@ -82,10 +82,10 @@ const LiftStream = (() => {
           { const p = plan; S = p.S; time.plan = performance.now(); said = p.lift; on.check('pull', first(said)); on.check('view', `Filmed from ${({ side: 'the side', front: 'the front', back: 'behind' })[S.view] || 'a ' + S.view}`); bg = await Plates.background({ W, H, plan: { still: p.still, c: p.c, rad: p.rad } }); } }
         // Hand positions are smoothed over later frames too, so they're worked out in steps of six frames and never from "whatever is in so far".
         for (let more = true; more;) { const upto = all && sN === n ? n : sN-4; while (pushed < upto && !plateFault) { const i = pushed++, p = S.P[i], X = p.map(q => q.x), Y = p.map(q => q.y), still = held[i] && !plan.still.includes(i) && i !== 0;
-          bg.push(still ? null : await fs[i].blob, { l: { x: p[15].x, y: p[15].y }, r: { x: p[16].x, y: p[16].y } }, [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]).then(o => { cam.push(o.cam); if (o.tr) { if (!tracks) on.check('plates', o.tr.length > 1 ? 'Both plates found' : o.tr.length ? 'One plate found' : 'No plates found, using her hands instead'.replace('her', 'your')); tracks ??= o.tr.map(() => []); o.tr.forEach((q, k) => tracks[k].push(q)); } wake(); }, e => { console.warn('plates', e); plateFault = true; wake(); }); }
+          bg.push(still ? null : await fs[i].blob, { l: { x: p[15].x, y: p[15].y }, r: { x: p[16].x, y: p[16].y }, f: [29, 30].map(k => ({ x: p[k].x, y: p[k].y })) }, [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]).then(o => { cam.push(o.cam); feet.push(o.feet); if (o.tr) { if (!tracks) on.check('plates', o.tr.length > 1 ? 'Both plates found' : o.tr.length ? 'One plate found' : 'No plates found, using her hands instead'.replace('her', 'your')); tracks ??= o.tr.map(() => []); o.tr.forEach((q, k) => tracks[k].push(q)); } wake(); }, e => { console.warn('plates', e); plateFault = true; wake(); }); }
           const k = sN+6 <= n ? sN+6 : all ? n : sN; more = k > sN; if (more) { S = Lift.prepare(frames(k), asp); sN = k; } }
         const m = plateFault ? n : Math.min(cam.length, n), finish = all && (plateFault || cam.length >= n);
-        if (finish || (m-lastN >= 6 && m > plan.still.at(-1)+12)) { lastN = m; const found = plateFault ? null : { cam: cam.slice(0, m), i0: plan.still.at(-1), tracks: (tracks || []).map(t => t.slice(0, m-plan.still.at(-1))) };
+        if (finish || (m-lastN >= 6 && m > plan.still.at(-1)+12)) { lastN = m; const found = plateFault ? null : { cam: cam.slice(0, m), feet: feet.slice(0, m), hpx: H, i0: plan.still.at(-1), tracks: (tracks || []).map(t => t.slice(0, m-plan.still.at(-1))) };
           let lift = null; try { lift = Lift.detect(Lift.prepare(frames(m), asp)); } catch { if (finish) lift = plan.lift; }
           if (lift) try { const r = Lift.analyze(frames(m), asp, { found, lift }); rep = r; if (first(lift) !== first(said)) { said = lift; on.check('pull', first(said)); } } catch (e) { if (finish) throw e; }
           if (finish && tracks?.length && !rep.S.ruler) on.check('plates', 'Plates weren’t clear enough to measure from');
