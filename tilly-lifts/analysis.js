@@ -474,6 +474,13 @@ const Lift = (() => {
           watch: { title: 'You lean back at the top', saw: 'Your trunk tips behind your hips to finish the lift.', why: 'That loads your lower back, and standing straight is all the lockout needs.', cue: 'Glutes tight, ribs down, stop at tall.', drill: 'Glute bridges, then light deadlifts stopping at straight, 3 sets of 8.' } }, lb);
       }
 
+      /* How far the heels leave the floor, from the picture of the shoes. The tracker's heel point creeps up by as much as 5 cm in a flat shoe as the ankle bends.
+         Each frame is compared with standing before and after the rep; a heel that matches either one in place is down. null = no pictures were kept (simulated lifters). */
+      function heelsSeen(A, half, U) { const cut = opt.found?.feet; if (!cut) return null; const Hp = opt.found.hpx || 720, cam = opt.found.cam, v = [];
+        const one = (i, r, k) => { const q = S.P[r][29+k], z = cam ? Camera.map(Camera.inv(cam[i]), Camera.map(cam[r], q)) : q; return Plates.rise(cut[r][k], cut[i][k], { x: q.x*Hp, y: q.y*Hp }, { x: z.x*Hp, y: z.y*Hp }, r); };
+        const refs = [A, U].filter(r => cut[r]); let all = 0; for (let i = A; i <= half; i += 2) { all++; if (!cut[i]) continue; const f = []; for (const k of [0, 1]) { const m = refs.map(r => one(i, r, k)).filter(m => m.n > .6); if (m.length) f.push(Math.max(0, Math.min(...m.map(m => m.up)))); } if (f.length) v.push({ i, up: mean(f)*S.cm/Hp }); }
+        if (v.length < 3 || v.length < .7*all) return { up: null }; let best = { up: -1 }; for (let j = 1; j < v.length-1; j++) { const up = [v[j-1].up, v[j].up, v[j+1].up].sort((a, b) => a-b)[1]; if (up > best.up) best = { up, i: v[j].i }; } return best; }
+
       function squatRep({ A, B, U }, n) {
         // Feet stay planted in a squat. If one seems to wander, a rack or plate is hiding it and the tracker is guessing, however sure it says it is.
         const roam = [27, 28].map(k => { const q = S.P.slice(A, U+1).map(p => p[k]), x = pct(q.map(v => v.x), .5), y = pct(q.map(v => v.y), .5); return pct(q.map(v => Math.hypot(v.x-x, v.y-y)), .85)*S.cm; }), planted = Math.max(...roam) < .04*H;
@@ -496,8 +503,9 @@ const Lift = (() => {
             good: { title: 'Bar stays over your feet', saw: 'The bar goes down and up over the same part of your foot.', why: 'You stay balanced, so all your effort goes into the lift.', cue: 'Whole foot, straight line.', drill: 'Reinforce it: film one set from the side each week and compare.' },
             watch: off > 0 ? { title: 'Bar drifts forward', saw: 'The bar moves toward your toes during the rep.', why: 'You get pulled onto your toes, and your back has to save the lift.', cue: 'Keep the bar over mid-foot.', drill: 'Tempo squats, 4 seconds down, 4 sets of 4 at 60%, feeling your whole foot.' }
               : { title: 'Bar drifts back', saw: 'The bar moves toward your heels during the rep.', why: 'You end up fighting for balance instead of pushing.', cue: 'Bend knees and hips together.', drill: 'Tempo squats, 4 seconds down, 4 sets of 4 at 60%, feeling your whole foot.' } }, Math.abs(off)); }
-        if (planted && S.off < 65) { const h0 = base(g => g.he.y-g.to.y), hk = arg(S, A, half, g => g.he.y-g.to.y), up = medOf(hk-2, hk+2, g => g.he.y-g.to.y) - h0;
-          put(n, { id: 'sheels', phase: 'bottom', key: hk, pre: .6, post: .5, weight: 8, need: [I.he, I.to], hl: [I.he, I.to], kind: 'line', verdict: grade(up, T.heel), measure: up < 2 ? 'Heels stay down' : `Heels lift about ${R(up)} cm`,
+        if (planted && S.off < 65) { const h0 = base(g => g.he.y-g.to.y), hk = arg(S, A, half, g => g.he.y-g.to.y), guess = medOf(hk-2, hk+2, g => g.he.y-g.to.y) - h0, pic = heelsSeen(A, half, U), up = pic ? pic.up : guess, hkey = pic && pic.up > T.heel[0] ? pic.i : hk;
+          if (pic ? pic.up == null : opt.found === null && guess > T.heel[0]) hidden.sheels = 1;      // the pictures can't settle it, and the tracker alone isn't good enough to blame someone's heels
+          else put(n, { id: 'sheels', phase: 'bottom', key: hkey, pre: .6, post: .5, weight: 8, need: [I.he, I.to], hl: [I.he, I.to], kind: 'line', verdict: grade(up, T.heel), measure: up < 2 ? 'Heels stay down' : `Heels lift about ${R(up)} cm`,
             good: { title: 'Heels stay down', saw: 'Your feet stay flat through the whole rep.', why: 'A flat foot gives you a stable base to push from.', cue: 'Big toe, little toe, heel.', drill: 'Reinforce it: squat in flat or lifting shoes, not soft runners.' },
             watch: { title: 'Heels come up', saw: 'Your heels lift as you reach the bottom.', why: 'Your weight goes to your toes and the bar follows. Tight ankles or weak quads are common reasons.', cue: 'Whole foot down.', drill: 'Test your ankles with a knee-to-wall stretch. If they’re tight, try lifting shoes and work on them daily.' } }, up); }
         if (planted && S.seeWidth) { const ki = arg(S, at(S, S.ts[B]-.15), half, g => -g.kneeW), kw = medOf(ki-2, ki+2, g => g.kneeW);

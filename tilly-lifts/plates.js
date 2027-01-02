@@ -79,22 +79,32 @@ const Plates = (() => {
   function outer(G, st, phi) { const sc = []; for (let k = .88; k <= 1.26; k += .015) { let m = 0; for (let dx = -1.5; dx <= 1.5; dx += 1.5) for (let dy = -1.5; dy <= 1.5; dy += 1.5) m = Math.max(m, fit(G, st, st.x+dx, st.y+dy, st.b*k, st.r, phi)); sc.push(m); }
     const top = Math.max(...sc); let i = sc.length-1; while (i > 0 && !(sc[i] >= top*.88 && sc[i] >= (sc[i+1] ?? 0) && sc[i] >= sc[i-1])) i--; if (i <= 0) return { o: st.b, q: 0 };
     const l = sc[i-1], c = sc[i], n = sc[i+1] ?? 0, f = l+n-2*c < 0 ? .5*(l-n)/(l+n-2*c) : 0; return { o: st.b*(.88 + .015*(i+Math.max(-.5, Math.min(.5, f)))), q: c }; }
+  /* Is a heel really up? The body tracker's heel point creeps up as the ankle bends, even in a flat shoe, so look at the shoe itself.
+     sole() keeps a small grey cut-out around each heel; rise() finds how far the picture of the heel has moved up since another frame. Units: px.  */
+  function sole(g, W, H, x, y, rad) { const u = Math.min(45, rad), w = Math.round(u*.85), up = Math.round(u), dn = Math.round(u*.6), X = Math.round(x), Y = Math.round(y), o = { x: X-w, y: Y-up, w: 2*w+1, h: up+dn+1, u, seen: new Map() }; o.g = new Uint8Array(o.w*o.h);
+    for (let j = 0, k = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) o.g[k++] = g[Math.max(0, Math.min(H-1, o.y+j))*W + Math.max(0, Math.min(W-1, o.x+i))]; return o; }
+  function bit(o, x, y, hx, hy) { const a = x-hx-o.x, b = y-hy-o.y, w = 2*hx+1, h = 2*hy+1; if (a < 0 || b < 0 || a+w > o.w || b+h > o.h) return null; const q = new Float32Array(((w+1)>>1)*((h+1)>>1)); let k = 0, m = 0; for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) m += q[k++] = o.g[(b+j)*o.w+a+i];
+    m /= k; let s = 0; for (let i = 0; i < k; i++) { q[i] -= m; s += q[i]*q[i]; } s = Math.sqrt(s) + 1e-6; for (let i = 0; i < k; i++) q[i] /= s; return q; }
+  /* was, now: cut-outs; q: the heel in the first, z: where that spot is in the second once the phone's own movement is removed. n = how alike they look (1 = identical). */
+  function rise(was, now, q, z, key) { const id = key + ':' + Math.round(q.x) + ',' + Math.round(q.y), old = now.seen.get(id); if (old) return old; const u = was.u, hx = Math.round(u*.42), hy = Math.round(u*.3), X = Math.round(z.x), Y = Math.round(z.y), T = bit(was, Math.round(q.x), Math.round(q.y), hx, hy); let m = { n: 0, up: 0 };
+    if (T) for (let dy = -Math.round(u*.5); dy <= u*.15; dy++) for (let dx = -Math.round(u*.25); dx <= u*.25; dx++) { const P = bit(now, X+dx, Y+dy, hx, hy); if (!P) continue; let n = 0; for (let i = 0; i < T.length; i++) n += T[i]*P[i]; if (n > m.n) m = { n, up: -dy }; }
+    now.seen.set(id, m); return m; }
   /* Frame by frame, so tips can appear while the rest of the lift is still being read. Feed frames in order from 0.
-     hand: {l:{x,y}, r:{x,y}}, body: [x0,y0,x1,y1], in image-height units. g = null means nothing moved since the last frame.
-     Returns {cam, tr}: how the phone had moved, and each plate (from the last still frame on). */
+     hand: {l:{x,y}, r:{x,y}, f:[heel, heel]}, body: [x0,y0,x1,y1], in image-height units. g = null means nothing moved since the last frame.
+     Returns {cam, tr}: how the phone had moved, and each plate (from the last still frame on). feet: a cut-out around each heel. */
   function follower({ W, H, plan }) { const seeCam = Camera.follower(W, H), i0 = plan.still.at(-1), items = [], norm = m => ({ a: m.a, b: m.b, x: m.x/H, y: m.y/H }); let st = [], prev = null, i = -1, out = null;
     const edge = (G, s, phi) => { if (s.lost) return { o: s.b/H, q: 0 }; const e = outer(G, s, phi); return { o: e.o/H, q: e.q }; }, give = (s, phi, e) => ({ x: s.x/H, y: s.y/H, b: s.b/H, r: s.r, phi, lost: s.lost, ...e });
     return (g, hand, body) => { i++; const h = { l: { x: hand.l.x*H, y: hand.l.y*H }, r: { x: hand.r.x*H, y: hand.r.y*H } }, a = { x: (h.l.x+h.r.x)/2, y: (h.l.y+h.r.y)/2 }, z = prev || a; prev = a;
-      if (!g && out && !(i <= i0 && plan.still.includes(i))) return out; if (!g) throw new Error('need frame ' + i);
+      if (!g && out && !(i <= i0 && plan.still.includes(i))) return out; if (!g) throw new Error('need frame ' + i); const feet = hand.f ? hand.f.map(q => sole(g, W, H, q.x*H, q.y*H, plan.rad*H)) : null;
       const p = H*.05, bb = [body[0]*H-p, body[1]*H-p, body[2]*H+p, body[3]*H+p], q0 = plan.rad*H*2.6, near0 = [a.x-q0, a.y-q0, a.x+q0, a.y+q0];
       if (i <= i0) { const cam = seeCam(g, [bb, near0]); if (plan.still.includes(i)) items.push({ G: grad(g, W, H), h, cam }); let tr = null;
         if (i === i0) { const last = items.at(-1); st = init(items, plan.rad*H, plan.c).map(p => begin(last.G, { ...p, ...move(p, p.at, last) })); tr = st.map(s => give(s, s.phi || 0, edge(last.G, s, s.phi || 0))); items.length = 0; }
-        return out = { cam: norm(cam), tr }; }
+        return out = { cam: norm(cam), tr, feet }; }
       const bx = st.map(s => { const q = s.b*2.1 + Math.min(60, 3*s.lost) + 20; return [s.x-q, s.y-q, s.x+q, s.y+q]; }); let phi = 0;
       if (plan.c < .95) { const [p, q] = st.length > 1 ? [st[0], st[1]] : [h.l, h.r]; let dx = q.x-p.x, dy = q.y-p.y; if (dx < 0) { dx = -dx; dy = -dy; } if (dx > 15) phi = Math.max(-.8, Math.min(.8, Math.atan2(dy, dx))); }
       const cam = seeCam(g, [bb, ...(st.length ? st.map(s => [s.x-s.b*1.15, s.y-s.b*1.15, s.x+s.b*1.15, s.y+s.b*1.15]) : [near0])]), G = grad(g, W, H, bx), dh = { x: a.x-z.x, y: a.y-z.y };
-      st = st.map(s => step(G, s, dh, phi)); return out = { cam: norm(cam), tr: st.map(s => give(s, phi, edge(G, s, phi))) }; }; }
-  async function follow({ W, H, n, plan, gray, onp }) { const f = follower({ W, H, plan }), i0 = plan.still.at(-1), cam = []; let tracks = null; for (let i = 0; i < n; i++) { const o = f(await gray(i), plan.hands[i], plan.body[i]); cam.push(o.cam); if (o.tr) { tracks ??= o.tr.map(() => []); o.tr.forEach((q, k) => tracks[k].push(q)); } onp?.(i/n); } return { cam, i0, tracks: tracks || [] }; }
+      st = st.map(s => step(G, s, dh, phi)); return out = { cam: norm(cam), tr: st.map(s => give(s, phi, edge(G, s, phi))), feet }; }; }
+  async function follow({ W, H, n, plan, gray, onp }) { const f = follower({ W, H, plan }), i0 = plan.still.at(-1), cam = [], feet = []; let tracks = null; for (let i = 0; i < n; i++) { const o = f(await gray(i), plan.hands[i], plan.body[i]); cam.push(o.cam); feet.push(o.feet); if (o.tr) { tracks ??= o.tr.map(() => []); o.tr.forEach((q, k) => tracks[k].push(q)); } onp?.(i/n); } return { cam, i0, tracks: tracks || [], feet: feet[0] ? feet : undefined }; }
   const toGray = (d, n) => { const g = new Uint8Array(n); for (let q = 0, z = 0; q < n; q++, z += 4) g[q] = (d[z]*77 + d[z+1]*150 + d[z+2]*29) >> 8; return g; };
   /* The same follower in a background thread (or in the page if threads aren't available). push(blob|null, hand, body) -> promise of {cam, tr}. */
   const SRC = `let f,c,W,H;onmessage=async e=>{const m=e.data;try{if(m.init){({W,H}=m.init);f=Plates.follower(m.init);c=new OffscreenCanvas(W,H).getContext('2d',{willReadFrequently:true});postMessage({up:1});return}
@@ -106,6 +116,6 @@ const Plates = (() => {
         return { thread: true, push: (blob, hand, body) => order = order.then(() => new Promise((r, j) => { wait.set(++id, [r, j]); w.postMessage({ id, blob, hand, body }); })), close: () => w.terminate() }; } w.terminate(); }
     const f = follower(opts), cv = document.createElement('canvas'); cv.width = opts.W; cv.height = opts.H; const c = cv.getContext('2d', { willReadFrequently: true });
     let order = Promise.resolve(); return { thread: false, close() {}, push: (blob, hand, body) => order = order.then(async () => { let g = null; if (blob) { const im = await createImageBitmap(blob); c.drawImage(im, 0, 0, opts.W, opts.H); im.close(); g = toGray(c.getImageData(0, 0, opts.W, opts.H).data, opts.W*opts.H); } return f(g, hand, body); }) }; }
-  return { follower, background, toGray, load, follow, grad, rim, patch, ncc, find, init, begin, step };
+  return { follower, background, toGray, load, follow, grad, rim, patch, ncc, find, init, begin, step, sole, rise };
 })();
 if (typeof module !== 'undefined') module.exports = Plates;
