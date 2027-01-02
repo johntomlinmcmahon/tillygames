@@ -33,7 +33,8 @@ const LiftStream = (() => {
 
     /* 1. Find the lift. Self-contained frames come about once a second and cost almost nothing to read. */
     const clock = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2, '0')}`;
-    // on.check(id, text): reported only when the app has actually seen it
+    // on.check(id, text): reported only when the app has actually seen it, and corrected if the whole lift shows otherwise
+    let said = ''; const first = l => l === 'jerk' ? 'Jerk from the shoulders detected' : l.includes('squat') ? 'First squat rep seen' : l === 'deadlift' ? 'Bar lifted off the floor' : 'Pull detected';
     if (b-a > 6) { on.status('Finding the lift', .02); await pose.detect(null); const look = async keys => { const co = []; await read(a, b, { keys, rate: 4, gap: keys ? .25 : .3 }, (t, src) => co.push(snap(t, src))); if (keys && V && co.some((f, i) => i && f.t-co[i-1].t > 1.6)) return null;
         for (let i = 0; i < co.length; i++) { alive(); co[i].lm = (await pose.detect(await co[i].blob, i ? (co[i].t-co[i-1].t)*1000 : 33)).out?.lm; on.status('Finding the lift', .02+.1*i/co.length); } return trim(co, a, b); };
       const r = (V && await look(true)) || await look(false); [a, b] = r || [a, Math.min(b, a+40)]; on.check('find', r ? `Lift found between ${clock(a)} and ${clock(b)}` : 'Checking your whole clip'); } else on.check('find', 'Using the part you picked');
@@ -72,7 +73,7 @@ const LiftStream = (() => {
         if (!plan) { const span = k => fs[k-1].t-fs[0].t, look = k => { let p = null; try { p = Lift.plan(frames(k), asp); } catch (e) { if (k === n && all) throw e; } return p; };
           for (let k = lastPlan ? lastPlan+5 : 12; !plan && k <= n; k += 5) { lastPlan = k; if (span(k) <= 1) continue; let p = null; try { p = Lift.plan(frames(k), asp); } catch { } if (p && p.ready <= span(k)) { plan = p; sN = k; } }      // at 12, 17, 22... frames, however many have arrived
           if (!plan && all) { plan = look(n); sN = n; } if (!plan) { await news(); continue; }
-          { const p = plan; S = p.S; time.plan = performance.now(); on.check('pull', p.lift === 'jerk' ? 'Jerk from the shoulders detected' : p.lift.includes('squat') ? 'First squat rep seen' : p.lift === 'deadlift' ? 'Bar lifted off the floor' : 'Pull detected'); on.check('view', `Filmed from ${({ side: 'the side', front: 'the front', back: 'behind' })[S.view] || 'a ' + S.view}`); bg = await Plates.background({ W, H, plan: { still: p.still, c: p.c, rad: p.rad } }); } }
+          { const p = plan; S = p.S; time.plan = performance.now(); said = p.lift; on.check('pull', first(said)); on.check('view', `Filmed from ${({ side: 'the side', front: 'the front', back: 'behind' })[S.view] || 'a ' + S.view}`); bg = await Plates.background({ W, H, plan: { still: p.still, c: p.c, rad: p.rad } }); } }
         // Hand positions are smoothed over later frames too, so they're worked out in steps of six frames and never from "whatever is in so far".
         for (let more = true; more;) { const upto = all && sN === n ? n : sN-4; while (pushed < upto && !plateFault) { const i = pushed++, p = S.P[i], X = p.map(q => q.x), Y = p.map(q => q.y), still = held[i] && !plan.still.includes(i) && i !== 0;
           bg.push(still ? null : await fs[i].blob, { l: { x: p[15].x, y: p[15].y }, r: { x: p[16].x, y: p[16].y } }, [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]).then(o => { cam.push(o.cam); if (o.tr) { if (!tracks) on.check('plates', o.tr.length > 1 ? 'Both plates found' : o.tr.length ? 'One plate found' : 'No plates found, using her hands instead'.replace('her', 'your')); tracks ??= o.tr.map(() => []); o.tr.forEach((q, k) => tracks[k].push(q)); } wake(); }, e => { console.warn('plates', e); plateFault = true; wake(); }); }
@@ -80,7 +81,8 @@ const LiftStream = (() => {
         const m = plateFault ? n : Math.min(cam.length, n), finish = all && (plateFault || cam.length >= n);
         if (finish || (m-lastN >= 6 && m > plan.still.at(-1)+12)) { lastN = m; const found = plateFault ? null : { cam: cam.slice(0, m), i0: plan.still.at(-1), tracks: (tracks || []).map(t => t.slice(0, m-plan.still.at(-1))) };
           let lift = null; try { lift = Lift.detect(Lift.prepare(frames(m), asp)); } catch { if (finish) lift = plan.lift; }
-          if (lift) try { const r = Lift.analyze(frames(m), asp, { found, lift }); rep = r; } catch (e) { if (finish) throw e; }
+          if (lift) try { const r = Lift.analyze(frames(m), asp, { found, lift }); rep = r; if (first(lift) !== first(said)) { said = lift; on.check('pull', first(said)); } } catch (e) { if (finish) throw e; }
+          if (finish && tracks?.length && !rep.S.ruler) on.check('plates', 'Plates weren’t clear enough to measure from');
           if (finish) { time.end = performance.now(); rep.time = { total: (time.end-time.start)/1000, find: (time.found-time.start)/1000, read: (time.read-time.found)/1000, pose: (time.pose-time.found)/1000, each: spent/count, tracked: count, frames: n, fast: !!V, threads: pose.thread && bg.thread }; on.done(rep); return rep; }
           if (rep) on.update(rep, fs[m-1].t-fs[0].t); }
         await news(); }
