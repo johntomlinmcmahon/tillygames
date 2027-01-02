@@ -6,8 +6,11 @@ const LiftStream = (() => {
   const GAP = 1/31, wait = ms => new Promise(r => setTimeout(r, ms));
   const once = (el, ok, ms = 8000) => new Promise((r, j) => { const t = setTimeout(() => { off(); j(new Error('timeout')); }, ms), y = () => { off(); r(); }, n = () => { off(); j(new Error('decode')); }, off = () => { clearTimeout(t); el.removeEventListener(ok, y); el.removeEventListener('error', n); }; el.addEventListener(ok, y); el.addEventListener('error', n); });
   async function seek(v, t) { t = Math.max(0, Math.min(t, v.duration-.02)); if (Math.abs(v.currentTime-t) < .001) return; const p = once(v, 'seeked'); v.currentTime = t; await p; }
+  async function reopen(v) { const u = v.src || v.dataset.src; const p = once(v, 'loadeddata', 10000); v.src = u; v.load(); await p; }
   /* Plan B for reading: step through the clip at fixed times. Playing it is quicker but drops different frames each time, so that is only the last resort. */
-  async function playThrough(v, a, b, rate, gap, alive, onFrame) { let last = -1, stuck = false; try { for (let k = 0, t = a; t <= b; t = a + ++k*gap) { alive(); await seek(v, t); last = t; onFrame(t, v); } return; } catch (e) { if (e.message !== 'timeout' || !v.requestVideoFrameCallback) throw e; console.warn('stepping stalled, playing instead'); }
+  async function playThrough(v, a, b, rate, gap, alive, onFrame) { let last = -1, stuck = false, k = 0;
+    for (let tries = 0; ;) { try { for (let t; (t = a + k*gap) <= b; k++) { alive(); await seek(v, t); last = t; onFrame(t, v); } return; }
+      catch (e) { if (e.message === 'stop') throw e; console.warn('stepping failed at', (a + k*gap).toFixed(2), e.message); if (tries++ < 3) { await wait(300*tries); await reopen(v).catch(() => {}); continue; } if (!v.requestVideoFrameCallback) throw e; break; } }      // phones sometimes take the player away for a moment: open the file again and carry on from the same frame
     { v.playbackRate = rate; await new Promise((res, rej) => { let beat = performance.now(), end = false; const fin = (f, x) => { if (end) return; end = true; clearInterval(w); v.pause(); f(x); };
         const w = setInterval(() => { try { alive(); } catch (e) { return fin(rej, e); } if (v.ended) fin(res); else if (performance.now()-beat > 4000) { stuck = true; fin(res); } }, 200);
         const cb = (_, m) => { if (end) return; beat = performance.now(); const t = m.mediaTime; if (t >= a-.02 && (last < 0 || t-last >= gap*.8)) { last = t; onFrame(t, v); } if (t >= b) fin(res); else v.requestVideoFrameCallback(cb); };
@@ -24,12 +27,15 @@ const LiftStream = (() => {
     const s = Math.min(1, 720/Math.max(video.videoWidth, video.videoHeight)), W = Math.round(video.videoWidth*s), H = Math.round(video.videoHeight*s), asp = W/H, time = { start: performance.now() };
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { alpha: false, willReadFrequently: true }), tw = Math.round(W/8), th = Math.round(H/8), tc = Object.assign(document.createElement('canvas'), { width: tw, height: th }).getContext('2d', { willReadFrequently: true });
     let V = await FastVideo.open(file); Plates.load(); let jobs = 0;
-    const snap = (t, src) => { V && src !== video ? FastVideo.paint(c, src, V.rot, W, H) : c.drawImage(src, 0, 0, W, H); jobs++; return { t, blob: new Promise(r => cv.toBlob(x => { jobs--; r(x); }, 'image/jpeg', .82)) }; };
+    // The preview holds one of the phone's few video decoders. Hand it back while the fast reader works, and restore it afterwards.
+    const url = video.src; if (V) { video.dataset.src = url; video.removeAttribute('src'); video.load(); }
+    const snap = (t, src) => { V && src !== video ? FastVideo.paint(c, src, V.rot, W, H) : c.drawImage(src, 0, 0, W, H); jobs++; return { t, blob: picture() }; };
+    const picture = () => { const p = new Promise((r, j) => cv.toBlob(x => { jobs--; x ? r(x) : j(new Error('memory')); }, 'image/jpeg', .82)); p.catch(() => {}); return p; };      // no picture back means the phone is out of memory
     const ready = async () => { while (jobs > 6) { await wait(3); alive(); } };
     const read = async (a, b, { keys, rate, gap }, onFrame) => { let last = -1; const take = (t, src) => { if (last >= 0 && t-last < gap*.8) return; last = t; onFrame(t, src); };
-      while (V) { try { await FastVideo.run(V, last < 0 ? a : last+gap*.8, b, { keys, alive, ready, onFrame: take }); if (last >= 0) return; } catch (e) { if (e.message === 'stop') throw e; console.warn('fast read failed, trying another way', e.message); }
+      let again = true; while (V) { try { await FastVideo.run(V, last < 0 ? a : last+gap*.8, b, { keys, alive, ready, onFrame: take }); if (last >= 0) return; } catch (e) { if (e.message === 'stop') throw e; console.warn('fast read failed, trying another way', e.message); if (again && e.message !== 'stall') { again = false; await wait(400); continue; } }
         V = await FastVideo.soft(V); }
-      await playThrough(video, last < 0 ? a : last+gap, b, rate, gap, alive, take); };
+      if (!video.getAttribute('src')) await reopen(video); await playThrough(video, last < 0 ? a : last+gap, b, rate, gap, alive, take); };
 
     /* 1. Find the lift. Self-contained frames come about once a second and cost almost nothing to read. */
     const clock = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2, '0')}`;
@@ -87,5 +93,5 @@ const LiftStream = (() => {
           if (rep) on.update(rep, fs[m-1].t-fs[0].t); }
         await news(); }
     } finally { bg?.close(); over = true; } }
-  return { run };
+  return { run: async o => { const v = o.video, u = v.src; try { return await run(o); } finally { if (!v.getAttribute('src') || v.error) { v.src = u; v.load(); v.addEventListener('loadedmetadata', () => { v.currentTime = o.a + .05; }, { once: true }); } } } };
 })();
