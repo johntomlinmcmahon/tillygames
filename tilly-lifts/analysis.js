@@ -7,7 +7,7 @@ const Lift = (() => {
     overFoot: [10, 16], frontTorso: [64, 54], elbowDrop: [12, 20], dip: [8.5, 13.5], dipDrift: [4, 7.5],
     jerkTorso: [80, 72], tilt: [3, 6], kneeCave: [0.85, 0.7], stance: [25, 32], shin: [5, 15], shinBack: [14, 26], backKnee: [114, 170], split: [0.36, 0.66], hipStart: [0.06, 0.66], armLean: [10, 20], armBehind: 5,
     dLean: [17, 25], dMid: [6, 11], dPre: [5, 10], dPath: [5, 9], dArms: [155, 142], lockKnee: [162, 150], lockHip: [158, 146], lean: [12, 20],
-    depth: [2, 9], rise: [7, 13], sBar: [6, 11], heel: [3.5, 6], shift: [4, 7], same: [5, 9], fTorso: [60, 50]
+    depth: [4, 11], rise: [7, 13], sBar: [6, 11], heel: [3.5, 6], shift: [4, 7], same: [5, 9], fTorso: [60, 50]
   };
   // Where each tip comes from. A tip with no entry says so on its card.
   const CA = 'Greg Everett, Catalyst Athletics', cat = (n, t) => [CA, 'https://www.catalystathletics.com/article/' + n + '/' + t + '/'], SRC = {
@@ -78,7 +78,7 @@ const Lift = (() => {
     const body = pct(ok.map(f => size(f.lm)), .8), floor = pct(ok.map(f => m(f.lm, 27, 28)), .5);
     return frames.map(f => { if (!f.lm) return f; const l = f.lm, an = m(l, 27, 28); return an - m(l, 23, 24) < .1*body || Math.abs(an - floor) > .5*body ? { ...f, lm: null, w: null } : f; });
   }
-  function prepare(frames, aspect, found) {
+  function prepare(frames, aspect, found, win) {      // win: [first, last] frame to measure the body in, when only part of the clip is the lift
     frames = onlyLifter(frames);
     const n = frames.length, ts = frames.map(f => f.t);
     if (n < 12 || frames.filter(f => f.lm).length < n * .5) throw new Error('nolifter');
@@ -98,8 +98,8 @@ const Lift = (() => {
     const view = off < 20 ? 'side' : off > 70 ? (sn < 0 ? 'front' : 'back') : (sn < 0 ? 'front corner' : 'back corner');
     const segOf = (p) => d(p[I.an], p[I.kn]) + d(p[I.kn], p[I.hip]) + d(p[I.hip], p[I.sh]);
     // body length: only from frames where the near plate isn't covering the shoulder or ankle (guessed joints stretch it)
-    const cover = found?.tracks.length ? [...found.tracks].sort((a, b) => b[0].b - a[0].b)[0] : null, open = P.filter((_, i) => { const t = cover?.[i-found.i0]; if (!cover) return true; if (!t || t.lost > 3) return i >= found.i0; return [I.sh, I.hip, I.an].every(k => Math.hypot(raw[i][k].x-t.x, raw[i][k].y-t.y) > t.b); });
-    const usable = open.length > 7 ? open : P, seg = pct(usable.map(segOf), .85), mid = (i, ax) => (P[i][15][ax] + P[i][16][ax]) / 2;
+    const cover = found?.tracks.length ? [...found.tracks].sort((a, b) => b[0].b - a[0].b)[0] : null, open = P.filter((_, i) => { if (win && (i < win[0] || i > win[1])) return false; const t = cover?.[i-found.i0]; if (!cover) return true; if (!t || t.lost > 3) return i >= found.i0; return [I.sh, I.hip, I.an].every(k => Math.hypot(raw[i][k].x-t.x, raw[i][k].y-t.y) > t.b); });
+    const usable = open.length > 7 ? open : win ? P.slice(win[0], win[1]+1) : P, seg = pct(usable.map(segOf), .85), hold = found?.rides ? [11, 12] : [15, 16], mid = (i, ax) => (P[i][hold[0]][ax] + P[i][hold[1]][ax]) / 2;      // rides: a squat, where the bar sits on the shoulders
     const plates = found?.tracks.length ? { ...found, tracks: found.tracks.map(tr => tr.map((q, j) => { const m = cam?.[found.i0+j]; return m ? { ...q, ...shift(m, q), b: q.b*Math.hypot(m.a, m.b), o: q.o*Math.hypot(m.a, m.b) } : q; })) } : null;
     const tall = usable.filter(p => segOf(p) > seg*.96), stand = [I.an, I.kn, I.hip, I.sh].map(k => pct(tall.map(p => p[k].y), .5));
     const ruler = plates ? plateScale(plates, seg, i => mid(i, 'y'), stand, c, aspect) : null;
@@ -126,7 +126,7 @@ const Lift = (() => {
         return { shin: deg(Math.atan2(k.x-a.x, k.y-a.y)), knee: (ang(h, k, a) + ang3(q[23+o], q[25+o], q[27+o]))/2, at: ((q[27+o].x-(q[27].x+q[28].x)/2)*c + (q[27+o].z-(q[27].z+q[28].z)/2)*sn)*cw, hip: -h.x }; }; g.legs = [leg(0), leg(1)];
       g.barImg = { x: pair(raw[i], I.wr, 'x'), y: pair(raw[i], I.wr, 'y') }; return g; });
     if (ruler) { ruler.big = found.tracks[ruler.k]; }
-    if (ruler) barFromPlates(F, ts, plates, ruler, c);
+    if (ruler && !found.rides) barFromPlates(F, ts, plates, ruler, c);      // in a squat the plates only set the scale: a stack's outline slips sideways between its front and back plates
     F.forEach((g, i) => { const a = F[Math.max(0, i-1)], b = F[Math.min(n-1, i+1)]; g.vy = (b.bar.y - a.bar.y) / Math.max(1e-3, b.t - a.t) / 100; });
     return { P: raw, F, I, ts, n, ruler, cam, plates: ruler ? found : null, hides: (i, k) => { const t = ruler?.big?.[i-found.i0]; if (!t || t.lost > 3) return false; const p = raw[i][k]; return ((p.x-t.x)/(t.b*Math.max(t.r, .1)))**2 + ((p.y-t.y)/t.b)**2 < 1; }, height, view, off, sigma, seeFeet, seeWidth: Math.abs(sn) > .6, c, cm, ground, aspect, conf: Math.max(L, Rr) };
   }
@@ -136,12 +136,14 @@ const Lift = (() => {
      the hands and the plate rise by the same real distance, so the ratio of their rises in the image corrects for that. */
   const PLATE = 45;
   // One size curve for the whole lift. Distance to the plate changes smoothly with its height, so 1/size is a straight line in y; clear frames count most.
-  function plateSize(tr) { const D = tr.filter(q => !q.lost && q.q > .15); if (D.length < 8) { const m = pct(tr.filter(q => !q.lost).map(q => q.o), .5) || tr[0].b; return () => m; }
+  function plateSize(tr, steady) { const D = tr.filter(q => !q.lost && q.q > .15); if (steady && D.length) { const m = pct(D.map(q => q.o), .5); return () => m; } if (D.length < 8) { const m = pct(tr.filter(q => !q.lost).map(q => q.o), .5) || tr[0].b; return () => m; }
     let w = D.map(q => q.q**3), al = 0, be = 0; const my = mean(D.map(q => q.y)), top = Math.max(...D.map(q => q.y)), low = Math.min(...D.map(q => q.y)), flat = 1e-3;
     for (let it = 0; it < 25; it++) { let W = 0, a = 0, c = 0, d = 0; D.forEach((q, i) => { W += w[i]; a += w[i]/q.o; c += w[i]*q.y; }); a /= W; c /= W; let n = 0; D.forEach((q, i) => { n += w[i]*(q.y-c)*(1/q.o-a); d += w[i]*(q.y-c)**2; }); be = n/(d + W*flat); al = a - be*c;
       w = D.map(q => { const e = (q.o*(al+be*q.y) - 1)/.03; return q.q**3/(1+e*e)**1.5; }); }
     return q => 1/(al + be*Math.max(low, Math.min(top, q.y))); }
-  function plateScale(pl, seg, handY, stand, c, aspect) { const T = pl.tracks.map((tr, k) => { const size = plateSize(tr); return { tr, k, size, cm: PLATE/2/size(tr[0]), good: tr.filter(q => !q.lost).length / tr.length }; }).filter(t => t.good > .05);
+  function plateScale(pl, seg, handY, stand, c, aspect) { let T = pl.tracks.map((tr, k) => { const size = plateSize(tr, pl.rides); return { tr, k, size, cm: PLATE/2/size(tr[0]), good: tr.filter(q => !q.lost).length / tr.length }; }).filter(t => t.good > .05);
+    // In a squat the far plate is small, often half hidden and hard to size. The nearer one gives the same size every time, so measure from that alone.
+    if (pl.rides) T = T.filter(t => t.good > .6).sort((p, q) => p.cm - q.cm).slice(0, 1);
     if (!T.length) return null; let cm;
     // The plate grows and shrinks as it moves nearer or farther, so convert each small move at the size it had right then.
     for (const t of T) { const sz = t.tr.map(q => q.lost ? null : t.size(q)); let y = 0, x = 0, last = 0; t.pos = t.tr.map((q, j) => { if (!j) return { x: 0, y: 0 }; if (sz[j] == null) return null; const u = PLATE/2/((sz[j]+sz[last])/2); y += (t.tr[last].y-q.y)*u; x += (q.x-t.tr[last].x)*u; last = j; return { x, y }; }); }
@@ -154,9 +156,9 @@ const Lift = (() => {
     else { // One plate: its size gives its distance (a phone's main lens sees about 0.75 x the long side per unit distance), and the lifter's midline is
       // about 72 cm further along the bar. The rise of the hands against the plate is a noisier second opinion; it takes over if they clash (a zoomed lens).
       const l = link[0], s0 = l.t.size({ y: l.mp + l.be*(stand[2]-l.mh) }), D = .75*Math.max(1, aspect)*PLATE/(2*s0), geo = 1 + 72*Math.abs(c)/D;
-      cm = PLATE/2/s0 * (Math.abs(Math.log(geo/l.be)) > .35 ? l.be : geo**.75 * l.be**.25); }
+      cm = PLATE/2/s0 * (pl.rides ? geo : Math.abs(Math.log(geo/l.be)) > .35 ? l.be : geo**.75 * l.be**.25); }
     const h = cm * seg / .779, big = [...T].sort((p, q) => p.cm - q.cm)[0]; return h > (T.length > 1 ? 138 : 150) && h < (T.length > 1 ? 212 : 200) ? { cm, T, k: big.k } : null; }      // outside that, these aren't full-size plates
-  function barFromPlates(F, ts, pl, ruler, c) { const n = F.length, i0 = pl.i0, h0 = { ...F[i0].bar }, res = [];
+  function barFromPlates(F, ts, pl, ruler, c) { const n = F.length, i0 = pl.i0, res = []; const h0 = { ...F[i0].bar };
     for (const t of ruler.T) { const e = F.map((g, i) => { if (i < i0) return { x: 0, y: 0 }; const q = t.pos[i-i0]; if (!q) return null; return { y: q.y - (g.bar.y-h0.y), x: Math.abs(c) > .5 ? q.x/c - (g.bar.x-h0.x) : 0 }; });
       const idx = e.map((q, i) => q ? i : -1).filter(i => i >= 0); let k = 0; res.push({ w: t.good, e: e.map((q, i) => { if (q) return q; while (k < idx.length-1 && idx[k+1] < i) k++; const a = idx[k], b = idx[Math.min(k+1, idx.length-1)], m = b > a ? Math.min(1, (i-a)/(b-a)) : 0; return { x: e[a].x*(1-m)+e[b].x*m, y: e[a].y*(1-m)+e[b].y*m }; }) }); }
     const W = res.reduce((a, q) => a + q.w, 0), xs = [], ys = []; for (let i = 0; i < n; i++) { xs.push(F[i].wr.x + res.reduce((a, q) => a + q.e[i].x*q.w, 0)/W); ys.push(F[i].wr.y + res.reduce((a, q) => a + q.e[i].y*q.w, 0)/W); }
@@ -255,28 +257,36 @@ const Lift = (() => {
   }
 
   let close = false;      // a result just inside its limit is fine as a tip, but not something to celebrate in a video
-  const grade = (x, [w0, f0], up, tol = 0) => { const w = up ? w0 - tol : w0 + tol; close = Math.abs(x-w) < Math.abs(f0-w0)*.3; const f = up ? f0 - tol : f0 + tol; return up ? (x >= w ? 'good' : x >= f ? 'watch' : 'fix') : (x <= w ? 'good' : x <= f ? 'watch' : 'fix'); };
+  /* near: past the limit, but by less than the tracker can measure (it reads a little differently on each phone). That is shown as a close call, never as a fault.
+     The margin is 30% of the way from 'watch' to 'fix', or the extra room already given for the camera angle, whichever is bigger. */
+  let near = false;
+  const grade = (x, [w0, f0], up, tol = 0) => { const s = up ? -1 : 1, v = s*x, w = s*w0 + tol, f = s*f0 + tol, m = s*w0 + Math.max(tol, Math.abs(f0-w0)*.3); close = Math.abs(v-w) < Math.abs(f0-w0)*.3; near ||= v > w && v <= m; return v <= m ? 'good' : v <= f ? 'watch' : 'fix'; };
 
   /* First look, before the plates are known: which lift, when the bar is still, and where to look for plates. */
-  function plan(frames, aspect) { const S = prepare(frames, aspect), lift = detect(S), set = lift === 'deadlift' ? deadReps(S) : STRENGTH.has(lift) ? squatReps(S) : null, i1 = set ? set[0].L ?? set[0].A : lift === 'jerk' ? jerk(S, 0).S0 : pull(S).L, still = [];
+  /* A walkout or a trip back to the stands puts the lifter nearer to or farther from the phone, so a squat's body size comes from the reps alone. */
+  function inReps(S, frames, aspect, found) { const q = squatReps(S); return q.length ? prepare(frames, aspect, found, [Math.max(0, q[0].A-8), Math.min(S.n-1, q.at(-1).U+4)]) : S; }
+  function plan(frames, aspect) { let S = prepare(frames, aspect); const lift = detect(S); if (lift.includes('squat')) { const Z = inReps(S, frames, aspect); if (squatReps(Z).length) S = Z; } const set = lift === 'deadlift' ? deadReps(S) : STRENGTH.has(lift) ? squatReps(S) : null, i1 = set ? set[0].L ?? set[0].A : lift === 'jerk' ? jerk(S, 0).S0 : pull(S).L, still = [];
     for (let k = 0; k < 6; k++) { const i = at(S, Math.max(S.ts[0], S.ts[i1] - .75 + k*.14)); if (i <= i1 && !still.includes(i)) still.push(i); }
+    // A squat never has the bar at rest: it sways after the walkout. So vote while the lifter goes down instead. The plates go down too; posts, posters and spare plates don't.
+    const squat = set && lift !== 'deadlift'; if (squat) { const q = set[0], y = i => S.P[i][11].y + S.P[i][12].y, a = at(S, S.ts[q.A] - .15); let b = q.A; while (b < q.B && y(b) - y(q.A) < .45*(y(q.B) - y(q.A))) b++; still.length = 0; for (let k = 0; k < 6; k++) { const i = Math.round(a + (b-a)*k/5); if (!still.includes(i)) still.push(i); } }
     const ready = set ? S.ts[set[0].end] + .3 : lift === 'jerk' ? S.ts[jerk(S, 0).v] + .8 : S.ts[pull(S).v] + .2;
     const settled = set ? S.ts[set[0].end] + .3 : lift === 'jerk' ? S.ts[jerk(S, 0).v] + .8 : S.ts[pull(S).v] + .85;
-    return { lift, S, ready, settled, still: still.length ? still : [i1], c: Math.abs(S.c), rad: PLATE/2/S.cm, body: S.P.map(p => [Math.min(...p.map(q => q.x)), Math.min(...p.map(q => q.y)), Math.max(...p.map(q => q.x)), Math.max(...p.map(q => q.y))]), hands: S.P.map(p => ({ l: { x: p[15].x, y: p[15].y }, r: { x: p[16].x, y: p[16].y } })) }; }
+    const grip = squat ? [11, 12] : [15, 16];      // where the bar is held: on the shoulders in a squat, where the hands are often hidden or tucked up
+    return { lift, S, ready, settled, grip, rides: !!squat, still: still.length ? still : [i1], c: Math.abs(S.c), rad: PLATE/2/S.cm, body: S.P.map(p => [Math.min(...p.map(q => q.x)), Math.min(...p.map(q => q.y)), Math.max(...p.map(q => q.x)), Math.max(...p.map(q => q.y))]), hands: S.P.map(p => ({ l: { x: p[grip[0]].x, y: p[grip[0]].y }, r: { x: p[grip[1]].x, y: p[grip[1]].y } })) }; }
 
   function analyze(frames, aspect, opt = {}) {
-    let S = prepare(frames, aspect, opt.found); const lift = opt.lift || detect(S);
+    let S = prepare(frames, aspect, opt.found); const lift = opt.lift || detect(S), fit = (S, found) => { if (!lift.includes('squat')) return S; const Z = inReps(S, frames, aspect, found); return squatReps(Z).length === squatReps(S).length ? Z : S; }; S = fit(S, opt.found);
     if (S.ruler && lift.includes('squat')) {      // a plate on the bar goes down with the lifter. One that stays put is part of the rack or the wall.
-      const q = squatReps(S)[0], t = S.ruler.big, a = q && t[q.A-opt.found.i0], b = q && t[q.B-opt.found.i0], sh = i => (S.P[i][11].y+S.P[i][12].y)/2;
-      if (q && (!a || !b || b.y - a.y < .5*(sh(q.B) - sh(q.A)))) S = prepare(frames, aspect, { ...opt.found, tracks: [] }); }
+      const q = squatReps(S)[0], t = S.ruler.big, i0 = opt.found.i0, k0 = q && Math.max(q.A, i0), a = q && t[k0-i0], b = q && t[q.B-i0], sh = i => (S.P[i][11].y+S.P[i][12].y)/2;
+      if (q && (!a || !b || b.y - a.y < .5*(sh(q.B) - sh(k0)))) { const bare = { ...opt.found, tracks: [] }; S = fit(prepare(frames, aspect, bare), bare); } }
     const F = S.F, I = S.I, tx = (S.sigma - SI)*1.2, td = (S.sigma - SI)*2;   // tx, td: extra room (cm, degrees) when the angle hides depth
     const phases = [], out = [];
     const ph = (id, name, i, note) => phases.push({ id, name, i, t: S.ts[i], note });
     const mid5 = (i, f) => pct(S.F.slice(Math.max(0, i-2), i+3).map(f), .5);      // the middle of five frames, so one shaky frame can't decide a check
     const hiddenAt = [], NEED = { elbows: [I.sh, I.el], rack: [I.sh], jtorso: [I.sh], arms: [I.sh, I.el], extend: [I.hip, I.kn], depth: [I.hip, I.kn], lockcatch: [I.el], lockjcatch: [I.el], hips: [I.sh, I.hip], over: [I.sh], ahead: [I.sh] };
     const due = {}; let pullDue = null, jerkDue = null;
-    const add = o => { o.close ??= close; close = false; if ((o.need || NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['ahead','hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend','dstart','dmid','dshoot','dpath','dback','sshoot','sbar'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
-      Object.assign(o, o[o.verdict] || o.watch || {}); if (o.verdict === 'fix' && !o.fix) Object.assign(o, o.watch); delete o.good; delete o.watch; delete o.fix; const D = o.phase[0] === 'j' || o.phase === 'dip' ? jerkDue : pullDue; o.due = D?.[o.id] ?? D?.rest ?? 0; out.push(o); };
+    const add = o => { o.close ??= close; o.near ??= near; o.near &&= o.verdict === 'good'; close = near = false; if ((o.need || NEED[o.id] || []).some(k => S.hides(o.key, k))) { hiddenAt.push(o.id); return; } if (o.id === 'feet' && !S.seeFeet) return; if (o.id === 'feet' && X.feetHidden) { hiddenAt.push('feet'); return; } o.rough = S.sigma > 2.6 && ['ahead','hips','over','close','loop','feet','overfoot','dipline','rack','jtorso','extend','dstart','dmid','dshoot','dpath','dback','sshoot','sbar'].includes(o.id); o.i0 = Math.max(0, at(S, S.ts[o.key] - (o.pre ?? .5))); o.i1 = Math.min(S.n-1, at(S, S.ts[o.key] + (o.post ?? .35)));
+      Object.assign(o, o.near ? { ...o.watch, title: o.watch.title + ', but only just', saw: 'This is right at the limit. The difference is smaller than a phone video can measure, so it isn’t counted as a fault.' } : o[o.verdict] || o.watch || {}); if (o.verdict === 'fix' && !o.fix) Object.assign(o, o.watch); delete o.good; delete o.watch; delete o.fix; const D = o.phase[0] === 'j' || o.phase === 'dip' ? jerkDue : pullDue; o.due = D?.[o.id] ?? D?.rest ?? 0; out.push(o); };
     const arm = [I.sh, I.el, I.wr], leg = [I.hip, I.kn, I.an], hipJ = [I.sh, I.hip, I.kn], back = [I.sh, I.hip];
     const front = S.off > 80; const X = {};
 
@@ -295,8 +305,8 @@ const Lift = (() => {
         const hs = (F[L].hip.y - F[L].kn.y) / Math.max(5, F[L].sh.y - F[L].kn.y), lowHip = hs < T.hipStart[0];
         // Shoulder over the bar as it leaves the floor: how far the line from bar to shoulder leans from vertical (middle of the last frames before lift-off).
         const mid = a => a.sort((x, y) => x - y)[a.length >> 1], last = F.slice(Math.max(0, L-4), L+1), fwd = mid(last.map(g => g.sh.x - g.bar.x)), lean = mid(last.map(g => Math.atan2(g.sh.x - g.bar.x, Math.max(10, g.sh.y - g.bar.y)) * 180/Math.PI));
-        const leanV = lean >= 0 ? grade(lean, T.armLean, false, td) : lean < -T.armBehind - td ? 'watch' : 'good', legsOk = hs >= T.hipStart[0] && hs <= T.hipStart[1], seen = !S.hides(L, I.sh);
-        if (!X.hang) add({ id: 'ahead', key2: lean < 0 ? 'behindbar' : 'ahead', phase: 'setup', key: L, pre: .35, post: .35, weight: 7, verdict: leanV, hl: [I.sh, I.wr], kind: 'overbar',
+        const leanV = lean >= 0 ? grade(lean, T.armLean, false, td) : lean < -T.armBehind - td ? 'watch' : 'good', nearLean = near, legsOk = hs >= T.hipStart[0] && hs <= T.hipStart[1], seen = !S.hides(L, I.sh);
+        near = false; if (!X.hang) add({ id: 'ahead', near: nearLean, key2: lean < 0 ? 'behindbar' : 'ahead', phase: 'setup', key: L, pre: .35, post: .35, weight: 7, verdict: leanV, hl: [I.sh, I.wr], kind: 'overbar',
           measure: `At lift-off: shoulder about ${R(Math.abs(fwd))} cm ${fwd >= 0 ? 'in front of' : 'behind'} the bar, arms ${R(Math.abs(lean))}° from vertical`,
           good: { title: 'Shoulders start over the bar', saw: 'Your arms hang close to straight down as the bar leaves the floor.', why: 'You start balanced, and your legs and back share the work.', cue: 'Shoulders over, push the floor.', drill: 'Reinforce it: hold your start position for 2 seconds before each warm-up rep.' },
           watch: lean < 0 ? { title: 'Shoulders start behind the bar', saw: 'Your shoulders are behind the bar as it leaves the floor.', why: 'That usually puts your weight on your heels, and you have to swing forward before you can lift well.', cue: 'Chest over the bar, whole foot down.', drill: 'Lift-offs from a 2-second hold with the shoulders over the bar, 4 sets of 3, light.' }
@@ -423,9 +433,10 @@ const Lift = (() => {
       const H = S.height, dead = lift === 'deadlift', frontS = lift === 'frontsquat'; const byHand = { ...S, F: F.map(g => ({ ...g, bar: g.wr })) }; let reps = dead ? deadReps(S) : squatReps(S); if (!reps.length) reps = dead ? deadReps(byHand) : []; const got = {}, hidden = {}, N = () => reps.length;
       if (!reps.length) throw new Error('nolift'); X.reps = reps.length;
       // No plate to follow? In a squat the bar sits on the shoulders, and those are steadier to draw and time than hands a rack can hide.
-      if (!dead && !S.ruler) { F.forEach((g, i) => { const p = S.P[i]; g.barImg = { x: (p[11].x+p[12].x)/2, y: (p[11].y+p[12].y)/2 }; g.path = { x: g.sh.x, y: g.sh.y }; }); const v = F.map((g, i) => { const a = Math.max(0, i-2), b = Math.min(S.n-1, i+2); return (F[b].sh.y-F[a].sh.y)/100/(S.ts[b]-S.ts[a]); }); F.forEach((g, i) => { g.vy = v[i]; g.bar = frontS || S.off > 45 ? g.path : g.bar; }); }
+      if (!dead) F.forEach((g, i) => { const p = S.P[i]; g.barImg = { x: (p[11].x+p[12].x)/2, y: (p[11].y+p[12].y)/2 }; });
+      const byPlate = S.ruler && !S.plates?.rides; if (!dead && !byPlate) { F.forEach(g => { g.path = { x: g.sh.x, y: g.sh.y }; }); const v = F.map((g, i) => { const a = Math.max(0, i-2), b = Math.min(S.n-1, i+2); return (F[b].sh.y-F[a].sh.y)/100/(S.ts[b]-S.ts[a]); }); F.forEach((g, i) => { g.vy = v[i]; g.bar = frontS || S.off > 45 ? g.path : g.bar; }); }
       const mid = g => (g.he.x + g.to.x)/2, medOf = (a, b, f) => pct(F.slice(Math.max(0, a), Math.min(S.n, b+1)).map(f), .5), leg = g => deg(Math.atan2(g.hip.y - g.an.y, g.hip.x - g.an.x));
-      const put = (n, o, sev) => { if ((o.need || []).some(k => S.hides(o.key, k))) { hidden[o.id] = 1; return; } (got[o.id] ??= []).push({ ...o, n, sev, close }); close = false; };
+      const put = (n, o, sev) => { if ((o.need || []).some(k => S.hides(o.key, k))) { hidden[o.id] = 1; return; } (got[o.id] ??= []).push({ ...o, n, sev, close, near: near && o.verdict === 'good' }); close = near = false; };
       const arm = [I.sh, I.el, I.wr], legs = [I.hip, I.kn, I.an];
       reps.forEach((q, n) => dead ? pullRep(q, n) : squatRep(q, n));
 
@@ -487,17 +498,17 @@ const Lift = (() => {
         const sure = planted || Math.max(...roam) < 1.4*Math.min(...roam) ? -1 : roam[0] < roam[1] ? 0 : 1;      // the leg that holds still is the one it can really see
         if (!planted) for (const id of [...(S.seeFeet ? ['sbar'] : []), ...(S.off < 65 ? ['sheels'] : []), ...(S.seeWidth ? ['sknees'] : []), ...(S.seeWidth && S.off > 72 ? ['sshift'] : [])]) hidden[id] = 1;
         const g = F[B], s0 = at(S, S.ts[A] - .25), base = k => medOf(s0, A, k), dep = sure < 0 ? medOf(B-2, B+2, g => g.hip.y - g.kn.y) : pct([-2, -1, 0, 1, 2].map(d => { const q = S.P[Math.max(0, Math.min(S.n-1, B+d))]; return (q[25+sure].y - q[23+sure].y)*S.cm; }), .5), half = at(S, S.ts[B] + .55*(S.ts[U]-S.ts[B])), D = frontS ? 'f' : 's';
-        put(n, { id: 'sdepth', key2: D+'depth', phase: 'bottom', key: B, pre: 1, post: .5, weight: 8, need: [I.hip, I.kn], hl: sure < 0 ? legs : [23+sure, 25+sure, 27+sure], kind: 'angle', deg: sure < 0 ? g.knee : ang(S.P[B][23+sure], S.P[B][25+sure], S.P[B][27+sure]), verdict: grade(dep, T.depth, false, 2),
+        put(n, { id: 'sdepth', key2: D+'depth', phase: 'bottom', key: B, pre: 1, post: .5, weight: 8, need: [I.hip, I.kn], hl: sure < 0 ? legs : [23+sure, 25+sure, 27+sure], kind: 'angle', deg: sure < 0 ? g.knee : ang(S.P[B][23+sure], S.P[B][25+sure], S.P[B][27+sure]), verdict: grade(dep, T.depth),
           measure: Math.abs(dep) < 1 ? 'Hips level with your knees at the bottom' : `Hips about ${R(Math.abs(dep))} cm ${dep > 0 ? 'above' : 'below'} your knees at the bottom`,
           good: { title: 'Good depth', saw: 'Your hips get down to about knee level or lower.', why: frontS ? 'Full depth builds the legs you need to stand up cleans.' : 'You train the whole range, and it is about what a meet judge looks for.', cue: 'Same depth every rep.', drill: 'Reinforce it: one paused set at the end of your warm-ups.' },
           watch: { title: 'Squat is a bit high', saw: 'You turn around before your hips get down to your knees.', why: frontS ? 'Stopping short leaves you weak in the bottom of a clean.' : 'In a meet the hip crease has to drop below the top of the knee.', cue: 'Sit down between your hips.', drill: `Paused ${frontS ? 'front ' : ''}squats, 3 seconds at the bottom, 4 sets of 3. Drop the weight until you reach full depth, as long as it doesn’t hurt.` } }, dep);
         // The bar sits on the shoulders, so the line from hip to bar gives the trunk angle even when a plate covers the shoulder.
-        const shift0 = base(mid) - base(g => g.bar.x), tr = g => S.ruler && !frontS ? deg(Math.atan2(g.bar.y-g.hip.y, g.bar.x+shift0-g.hip.x)) : g.torso, lo = arg(S, B, half, g => -tr(g)), shoot = tr(g) - tr(F[lo]);
-        put(n, { id: 'sshoot', key2: D+'shoot', phase: 'drive', key: lo, pre: S.ts[lo]-S.ts[B]+.25, post: .5, weight: 8, need: S.ruler && !frontS ? [I.hip] : [I.sh, I.hip], hl: [I.sh, I.hip], kind: 'line', verdict: grade(shoot, T.rise, false, td),
+        const shift0 = base(mid) - base(g => g.bar.x), tr = g => byPlate && !frontS ? deg(Math.atan2(g.bar.y-g.hip.y, g.bar.x+shift0-g.hip.x)) : g.torso, lo = arg(S, B, half, g => -tr(g)), shoot = tr(g) - tr(F[lo]);
+        put(n, { id: 'sshoot', key2: D+'shoot', phase: 'drive', key: lo, pre: S.ts[lo]-S.ts[B]+.25, post: .5, weight: 8, need: byPlate && !frontS ? [I.hip] : [I.sh, I.hip], hl: [I.sh, I.hip], kind: 'line', verdict: grade(shoot, T.rise, false, td),
           measure: `Trunk tips ${R(Math.max(0, shoot))}° further forward on the way up`,
           good: { title: 'Hips and chest rise together', saw: 'Your trunk keeps its angle as you drive out of the bottom.', why: 'Your legs do the work, and the bar stays over your feet.', cue: 'Push your upper back into the bar.', drill: 'Reinforce it: paused squats, 3 sets of 3.' },
           watch: { title: 'Hips shoot up first', saw: 'Out of the bottom your hips rise faster than your chest, so you tip forward.', why: 'The lift turns into a good morning. It often means your quads are the weak link.', cue: frontS ? 'Elbows up, drive your shoulders into the bar.' : 'Drive your traps back into the bar.', drill: frontS ? 'Paused front squats, 4 sets of 3, leading up with the elbows.' : 'Front squats or split squats, 3 sets of 8, plus paused back squats at 60–70%.' } }, shoot);
-        if (!S.ruler && S.off > 45 && S.seeFeet) hidden.sbar = 1;      // no plate to follow and a steep angle: too rough to judge
+        if (!byPlate && S.off > 45 && S.seeFeet) hidden.sbar = 1;      // no plate to follow and a steep angle: too rough to judge
         else if (planted && S.seeFeet) { let going = A; while (going < B && F[going].hip.y > F[A].hip.y - .04*H) going++; const k = g => g.bar.x - g.an.x, drift = b0 => { const e = arg(S, going, half, g => Math.abs(k(g)-b0)); return { e, off: medOf(e-1, e+1, k) - b0 }; }, { e, off } = [drift(base(k)), drift(medOf(U-2, at(S, S.ts[U] + .25), k))].sort((a, b) => Math.abs(a.off) - Math.abs(b.off))[0];      // compared with standing before or after, whichever is closer: feet often still shuffle as the rep starts
           put(n, { id: 'sbar', phase: 'bottom', key: e, pre: .8, post: .5, weight: 8, hl: [], kind: 'path', verdict: grade(Math.abs(off), T.sBar, false, tx), measure: Math.abs(off) < 1.5 ? 'Bar stays over the same spot' : `Bar moves up to ${R(Math.abs(off))} cm ${off > 0 ? 'forward' : 'back'} from where you stood`,
             good: { title: 'Bar stays over your feet', saw: 'The bar goes down and up over the same part of your foot.', why: 'You stay balanced, so all your effort goes into the lift.', cue: 'Whole foot, straight line.', drill: 'Reinforce it: film one set from the side each week and compare.' },

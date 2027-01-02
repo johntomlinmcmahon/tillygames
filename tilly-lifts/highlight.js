@@ -34,13 +34,13 @@ const Highlight = (() => {
   /* The suggested moments: three to five, with at least one of each kind the report has (fix, work on, nailed). After that, faults in the report's order,
      then the best habits. Moments too close together in time would feel stuck, so the extra ones are spread out. */
   const MAX = 8, sure = (a, b) => !!a.close - !!b.close || !!a.rough - !!b.rough || b.weight - a.weight, inTime = (a, b) => a.key - b.key || (a.verdict === 'good') - (b.verdict === 'good');
-  function moments(rep) { const T = rep.S.ts, all = rep.findings, of = v => all.filter(f => f.verdict === v), bad = all.filter(f => f.verdict !== 'good'), good = of('good').sort(sure), out = [];
+  function moments(rep) { const T = rep.S.ts, all = rep.findings.filter(f => !f.near), of = v => all.filter(f => f.verdict === v), bad = all.filter(f => f.verdict !== 'good'), good = of('good').sort(sure), out = [];
     const clash = (f, gap) => out.some(o => Math.abs(T[o.key]-T[f.key]) < gap || caption(o) === caption(f)), take = (list, max, gap) => { for (const f of list) if (out.length < max && !out.includes(f) && !clash(f, gap)) out.push(f); };
     for (const list of [of('fix'), of('watch'), good]) if (list.length) out.push(list.find(f => !clash(f, .2)) || list.find(f => !clash(f, .06)) || list[0]);
     take(bad, good.length ? 4 : 5, .2); const seen = new Set(out.map(f => f.phase)), fresh = good.filter(f => !seen.has(f.phase) && seen.add(f.phase)); take(fresh, Math.min(5, Math.max(4, out.length)), .25); take(good, 3, .25); take(good, 3, .12); take(bad, 3, .06); return out.sort(inTime); }
-  const strengths = rep => { const T = rep.S.ts, out = []; for (const gap of [.3, .12]) for (const f of rep.findings.filter(f => f.verdict === 'good').sort(sure)) if (out.length < 4 && !out.includes(f) && !out.some(o => Math.abs(T[o.key]-T[f.key]) < gap || caption(o) === caption(f))) out.push(f); return out.sort(inTime); };
-  /* Everything that can be shown, in the order it happens in the lift. */
-  const choices = rep => [...rep.findings].sort(inTime);
+  const strengths = rep => { const T = rep.S.ts, out = []; for (const gap of [.3, .12]) for (const f of rep.findings.filter(f => f.verdict === 'good' && !f.near).sort(sure)) if (out.length < 4 && !out.includes(f) && !out.some(o => Math.abs(T[o.key]-T[f.key]) < gap || caption(o) === caption(f))) out.push(f); return out.sort(inTime); };
+  /* Everything that can be shown, in the order it happens in the lift. Close calls are neither a strength nor a fault, so they stay out. */
+  const choices = rep => rep.findings.filter(f => !f.near).sort(inTime);
 
   /* Every picture of the finished video: which moment of the source it shows and what is on top of it. */
   function timeline(rep, M) { const T = rep.S.ts, end = T[rep.S.n-1], P = rep.phases, out = [], first = T[M[0].key], begin = Math.max(0, first - 1.7); let s = begin;
@@ -77,7 +77,7 @@ const Highlight = (() => {
     for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.42e02a', 'avc1.640032']) for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) { const c = { codec, width: W, height: H, framerate: FPS, bitrate: 9e6, hardwareAcceleration, avc: { format: 'avc' } }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch {} } return null; }
 
   /* ---------- picture ---------- */
-  function scene(rep, clip, M) { const S = rep.S, asp = clip.aspect ?? clip.asp, cam = S.cam, tracks = S.plates?.tracks || [], p0 = S.plates?.i0 || 0, best = tracks.length ? [...tracks].sort((a, b) => a.filter(q => q.lost).length - b.filter(q => q.lost).length)[0] : null;
+  function scene(rep, clip, M) { const S = rep.S, asp = clip.aspect ?? clip.asp, cam = S.cam, tracks = S.plates?.tracks || [], p0 = S.plates?.i0 || 0, best = tracks.length && !S.plates.rides ? [...tracks].sort((a, b) => a.filter(q => q.lost).length - b.filter(q => q.lost).length)[0] : null;
     const barAt = (j, i) => { const q = best ? best[clamp(j-p0, 0, best.length-1)] : S.F[j].barImg; return cam ? Camera.map(Camera.inv(cam[i]), Camera.map(cam[j], q)) : q; };
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const a = Math.max(0, M[0].key-15), z = Math.min(S.n-1, Math.max(M.at(-1).key, rep.phases.at(-1).i)), grow = (x, y, r, s) => { x0 = Math.min(x0, x-r); x1 = Math.max(x1, x+r); y0 = Math.min(y0, y-s); y1 = Math.max(y1, y+s); };
     for (let i = a; i <= z; i++) { for (const k of [0,11,12,15,16,23,24,27,28,31,32]) grow(S.P[i][k].x, S.P[i][k].y, .01, k ? .01 : .06); for (const t of tracks) { const q = t[clamp(i-p0, 0, t.length-1)]; if (q && !q.lost) grow(q.x, q.y, q.b*q.r, q.b); } }
